@@ -1,5 +1,5 @@
 /* نواة PWA — كاش محلي للغلاف فقط، مع تحديث شبكي للنسخة المنشورة. */
-const CACHE_NAME = 'nawa-pwa-shell-v55';
+const CACHE_NAME = 'nawa-pwa-shell-v58';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./','./index.html','./manifest.webmanifest','./data/vlmra-egp-history.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'].map(path => new URL(path, BASE_URL).href);
 const INDEX_URL = new URL('./index.html', BASE_URL).href;
@@ -19,6 +19,7 @@ self.addEventListener('install', event => event.waitUntil((async()=>{
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   const names=await caches.keys();
   await Promise.all(names.filter(n=>n.startsWith('nawa-pwa-shell-')&&n!==CACHE_NAME).map(n=>caches.delete(n)));
+  if(self.registration.navigationPreload){await self.registration.navigationPreload.enable().catch(()=>{});}
   await self.clients.claim();
 })()));
 

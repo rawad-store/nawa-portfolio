@@ -294,6 +294,14 @@ body.theme-light input::placeholder{color:#7a8da3}
 #tab-holdings .sym-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:rgba(94,234,212,.12);color:var(--ac);font-weight:700;font-size:.8rem}
 #tab-holdings .progress-wrap{margin:12px 0}
 #tab-holdings .progress-label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mu);margin-bottom:4px}
+#tab-holdings .nw-sbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--bd);margin:10px 0 8px;gap:2px}
+#tab-holdings .nw-sbar>i{display:block;height:100%;min-width:4px}
+#tab-holdings .nw-stags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+#tab-holdings .nw-stag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.76rem;border:1px solid var(--bd);background:var(--in)}
+#tab-holdings .nw-flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#tab-holdings .nw-flt input{flex:1 1 180px;min-height:40px}
+#tab-holdings .nw-flt select{flex:0 1 180px;min-height:40px}
+#tab-holdings .nw-prev{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(94,234,212,.45);background:rgba(94,234,212,.06);font-size:.84rem;line-height:1.7}
 #tab-holdings .history-disclosure{border:1px solid var(--bd);border-radius:12px;background:rgba(8,17,31,.34);margin:8px 0;overflow:hidden}
 #tab-holdings .history-disclosure summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none;min-height:48px}
 #tab-holdings .history-disclosure summary::-webkit-details-marker{display:none}
@@ -511,7 +519,7 @@ button{min-height:44px}button.sm{min-height:40px}
 
 <div id="tab-analyze" role="tabpanel" aria-labelledby="tabbtn-analyze">
 <div class="g">
-<div><label for="sy">الرمز أو الاسم</label><input id="sy" list="egxl" placeholder="مثال: AAPL أو ABUK" maxlength="40" autocomplete="off"></div>
+<div><label for="sy">الرمز أو الاسم</label><input id="sy" list="egxl" placeholder="مثال: AAPL أو ABUK" maxlength="40" autocomplete="off"><div id="quickHoldSyms" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div></div>
 <div><label for="tf">الإطار</label><select id="tf"><option value="1d" selected>يومي</option><option value="1w">أسبوعي</option><option value="4h">4 ساعات</option><option value="1h">ساعة</option></select></div>
 <div><label for="ac">رأس المال (بعملة السعر)</label><input id="ac" type="number" min="0" step="any" value="100000"><small class="field-help">استخدم العملة نفسها التي يُسعّر بها الأصل.</small></div>
 <div><label for="rk">المخاطرة لكل صفقة %</label><input id="rk" type="number" min="0.1" max="5" step="0.1" value="1"></div>
@@ -534,7 +542,7 @@ button{min-height:44px}button.sm{min-height:40px}
 </div>
 <div id="portEditor" style="display:none;background:var(--in);border-radius:12px;padding:14px;margin-bottom:14px">
 <div id="portList"></div>
-<div class="add-row"><input id="newSym" aria-label="رمز أو اسم السهم" list="egxl" placeholder="اكتب رمز أو اسم السهم..."><button id="addSym" class="sm">＋ إضافة</button><button id="clearPort" class="sec sm dn">مسح الكل</button></div>
+<div class="add-row"><input id="newSym" aria-label="رمز أو اسم السهم" list="egxl" placeholder="اكتب رمز أو اسم السهم..."><button id="addSym" class="sm">＋ إضافة</button><button id="syncHoldToPort" class="sec sm" type="button">🔄 استيراد من محفظتي الفعلية</button><button id="clearPort" class="sec sm dn">مسح الكل</button></div>
 </div>
 <div id="portfolioOut"></div>
 <div id="fvManager"></div>
@@ -545,6 +553,7 @@ button{min-height:44px}button.sm{min-height:40px}
 <h2 style="margin:0">📜 سجل التحليلات <span class="mu" id="hc"></span></h2>
 <div style="display:flex;gap:6px"><button id="xh" class="sec sm">تنزيل JSON</button><button id="ch" class="sec sm dn">مسح الكل</button></div>
 </div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="histSearch" type="search" placeholder="ابحث في السجل بالرمز أو الاسم..." style="flex:1 1 180px;min-height:40px"><select id="histVerdict" aria-label="فلتر القرار" style="flex:0 1 150px;min-height:40px"><option value="all">كل القرارات</option><option value="شراء">شراء</option><option value="محايد">محايد</option><option value="تجنّب">تجنّب</option></select></div>
 <div id="hl"></div>
 </div>
 
@@ -571,7 +580,8 @@ button{min-height:44px}button.sm{min-height:40px}
 </div>
 <h2>حول هذا الملف</h2>
 <p class="mu">تطبيق PWA قابل للتثبيت على HTTPS. تُخزّن واجهة التطبيق والبيانات التي تم جلبها بنجاح على هذا الجهاز. عند انقطاع الإنترنت تُعرض آخر الأسعار المحفوظة مع وقتها وتحذير واضح؛ لا يمكن تحديث أسعار السوق دون اتصال. بيانات المحفظة تبقى في تخزين المتصفح على هذا النطاق.</p>
-<p class="mu" id="appBuildInfo" style="margin-top:8px">إصدار الواجهة: <span class="ltr">2026.11.22.3</span> • تحليل فني تعليمي • لا نصيحة استثمارية.</p>
+<p class="mu" id="storageHealth" style="margin-top:8px"></p>
+<p class="mu" id="appBuildInfo" style="margin-top:6px">إصدار الواجهة: <span class="ltr">2026.12.09 (v58)</span> • تحليل فني تعليمي • لا نصيحة استثمارية.</p>
 </div>
 </section>
 
@@ -787,7 +797,13 @@ async function tfetch(url,timeout=13000,signal=null){
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),timeout);
   if(signal)signal.addEventListener('abort',()=>ctrl.abort(),{once:true});
-  try{return await fetch(url,{signal:ctrl.signal,cache:'no-store'})}
+  try{
+    try{return await fetch(url,{signal:ctrl.signal,cache:'no-store'})}
+    catch(e){
+      if(e&&e.name==='AbortError')throw e;
+      return await fetch(url,{signal:ctrl.signal});
+    }
+  }
   catch(e){throw Error(e.name==='AbortError'?'انتهت المهلة':'تعذّر الاتصال')}
   finally{clearTimeout(timer)}
 }
@@ -1570,7 +1586,7 @@ async function runPort(){
         let h=higher&&higher.length>=FULL_DECISION_BARS?study(higher,null):null;
         if(h&&!h.coverage.decisionReady)h=null;
         const d=decideWithCoverage(x,h,cost),nr=generateNotes(x,h,d);
-        const fx=fvExit(sym,x,d,live),action=portfolioSignal(sym,x,d,fx);
+        const fvK=fvKey(asset.label||sym),fx=fvExit(fvK,x,d,live),action=portfolioSignal(fvK,x,d,fx);
         const rec={sym,x,h,d,nr,live,action,fx,label:asset.label,name:displayName,type:asset.type,requestedTf:tf,tf:effectiveTf,frameNote:isValmore&&effectiveTf!==tf?'تم استخدام الإطار اليومي الموثق لأن أرشيف Valmore المتاح يومي فقط.':null};
         results.push(rec);PORT_RES[sym]=rec;
       }catch(e){results.push({sym,error:true,msg:e.message})}
@@ -1606,7 +1622,20 @@ async function runPort(){
 
   let html=`<div class="sg"><div class="sc"><div class="num up">${buys.length}</div><div class="mu">شراء فني</div></div><div class="sc"><div class="num nt">${waits.length}</div><div class="mu">انتظار</div></div><div class="sc"><div class="num dn">${avoids.length}</div><div class="mu">تجنّب دخول</div></div><div class="sc"><div class="num dn">${sellActions.length}</div><div class="mu">بيع / خفض</div></div><div class="sc"><div class="num nt">${watchActions.length}</div><div class="mu">مراقبة خروج</div></div><div class="sc"><div class="num nt">${holdActions.length}</div><div class="mu">احتفاظ</div></div></div>
   <div class="nb"><h3>ملاحظات وتوصيات عامة على المحفظة</h3><ul>${pn.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>
-  <div class="portfolio-tools"><input id="portSearch" placeholder="بحث بالرمز أو الاسم" aria-label="بحث في نتائج المحفظة"><select id="portFilter" aria-label="تصفية"><option value="all">كل النتائج</option><option value="شراء">شراء فني</option><option value="انتظار">انتظار</option><option value="تجنّب">تجنّب الدخول</option><option value="بيع / خفض">بيع / خفض</option><option value="مراقبة خروج">مراقبة خروج</option><option value="احتفاظ">احتفاظ</option><option value="جودة">بيانات تحتاج مراجعة</option></select><button id="printPortfolio" class="sec sm" type="button">طباعة التقرير</button></div>
+  ${(()=>{
+    if(!buys.length)return '';
+    const cap=parseFloat($('ac').value)||0,riskPct=parseFloat($('rk').value)||0;
+    const ranked=[...buys].sort((a,b)=>((b.d.conf||0)+(b.fx?.has&&b.fx.prem<0?Math.min(20,-b.fx.prem):0))-((a.d.conf||0)+(a.fx?.has&&a.fx.prem<0?Math.min(20,-a.fx.prem):0)));
+    const totRiskPct=buys.length*riskPct;
+    const items=ranked.slice(0,5).map(r=>{
+      const p=r.d.plan;let uTxt='';
+      if(p&&cap>0&&riskPct>0){const per=p.rk+(p.e+p.s)*(cost/200);const u=Math.min(Math.floor(cap/p.e),Math.floor(cap*riskPct/100/per));if(u>=1)uTxt=` • الحجم: <b>${u.toLocaleString('en-US')}</b>`;}
+      const fvD=r.fx?.has?` • تقييم: <b class="${r.fx.prem<0?'up':'dn'}">${r.fx.prem>=0?'+':''}${r.fx.prem.toFixed(1)}%</b>`:'';
+      return `<li><b>${esc(r.sym)}</b> (توافق ${r.d.conf}%${fvD}): دخول <span class="ltr">${fmt(p.e)}</span> | وقف <span class="dn ltr">${fmt(p.s)}</span> | هدف 1 <span class="up ltr">${fmt(p.t[0])}</span>${p.rr?' | R:R <b>'+p.rr+'</b>':''}${uTxt}</li>`;
+    }).join('');
+    return `<div class="nb up"><h3>🎯 أبرز فرص الشراء المرتبة (${buys.length})</h3><ul>${items}</ul>${totRiskPct>5?`<p class="mu" style="margin:6px 0 0;color:var(--wn)">⚠ إجمالي المخاطرة عند دخول كل الفرص معاً: ${totRiskPct.toFixed(1)}% من رأس المال — وزّع الدخول على الأولويات.</p>`:''}</div>`;
+  })()}
+  <div class="portfolio-tools"><input id="portSearch" placeholder="بحث بالرمز أو الاسم" aria-label="بحث في نتائج المحفظة"><select id="portFilter" aria-label="تصفية"><option value="all">كل النتائج</option><option value="شراء">شراء فني</option><option value="انتظار">انتظار</option><option value="تجنّب">تجنّب الدخول</option><option value="بيع / خفض">بيع / خفض</option><option value="مراقبة خروج">مراقبة خروج</option><option value="احتفاظ">احتفاظ</option><option value="جودة">بيانات تحتاج مراجعة</option></select><button id="csvPortfolio" class="sec sm" type="button">⬇ تصدير CSV</button><button id="printPortfolio" class="sec sm" type="button">طباعة التقرير</button></div>
   <div style="overflow-x:auto"><table class="ptable"><thead><tr><th>السهم</th><th>إشارة السوق</th><th>إجراء المحفظة</th><th>توافق</th><th>السعر</th><th>القيمة العادلة</th><th>التقييم</th><th>RSI</th><th>جودة البيانات</th><th>التوصية المختصرة</th></tr></thead><tbody>`;
   const ord={'شراء':0,'انتظار':1,'تجنّب':2};
   results.sort((a,b)=>a.error&&b.error?0:a.error?1:b.error?-1:(ord[a.d.v]??3)-(ord[b.d.v]??3)||b.d.conf-a.d.conf);
@@ -1618,7 +1647,8 @@ async function runPort(){
     const cls=r.d.v==='شراء'?'up':r.d.v==='تجنّب'?'dn':'nt';
     const q=sourceQuality(r);
     const actionKey=r.action?.v==='بيع / خفض'?'بيع / خفض':r.action?.v==='مراقبة خروج'?'مراقبة خروج':r.action?.v?.startsWith('احتفاظ')?'احتفاظ':r.d.v;
-    html+=`<tr tabindex="0" data-sym="${esc(r.sym)}" data-filter="${esc(actionKey)}" data-quality="${esc(q.v)}"><td><b class="ltr">${esc(r.sym)}</b><div class="mu" style="font-size:.7rem">${esc(r.name||'')}${r.action?.qty?` • ${r.action.qty.toLocaleString('en-US')} سهم`:''}</div></td><td class="${cls}" style="font-weight:700">${r.d.v}${r.d.limited?' • محدود':''}</td><td class="${r.action?.cls||'nt'}" title="${esc(r.action?.reason||'')}"><b>${esc(r.action?.v||'—')}</b></td><td>${r.d.conf}%</td><td class="ltr">${fmt(r.x.px)}${r.x.live?(r.live&&r.live.source==='ذاكرة محلية'?' <span class="nt">◷</span>':' <span style="color:var(--up)">●</span>'):''}</td>${fvCells(r.fx)}<td>${r.x.rsi.toFixed(1)}</td><td class="${q.cls}" title="${esc(q.reason)}"><b>${q.v}</b></td><td class="rec">${esc(r.action?.reason||shortRec(r.d,r.x))}</td></tr>`;
+    const planLine=r.d.plan?`<div class="mu ltr" style="font-size:.73rem;margin-top:3px">دخول ${fmt(r.d.plan.e)} | وقف ${fmt(r.d.plan.s)} | هدف ${fmt(r.d.plan.t[0])}${r.d.plan.rr?' | R:R '+r.d.plan.rr:''}</div>`:'';
+    html+=`<tr tabindex="0" data-sym="${esc(r.sym)}" data-mkt="${esc(r.d.v)}" data-filter="${esc(actionKey)}" data-quality="${esc(q.v)}"><td><b class="ltr">${esc(r.sym)}</b><div class="mu" style="font-size:.7rem">${esc(r.name||'')}${r.action?.qty?` • ${r.action.qty.toLocaleString('en-US')} سهم`:''}</div></td><td class="${cls}" style="font-weight:700">${r.d.v}${r.d.limited?' • محدود':''}</td><td class="${r.action?.cls||'nt'}" title="${esc(r.action?.reason||'')}"><b>${esc(r.action?.v||'—')}</b></td><td>${r.d.conf}%</td><td class="ltr">${fmt(r.x.px)}${r.x.live?(r.live&&r.live.source==='ذاكرة محلية'?' <span class="nt">◷</span>':' <span style="color:var(--up)">●</span>'):''}</td>${fvCells(r.fx)}<td>${r.x.rsi.toFixed(1)}</td><td class="${q.cls}" title="${esc(q.reason)}"><b>${q.v}</b></td><td class="rec">${esc(r.action?.reason||shortRec(r.d,r.x))}${planLine}</td></tr>`;
   }
   html+=`</tbody></table></div><p class="mu" style="margin-top:10px">● = سعر مباشر • ◷ = آخر سعر مخزن • جودة البيانات لا تعني جودة الإشارة الاستثمارية • اضغط على أي صف لعرض التحليل التفصيلي.</p>`;
   if(failed.length)html+=`<button id="retryFailed" class="sec sm wn" style="margin-top:8px">🔄 إعادة المحاولة</button>`;
@@ -1628,13 +1658,21 @@ async function runPort(){
     const q=($('portSearch')?.value||'').trim().toUpperCase(),f=$('portFilter')?.value||'all';
     $('portfolioOut').querySelectorAll('tr[data-sym]').forEach(tr=>{
       const matchText=!q||tr.textContent.toUpperCase().includes(q);
-      const matchFilter=f==='all'||(f==='جودة'&&tr.dataset.quality!=='جيدة')||tr.dataset.filter===f;
+      const matchFilter=f==='all'||(f==='جودة'&&tr.dataset.quality!=='جيدة')||tr.dataset.mkt===f||tr.dataset.filter===f;
       tr.hidden=!(matchText&&matchFilter);
     });
   };
   $('portSearch')?.addEventListener('input',applyPortFilter);
   $('portFilter')?.addEventListener('change',applyPortFilter);
   $('printPortfolio')?.addEventListener('click',()=>{document.body.classList.add('printing-portfolio');window.print();setTimeout(()=>document.body.classList.remove('printing-portfolio'),500)});
+  $('csvPortfolio')?.addEventListener('click',()=>{
+    const rows=[['السهم','الاسم','إشارة السوق','إجراء المحفظة','التوافق %','السعر','القيمة العادلة','التقييم %','RSI','جودة البيانات','الدخول','الوقف','الهدف 1','الهدف 2']];
+    results.filter(r=>!r.error).forEach(r=>rows.push([r.sym,r.name||'',r.d.v,r.action?.v||'',r.d.conf,r.x.px,r.fx?.has?r.fx.fv:'',r.fx?.has?r.fx.prem.toFixed(1):'',r.x.rsi.toFixed(1),sourceQuality(r).v,r.d.plan?r.d.plan.e:'',r.d.plan?r.d.plan.s:'',r.d.plan?r.d.plan.t[0]:'',r.d.plan?r.d.plan.t[1]:'']));
+    const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download='nawa-watchlist-analysis-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    toast('✔ تم تصدير تقرير تحليل المحفظة CSV');
+  });
   $('portfolioOut').querySelectorAll('tr[data-sym]').forEach(tr=>{
     tr.onclick=()=>{
       const r=PORT_RES[tr.dataset.sym];if(!r)return;
@@ -1682,12 +1720,25 @@ function render(data){
   const fvK=fvKey(label),fx=(assetType==='egx'||assetType==='stock')?fvExit(fvK,x,d,live):null;data.fx=fx;
   const fvBlock=fx?fvSectionHtml(fvK,fx,x.px):'';
   const badge={egx:'🇪🇬 EGX',crypto:'🪙 كريبتو',stock:'📊 سهم',fx:'💱 فوركس'}[assetType]||'';
-  let size='';
-  if(plan&&cap>0&&riskPct>0){
-    const per=plan.rk+(plan.e+plan.s)*(cost/200);let u=Math.floor(cap*riskPct/100/per);
-    if(u*plan.e>cap)u=Math.floor(cap/plan.e);
-    size=u>=1?`<p>حجم مقترح: <b class="ltr">${u.toLocaleString('en-US')}</b> وحدة • قيمة ≈ <b class="ltr">${fmt(u*plan.e)}</b></p>`:`<p class="mu">رأس المال لا يكفي لوحدة واحدة بهذا المستوى من المخاطرة.</p>`;
+  let size='',buyDeep='';
+  if(plan){
+    const t1Net=((plan.t[0]-plan.e)/plan.e*100)-cost,t2Net=((plan.t[1]-plan.e)/plan.e*100)-cost;
+    let u=0,posVal=0,maxLoss=0,posW=0;
+    if(cap>0&&riskPct>0){
+      const per=plan.rk+(plan.e+plan.s)*(cost/200);u=Math.floor(cap*riskPct/100/per);
+      if(u*plan.e>cap)u=Math.floor(cap/plan.e);
+      if(u>=1){
+        posVal=u*plan.e;maxLoss=u*per;posW=posVal/cap*100;
+        const lim=+localStorage.getItem('u_hold_lim_v1')||30;
+        size=`<p>حجم مقترح: <b class="ltr">${u.toLocaleString('en-US')}</b> وحدة • قيمة ≈ <b class="ltr">${fmt(posVal)}</b> (${posW.toFixed(1)}% من رأس المال) • أقصى خسارة صافية ≈ <b class="dn ltr">${fmt(maxLoss)}</b>${posW>lim?` • <span class="dn">⚠ يتجاوز حد التركّز (${lim}%)</span>`:''}</p>`;
+      }else{
+        size=`<p class="mu">رأس المال لا يكفي لوحدة واحدة بهذا المستوى من المخاطرة.</p>`;
+      }
+    }
+    const fvHint=fx&&fx.has?(fx.prem<=-10?`السهم يتداول بخصم <b class="up">${Math.abs(fx.prem).toFixed(1)}%</b> عن القيمة العادلة (${fmt(fx.fv)}).`:fx.prem>0?`<span class="dn">تنبيه تقييم: السعر أعلى من القيمة العادلة (${fmt(fx.fv)}) بنسبة +${fx.prem.toFixed(1)}%.</span>`:`قريب من القيمة العادلة (${fmt(fx.fv)}).`):'';
+    buyDeep=`<div class="nb up"><h3>خطة تنفيذ قرار الشراء (صافي بعد التكاليف ${cost}%)</h3><ul><li>صافي العائد المتوقع عند الهدف 1: <b class="up ltr">+${t1Net.toFixed(2)}%</b> • وعند الهدف 2: <b class="up ltr">+${t2Net.toFixed(2)}%</b>.</li><li>إدارة الصفقة المقترحة: جني 50% عند الهدف 1 (<span class="ltr">${fmt(plan.t[0])}</span>) ونقل الوقف لنقطة الدخول، وإبقاء 50% للهدف 2 (<span class="ltr">${fmt(plan.t[1])}</span>).</li>${fvHint?`<li>${fvHint}</li>`:''}</ul></div>`;
   }
+  const scoreHtml=`<div class="kv" style="margin-top:10px"><div>درجة الإشارة الكلية<b class="ltr ${d.t>=5.2?'up':d.t<=-5.8?'dn':'nt'}">${d.t.toFixed(1)} / 10+</b></div><div>RSI(${x.coverage.periods.rsi})<b>${x.rsi.toFixed(1)}</b></div><div>MACD Hist<b class="${x.mh>0?'up':'dn'} ltr">${x.mh.toFixed(3)}</b></div><div>نسبة الحجم VR<b>${x.vr!=null?x.vr.toFixed(2)+'x':'—'}</b></div>${h?`<div>الإطار الأكبر<b class="${h.dir==='صاعد'?'up':h.dir==='هابط'?'dn':'nt'}">${h.dir}</b></div>`:''}</div>`;
   const diverge=x.live&&x.b[x.b.length-1]?.c>0&&Math.abs(x.px/x.b[x.b.length-1].c-1)>.12;
   const stale=(action?`<div class="al" style="border-right-color:${action.cls==='dn'?'var(--dn)':action.cls==='up'?'var(--up)':'var(--wn)'}"><b>إجراء المحفظة: ${esc(action.v)}</b><br><span class="mu">${esc(action.reason)}</span></div>`:'')
     +(frameNote?`<div class="al">ℹ️ ${esc(frameNote)}</div>`:'')
@@ -1705,7 +1756,7 @@ function render(data){
   <div class="kv"><div>السعر المستخدم<b class="ltr" style="color:var(--ac)">${fmt(x.px)}</b></div><div>RSI(${x.coverage.periods.rsi})<b>${x.rsi.toFixed(1)}</b></div><div>ATR(${x.coverage.periods.atr}) %<b>${x.atrPct.toFixed(2)}%</b></div><div>الاتجاه<b>${x.dir}</b></div><div>الهيكل<b>${x.st}</b></div></div>
   ${fvBlock}${stale}${d.reason?`<div class="al">${esc(d.reason)}</div>`:''}
   <canvas id="cv" role="img" tabindex="0" aria-label="رسم شموع مع المتوسطات والدعم والمقاومة"></canvas><p class="mu">التركوازي EMA${x.e20Period} • الأصفر EMA${x.e50Period} • الخطوط المتقطعة: دعم / مقاومة</p>
-  ${plan?`<h2>خطة التداول</h2><div class="kv"><div>الدخول<b class="ltr">${fmt(plan.e)}</b></div><div>الوقف<b class="dn ltr">${fmt(plan.s)}</b></div><div>هدف 1<b class="up ltr">${fmt(plan.t[0])}</b></div><div>هدف 2<b class="up ltr">${fmt(plan.t[1])}</b></div><div>المخاطرة %<b>${plan.rkp.toFixed(2)}%</b></div><div>R:R<b>${plan.rr||'—'}</b></div></div>${size}`:''}
+  ${scoreHtml}${plan?`<h2>خطة التداول</h2><div class="kv"><div>الدخول<b class="ltr">${fmt(plan.e)}</b></div><div>الوقف<b class="dn ltr">${fmt(plan.s)}</b></div><div>هدف 1<b class="up ltr">${fmt(plan.t[0])}</b></div><div>هدف 2<b class="up ltr">${fmt(plan.t[1])}</b></div><div>المخاطرة %<b>${plan.rkp.toFixed(2)}%</b></div><div>R:R<b>${plan.rr||'—'}</b></div></div>${size}${buyDeep}`:''}
   ${box('الملاحظات الفنية',nr.notes,'')}${box('المخاطر التي يجب مراعاتها',nr.risks,'warning')}${box('التوصيات',nr.recs,'success')}
   <p class="mu" style="margin-top:14px">البيانات التاريخية: ${x.b.length} شمعة • ${x.coverage?.source?`المصدر ${esc(x.coverage.source)} • آخر شمعة ${(()=>{const a=x.coverage.asOf;if(!a)return'—';const w=n=>n===1?'جلسة واحدة':n===2?'جلستان':n+' جلسات',g=x.coverage.gapSessions||0,n=(x.coverage.lagSessions||0)-g,t=[];if(n>0)t.push('متأخرة '+w(n));if(g>0)t.push('فجوة '+w(g)+' قبل شمعة TradingView');return`<span class="ltr">${esc(String(a).replace(/-/g,'/'))}</span>`+(t.length?` (${t.join('، ')})`:'')})()} • `:''}${x.live?'السعر من '+esc(live?.source||'المصدر')+' • آخر تحديث '+esc(new Date(live.time).toLocaleString(LOC)):'آخر إغلاق: '+esc(new Date(x.b[x.b.length-1].t).toLocaleDateString(LOC))}</p>`;
   bindFvActions($('out'),afterFvChange);
@@ -1747,13 +1798,25 @@ function save(label,name,tf,x,d,live){
   }catch(e){}
 }
 function rh(){
-  const a=getHist();if($('hc'))$('hc').textContent=a.length?`(${a.length})`:'';
+  const all=getHist();if($('hc'))$('hc').textContent=all.length?`(${all.length})`:'';
   if(!$('hl'))return;
-  if(!a.length){$('hl').innerHTML='<p class="mu">لا يوجد سجل بعد.</p>';return}
+  const q=($('histSearch')?.value||'').trim().toLowerCase(),vf=$('histVerdict')?.value||'all';
+  const a=all.filter(e=>{
+    if(vf!=='all'&&e.v!==vf)return false;
+    if(q&&!(String(e.name||'').toLowerCase().includes(q)||String(e.label||'').toLowerCase().includes(q)))return false;
+    return true;
+  });
+  if(!all.length){$('hl').innerHTML='<p class="mu">لا يوجد سجل بعد.</p>';return}
+  if(!a.length){$('hl').innerHTML='<p class="mu">لا توجد نتائج مطابقة للبحث أو الفلتر.</p>';return}
   $('hl').innerHTML=a.map(e=>{
     const cls=e.v==='شراء'?'up':e.v==='تجنّب'?'dn':'nt';
-    return`<div class="hi"><div class="hm"><div><b>${esc(e.name)}</b> <b class="${cls}">${esc(e.v)}${e.limited?' • محدود':''}</b> <span class="mu">${e.limited?'قراءة أولية':'توافق الإشارات'} ${esc(e.conf)}% • ${esc(e.bars||'—')} شمعة • <span class="ltr">${fmt(e.px)}</span>${e.stale?' • آخر سعر مخزن':e.live?' ●':''}</span></div><div class="hd">${esc(new Date(e.ts).toLocaleString(LOC))}</div></div><button class="sec sm dn" data-id="${esc(e.id)}" aria-label="حذف">×</button></div>`;
+    return`<div class="hi"><div class="hm"><div><button type="button" class="sec sm" data-load-sym="${esc(e.label||e.name)}" style="padding:2px 8px;min-height:28px;font-weight:700">${esc(e.name)}</button> <b class="${cls}">${esc(e.v)}${e.limited?' • محدود':''}</b> <span class="mu">${e.limited?'قراءة أولية':'توافق الإشارات'} ${esc(e.conf)}% • ${esc(e.bars||'—')} شمعة • <span class="ltr">${fmt(e.px)}</span>${e.stale?' • آخر سعر مخزن':e.live?' ●':''}</span></div><div class="hd">${esc(new Date(e.ts).toLocaleString(LOC))}</div></div><button class="sec sm dn" data-id="${esc(e.id)}" aria-label="حذف">×</button></div>`;
   }).join('');
+  $('hl').querySelectorAll('[data-load-sym]').forEach(b=>b.onclick=()=>{
+    if($('sy'))$('sy').value=b.dataset.loadSym||'';
+    document.getElementById('tabbtn-analyze')?.click();
+    if($('go'))$('go').click();
+  });
   $('hl').querySelectorAll('[data-id]').forEach(b=>{b.onclick=()=>{setHist(getHist().filter(x=>x.id!==b.dataset.id));rh()}});
 }
 if($('xh'))$('xh').onclick=()=>{
@@ -2010,7 +2073,7 @@ function syncPortfolioFromRef(){
   try{renderPortList()}catch(e){}
 }
 
-let Q={},QR={},fetching=false,autoTried=false,lastFetchTs=ld(K.lastFetch,0);
+let Q={},QR={},fetching=false,autoTried=false,lastFetchTs=ld(K.lastFetch,0),hQuery='',hFlt='all';
 const getProxy=()=>{const v=($('px')&&$('px').value||'').trim();return v||DEFAULT_PROXY};
 
 async function quote(sym,custom){
@@ -2040,7 +2103,13 @@ function calc(rows){
   const withPct=ok.filter(r=>r.pct!=null);
   const sorted=[...withPct].sort((a,b)=>b.pct-a.pct);
   const sec={};ok.forEach(r=>{sec[r.sector]=(sec[r.sector]||0)+r.w});
-  return{tot,prevTot,chg,pct:prevTot?chg/prevTot*100:null,invested,unrealized,unrealizedPct:invested>0?(unrealized/invested)*100:null,missing:rows.length-ok.length,noPrev:ok.length-withChg,complete:ok.length===rows.length&&rows.length>0,chgComplete:withChg===rows.length&&rows.length>0,exAdjSyms:ok.filter(r=>r.exAdj>0).map(r=>r.sym),best:sorted[0],worst:sorted[sorted.length-1],top:[...ok].sort((a,b)=>b.w-a.w)[0],sec,ok};
+  const secVal={};ok.forEach(r=>{secVal[r.sector]=(secVal[r.sector]||0)+r.val});
+  const byW=[...ok].sort((a,b)=>b.w-a.w);
+  const top3W=byW.slice(0,3).reduce((a,r)=>a+r.w,0);
+  const byUpl=ok.filter(r=>r.upl!=null).sort((a,b)=>b.upl-a.upl);
+  const dayUp=ok.filter(r=>r.pct!=null&&r.pct>0).length,dayDn=ok.filter(r=>r.pct!=null&&r.pct<0).length;
+  const uplUp=ok.filter(r=>r.upl!=null&&r.upl>0).length,uplDn=ok.filter(r=>r.upl!=null&&r.upl<0).length;
+  return{tot,prevTot,chg,pct:prevTot?chg/prevTot*100:null,invested,unrealized,unrealizedPct:invested>0?(unrealized/invested)*100:null,missing:rows.length-ok.length,noPrev:ok.length-withChg,complete:ok.length===rows.length&&rows.length>0,chgComplete:withChg===rows.length&&rows.length>0,exAdjSyms:ok.filter(r=>r.exAdj>0).map(r=>r.sym),best:sorted[0],worst:sorted[sorted.length-1],top:byW[0],top3W,bestUpl:byUpl[0],worstUpl:byUpl[byUpl.length-1],dayUp,dayDn,uplUp,uplDn,sec,secVal,ok};
 }
 
 function merge(){
@@ -2098,6 +2167,7 @@ function shell(){
     <p class="mu" style="margin:4px 0 0">سجل ملكية مستقل • متوسط التكلفة + الربح/الخسارة غير المحققة</p>
   </div>
   <div class="hdr-actions">
+    <span class="status-pill" id="hSess">—</span>
     <span class="status-pill" id="hStatus">—</span>
     <button id="hRef" class="wn">⟳ تحديث</button>
   </div>
@@ -2139,6 +2209,7 @@ function shell(){
     <input id="qC" aria-label="القطاع" placeholder="القطاع (اختياري)">
     <button id="qB" class="sec sm wn">تنفيذ</button>
   </div>
+  <div id="qPrev" class="nw-prev" hidden></div>
   <p class="mu" style="margin:8px 0 0">عند الشراء أدخل سعر الشراء لحساب متوسط التكلفة بدقة. البيع حتى الصفر يحذف السهم.</p>
 </div>
 
@@ -2230,6 +2301,23 @@ function shell(){
     sv(K.flow,f);$('fA').value='';paint();toast('تم التسجيل');
   };
 
+  function updateQPrev(){
+    const box=$('qPrev');if(!box)return;
+    const act=$('qA')?.value||'buy',sym=($('qS')?.value||'').trim().toUpperCase().replace(/\.CA$/,'');
+    const qty=Math.floor(+$('qN')?.value||0),prc=+$('qP')?.value||0;
+    if(!sym||qty<=0){box.hidden=true;return}
+    const cur=REF.find(r=>r[0]===sym),curQ=cur?cur[2]:0,curAvg=cur?cur[4]:0;
+    const qObj=Q[sym],mktP=prc>0?prc:(qObj&&qObj.price>0?qObj.price:curAvg);
+    let newQ=curQ,newAvg=curAvg,extra='';
+    if(act==='buy'){newQ=curQ+qty;newAvg=prc>0?(curQ*curAvg+qty*prc)/Math.max(1,newQ):curAvg;extra=`قيمة الشراء: <b>${fmt(qty*prc)} ج.م</b>`}
+    else if(act==='sell'){newQ=Math.max(0,curQ-qty);const est=prc>0&&curAvg>0?(prc-curAvg)*Math.min(qty,curQ):null;extra=`قيمة البيع: <b>${fmt(qty*prc)} ج.م</b>`+(est!=null?` · ربح/خسارة تقديرية: <b class="${cl(est)}">${sg(est)} ج.م</b>`:'')}
+    else{newQ=qty;newAvg=prc>0?prc:curAvg;extra=`قيمة المركز: <b>${fmt(newQ*mktP)} ج.م</b>`}
+    const cNow=calc(rowsNow().filter(r=>r.qty>0)),oldV=cur?(curQ*(qObj&&qObj.price>0?qObj.price:curAvg)):0;
+    const newV=newQ*(qObj&&qObj.price>0?qObj.price:mktP),newTot=Math.max(1,cNow.tot-oldV+newV),newW=newV/newTot*100,lim=+ld(K.lim,30);
+    box.hidden=false;
+    box.innerHTML=`<b>معاينة ${esc(sym)}:</b> الكمية بعد التنفيذ <b>${newQ.toLocaleString('en-US')}</b> · المتوسط الجديد <b>${fmt(newAvg)}</b> · ${extra} · الوزن المتوقع <b>${newW.toFixed(1)}%</b>${newW>lim?' <span class="dn">⚠ يتجاوز حد التركّز ('+lim+'%)</span>':''}`;
+  }
+  ['qA','qS','qN','qP'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',updateQPrev);el.addEventListener('change',updateQPrev)}});
   if($('qB'))$('qB').onclick=async()=>{
     const act=$('qA').value,raw=$('qS').value.trim(),n=Math.floor(+$('qN').value);
     const buyPrice=+$('qP').value;
@@ -2425,14 +2513,37 @@ function paint(){
       <div class="kpi"><div class="label">الربح/الخسارة غير المحققة</div><div class="val ltr ${cl(c.unrealized)}">${c.invested>0?sg(c.unrealized):'—'}</div><div class="sub ltr ${cl(c.unrealizedPct)}">${c.unrealizedPct!=null?sg(+c.unrealizedPct.toFixed(2))+'%':'أدخل متوسط التكلفة'}</div></div>
       <div class="kpi"><div class="label">عدد المراكز</div><div class="val">${rows.length}</div><div class="sub">سهم</div></div>
       <div class="kpi"><div class="label">الأفضل / الأسوأ</div><div class="val" style="font-size:1.05rem">${c.best?esc(c.best.sym):'—'} / ${c.worst?esc(c.worst.sym):'—'}</div><div class="sub ltr">${c.best?sg(+c.best.pct.toFixed(2))+'%':''} ${c.worst?sg(+c.worst.pct.toFixed(2))+'%':''}</div></div>
+      <div class="kpi"><div class="label">تركّز أكبر 3 أسهم</div><div class="val ltr ${c.top3W>70?'dn':'up'}">${c.top3W.toFixed(1)}%</div><div class="sub">${c.top?'الأكبر: '+esc(c.top.sym)+' ('+c.top.w.toFixed(1)+'%)':'—'}</div></div>
+      <div class="kpi"><div class="label">الأعلى / الأقل عن التكلفة</div><div class="val" style="font-size:1.02rem">${c.bestUpl?esc(c.bestUpl.sym):'—'} / ${c.worstUpl?esc(c.worstUpl.sym):'—'}</div><div class="sub ltr">${c.bestUpl?sg(c.bestUpl.upl):''} ${c.worstUpl?sg(c.worstUpl.upl):''}</div></div>
     </div>`;
+    h+=`<p class="mu" style="font-size:.82rem;margin:4px 0 8px">اليوم: <b class="up">${c.dayUp}</b> صاعد · <b class="dn">${c.dayDn}</b> هابط &nbsp;|&nbsp; عن التكلفة: <b class="up">${c.uplUp}</b> رابح · <b class="dn">${c.uplDn}</b> خاسر</p>`;
+    const sCols=['#5eead4','#38bdf8','#f3c86f','#a78bfa','#fb7185','#60a5fa','#34d399','#94a3b8'];
+    const sList=Object.entries(c.sec||{}).sort((a,b)=>b[1]-a[1]);
+    if(sList.length){
+      h+=`<div class="nw-sbar" aria-label="توزيع القطاعات">${sList.map(([k,v],i)=>`<i title="${esc(k)}: ${v.toFixed(1)}%" style="width:${Math.max(1,v)}%;background:${sCols[i%sCols.length]}"></i>`).join('')}</div>`;
+      h+=`<div class="nw-stags">${sList.map(([k,v],i)=>`<span class="nw-stag"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${sCols[i%sCols.length]}"></i>${esc(k)}: <b>${v.toFixed(1)}%</b> <small class="mu">(${fmt(c.secVal[k]||0)})</small></span>`).join('')}</div>`;
+    }
   }
   const zeroRows=allRows.filter(r=>!(r.qty>0));
+  if(rows.length>0){
+    const flts=[['all','كل الأسهم'],['dup','صاعد اليوم'],['ddn','هابط اليوم'],['uup','رابح عن التكلفة'],['udn','خاسر عن التكلفة']];
+    h+=`<div class="nw-flt"><input id="hSearch" type="search" placeholder="ابحث بالرمز أو الاسم أو القطاع..." value="${esc(hQuery)}"><select id="hFltSel" aria-label="فلتر">${flts.map(([k,l])=>`<option value="${k}"${hFlt===k?' selected':''}>${l}</option>`).join('')}</select><button id="hCsvBtn" class="sec sm" type="button">⬇ CSV</button></div>`;
+  }
   if(rows.length>1)h+=`<div class="sortbar"><span class="mu">ترتيب</span><select id="hSortK" aria-label="ترتيب">${Object.entries(SORTS).map(([k,l])=>`<option value="${k}"${SORT.k===k?' selected':''}>${l}</option>`).join('')}</select><button id="hSortD" class="sec sm" type="button"${SORT.k==='orig'?' disabled':''} aria-label="اتجاه">${SORT.d==='asc'?'⬆ تصاعدي':'⬇ تنازلي'}</button></div>`;
   h+=`<table class="ptable hT"><thead><tr><th>السهم</th><th>الكمية</th><th>متوسط التكلفة</th><th>السعر</th><th>التغير</th><th>القيمة</th><th>ربح/خسارة</th><th>نسبة الربح</th><th>الوزن</th><th>القيمة العادلة</th><th>إشارة الخروج</th></tr></thead><tbody>`;
   const cell=(label,cls,val)=>`<td data-l="${label}"${cls?` class="${cls}"`:''}><span class="v">${val}</span></td>`;
   if(!rows.length&&!zeroRows.length)h+=`<tr><td colspan="11" class="mu">لا توجد أسهم</td></tr>`;
-  sortRows(rows).forEach(r=>{
+  const qn=hQuery.trim().toLowerCase();
+  const visRows=sortRows(rows).filter(r=>{
+    if(qn&&!(r.sym.toLowerCase().includes(qn)||String(r.name||'').toLowerCase().includes(qn)||String(r.sector||'').toLowerCase().includes(qn)))return false;
+    if(hFlt==='dup')return r.pct!=null&&r.pct>0;
+    if(hFlt==='ddn')return r.pct!=null&&r.pct<0;
+    if(hFlt==='uup')return r.upl!=null&&r.upl>0;
+    if(hFlt==='udn')return r.upl!=null&&r.upl<0;
+    return true;
+  });
+  if(rows.length&&!visRows.length)h+=`<div class="al">لا توجد أسهم مطابقة للبحث أو الفلتر الحالي.</div>`;
+  visRows.forEach(r=>{
     const q=r.q,head=`<td class="nm"><b class="ltr">${esc(r.sym)}</b><div class="mu">${esc(r.name)}</div></td>`;
     if(!q){h+=`<tr tabindex="0" data-hs="${esc(r.sym)}">${head}${cell('الكمية','ltr',r.qty.toLocaleString('en-US'))}${cell('السعر','mu','لم تُجلب')}</tr>`;return}
     if(q.err){h+=`<tr tabindex="0" data-hs="${esc(r.sym)}">${head}${cell('الكمية','ltr',r.qty.toLocaleString('en-US'))}${cell('السعر','dn',esc(q.err))}</tr>`;return}
@@ -2450,6 +2561,20 @@ function paint(){
   }
   h+=`<p class="mu">اضغط أي سهم لتحليله فنياً. الربح/الخسارة غير المحققة تقديرية.</p>`;
   $('hOut').innerHTML=h;
+  try{
+    const ss=typeof egxSession==='function'?egxSession():null,hs=$('hSess');
+    if(hs&&ss){hs.className='status-pill '+(ss.open?'live':'');hs.textContent=ss.open?'● جلسة البورصة مفتوحة':'السوق مغلق · '+ss.sessionDate}
+  }catch(_){}
+  if($('hSearch'))$('hSearch').oninput=e=>{hQuery=e.target.value||'';const pos=e.target.selectionStart;paint();const el=$('hSearch');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}};
+  if($('hFltSel'))$('hFltSel').onchange=e=>{hFlt=e.target.value||'all';paint()};
+  if($('hCsvBtn'))$('hCsvBtn').onclick=()=>{
+    const rws=[['السهم','الاسم','القطاع','الكمية','متوسط التكلفة','السعر','التغير اليومي %','القيمة','ربح/خسارة','الوزن %']];
+    rows.forEach(r=>rws.push([r.sym,r.name,r.sector,r.qty,r.avgCost||0,r.q&&r.q.price?r.q.price:'',r.pct!=null?r.pct.toFixed(2):'',r.val!=null?r.val.toFixed(2):'',r.upl!=null?r.upl.toFixed(2):'',r.w!=null?r.w.toFixed(2):'']));
+    const csv='\uFEFF'+rws.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download='nawa-holdings-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    toast('✔ تم تصدير جدول المحفظة CSV');
+  };
   const sk=$('hSortK'),sd=$('hSortD');
   if(sk)sk.onchange=()=>{SORT={k:sk.value,d:sk.value==='sym'?'asc':'desc'};sv('u_hold_sort_v1',SORT);paint()};
   if(sd)sd.onclick=()=>{SORT={k:SORT.k,d:SORT.d==='asc'?'desc':'asc'};sv('u_hold_sort_v1',SORT);paint()};
@@ -3951,6 +4076,50 @@ arrange();
 document.addEventListener('DOMContentLoaded',arrange);
 addEventListener('load',()=>{arrange();setTimeout(()=>{arrange();land()},450)});
 const t=document.querySelector('.tabs');if(t)new MutationObserver(arrange).observe(t,{childList:true});
+})();
+</script>
+<script id="nawa-v57-enhancements">
+(()=>{
+  const $=id=>document.getElementById(id);
+  function renderQuickHold(){
+    const box=$('quickHoldSyms');if(!box)return;
+    try{
+      const list=JSON.parse(localStorage.getItem('u_hold_list_v3')||'[]');
+      const syms=(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r[0]&&(+r[2]>0)).slice(0,10).map(r=>String(r[0]));
+      box.innerHTML=syms.map(s=>`<button type="button" class="sec sm" data-qsym="${s}" style="min-height:28px;padding:2px 9px;font-size:.75rem">${s}</button>`).join('');
+      box.querySelectorAll('[data-qsym]').forEach(b=>b.onclick=()=>{if($('sy')){$('sy').value=b.dataset.qsym;$('sy').focus()}});
+    }catch(_){}
+  }
+  function renderStorageHealth(){
+    const el=$('storageHealth');if(!el)return;
+    try{
+      let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);bytes+=(k.length+(localStorage.getItem(k)||'').length)*2}
+      const holdN=(JSON.parse(localStorage.getItem('u_hold_list_v3')||'[]')||[]).length;
+      const histN=(JSON.parse(localStorage.getItem('u_hist_v4')||'[]')||[]).length;
+      el.textContent=`حالة التخزين المحلي: ${holdN} سهم مملوك • ${histN} تحليل محفوظ • ${(bytes/1024).toFixed(1)} KB مستخدمة`;
+    }catch(_){}
+  }
+  if($('syncHoldToPort'))$('syncHoldToPort').onclick=()=>{
+    try{
+      const list=JSON.parse(localStorage.getItem('u_hold_list_v3')||'[]');
+      const syms=(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r[0]&&(+r[2]>0)).map(r=>String(r[0]));
+      if(!syms.length){if(typeof toast==='function')toast('محفظتي الفعلية فارغة',true);return}
+      let added=0;
+      syms.forEach(sym=>{if(typeof MY_PORTFOLIO!=='undefined'&&!MY_PORTFOLIO.includes(sym)){MY_PORTFOLIO.push(sym);added++}});
+      if(typeof savePort==='function')savePort();
+      if(typeof renderPortList==='function')renderPortList();
+      if(typeof toast==='function')toast(added?`✔ تم استيراد ${added} سهم إلى قائمة المتابعة`:'جميع أسهم محفظتك موجودة بالفعل');
+    }catch(_){}
+  };
+  if($('histSearch'))$('histSearch').oninput=()=>{if(typeof rh==='function')rh()};
+  if($('histVerdict'))$('histVerdict').onchange=()=>{if(typeof rh==='function')rh()};
+  document.addEventListener('click',e=>{
+    const t=e.target.closest?.('.tab');
+    if(!t)return;
+    if(t.id==='tabbtn-analyze')renderQuickHold();
+    if(t.id==='tabbtn-settings')renderStorageHealth();
+  });
+  addEventListener('load',()=>{renderQuickHold();renderStorageHealth()});
 })();
 </script>
 </body>

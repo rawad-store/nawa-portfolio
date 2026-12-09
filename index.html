@@ -581,7 +581,7 @@ button{min-height:44px}button.sm{min-height:40px}
 <h2>حول هذا الملف</h2>
 <p class="mu">تطبيق PWA قابل للتثبيت على HTTPS. تُخزّن واجهة التطبيق والبيانات التي تم جلبها بنجاح على هذا الجهاز. عند انقطاع الإنترنت تُعرض آخر الأسعار المحفوظة مع وقتها وتحذير واضح؛ لا يمكن تحديث أسعار السوق دون اتصال. بيانات المحفظة تبقى في تخزين المتصفح على هذا النطاق.</p>
 <p class="mu" id="storageHealth" style="margin-top:8px"></p>
-<p class="mu" id="appBuildInfo" style="margin-top:6px">إصدار الواجهة: <span class="ltr">2026.12.09 (v58)</span> • تحليل فني تعليمي • لا نصيحة استثمارية.</p>
+<p class="mu" id="appBuildInfo" style="margin-top:6px">إصدار الواجهة: <span class="ltr">2026.12.09 (v59)</span> • تحليل فني تعليمي • لا نصيحة استثمارية.</p>
 </div>
 </section>
 
@@ -1714,7 +1714,7 @@ function analyze(label,name,tf,bars,higherBars,assetType,live){
 }
 
 function render(data){
-  const{label,name,tf,x,d,nr,assetType,live,action,frameNote}=data;
+  const{label,name,tf,x,h,d,nr,assetType,live,action,frameNote}=data;
   const cls=d.v==='شراء'?'up':d.v==='تجنّب'?'dn':'nt',plan=d.plan;
   const cap=parseFloat($('ac').value),riskPct=parseFloat($('rk').value),cost=Math.max(0,parseFloat($('cs').value)||0);
   const fvK=fvKey(label),fx=(assetType==='egx'||assetType==='stock')?fvExit(fvK,x,d,live):null;data.fx=fx;
@@ -4106,7 +4106,7 @@ const t=document.querySelector('.tabs');if(t)new MutationObserver(arrange).obser
       if(!syms.length){if(typeof toast==='function')toast('محفظتي الفعلية فارغة',true);return}
       let added=0;
       syms.forEach(sym=>{if(typeof MY_PORTFOLIO!=='undefined'&&!MY_PORTFOLIO.includes(sym)){MY_PORTFOLIO.push(sym);added++}});
-      if(typeof savePort==='function')savePort();
+      if(typeof savePortfolio==='function')savePortfolio();
       if(typeof renderPortList==='function')renderPortList();
       if(typeof toast==='function')toast(added?`✔ تم استيراد ${added} سهم إلى قائمة المتابعة`:'جميع أسهم محفظتك موجودة بالفعل');
     }catch(_){}

@@ -1,99 +1,59 @@
 {
-  "id": "./",
-  "name": "نواة | لوحة الأسواق والمحفظة",
-  "short_name": "نواة",
-  "description": "تحليل السوق وإدارة قائمة المتابعة والملكية الفعلية، مع دعم الاستخدام دون اتصال لآخر البيانات المحفوظة.",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "./?source=pwa",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#050b17",
-  "theme_color": "#050b17",
-  "categories": [
-    "finance",
-    "utilities"
-  ],
-  "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "محفظتي الفعلية",
-      "short_name": "محفظتي",
-      "url": "./?source=pwa&tab=holdings",
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "تحليل سهم",
-      "short_name": "تحليل",
-      "url": "./?source=pwa&tab=analyze",
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "حركة المستثمرين",
-      "short_name": "الحركة",
-      "url": "./?source=pwa&tab=flows",
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "توزيعات الأرباح",
-      "short_name": "التوزيعات",
-      "url": "./?source=pwa&tab=divs",
-      "icons": [
-        {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    }
-  ],
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "prefer_related_applications": false,
-  "launch_handler": {
-    "client_mode": [
-      "navigate-existing",
-      "auto"
-    ]
-  }
+"id": "./",
+"name": "بصيرة — إدارة الثروة والبورصة المصرية",
+"short_name": "بصيرة",
+"description": "منصة متابعة وتحليل محفظة البورصة المصرية، التحليل الفني الفوري، حاسبة القرار والمخاطر، والتطهير.",
+"lang": "ar",
+"dir": "rtl",
+"start_url": "./?source=pwa",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#060d1b",
+"theme_color": "#0d9488",
+"categories": [
+"finance",
+"utilities"
+],
+"icons": [
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232dd4bf'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='%23060d1b'/%3E%3Crect x='14' y='14' width='164' height='164' rx='34' fill='url(%23g)'/%3E%3Ctext x='96' y='124' text-anchor='middle' font-size='96' font-weight='800' font-family='sans-serif' fill='%2304121f'%3E%D8%A8%3C/text%3E%3C/svg%3E",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+],
+"shortcuts": [
+{
+"name": "نظرة عامة والرسوم",
+"short_name": "نظرة عامة",
+"url": "./?source=pwa&tab=overview"
+},
+{
+"name": "الأسهم والصفقات",
+"short_name": "الأسهم",
+"url": "./?source=pwa&tab=holdings"
+},
+{
+"name": "التحليل الفني والسجل",
+"short_name": "التحليل الفني",
+"url": "./?source=pwa&tab=tech"
+},
+{
+"name": "حاسبة القرار والمخاطر",
+"short_name": "القرار",
+"url": "./?source=pwa&tab=decision"
+}
+],
+"display_override": [
+"standalone",
+"minimal-ui"
+],
+"prefer_related_applications": false,
+"launch_handler": {
+"client_mode": [
+"navigate-existing",
+"auto"
+]
+}
 }

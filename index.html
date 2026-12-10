@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0d9488" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>بصيرة v2 — منصة إدارة الثروة والبورصة المصرية</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -502,7 +503,28 @@
       tradeLog: [],
       flowsUrl: 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
       flowsLastAutoDate: '',
-      flows: [],
+      flows: [
+        {
+          date: '2026-12-08',
+          eg: -16.136, ar: 20.483, fo: -4.347,
+          inst: 29.392, ind: -29.392,
+          egI: -41.074, egO: 24.938,
+          arI: 21.051, arO: -0.568,
+          foI: -9.369, foO: 5.022,
+          egx30: 51230, turnoverB: 6.717,
+          source: 'جريدة حابي / البورصة'
+        },
+        {
+          date: '2026-12-09',
+          eg: -189.481, ar: -12.350, fo: 201.832,
+          inst: -17.886, ind: 17.886,
+          egI: 23.284, egO: -212.766,
+          arI: -7.408, arO: -4.941,
+          foI: 2.010, foO: 199.821,
+          egx30: 50947, turnoverB: 5.528,
+          source: 'جريدة حابي / البورصة'
+        }
+      ],
       holdings: [
         { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.37, prev: 11.37 },
         { sym: 'SWDY', name: 'السويدي إليكتريك', qty: 1296, sector: 'صناعات كهربائية', cost: 81.67093364197531, price: 114.59, prev: 114.59 },
@@ -540,6 +562,10 @@
           tradeLog: Array.isArray(parsed.tradeLog) ? parsed.tradeLog : [],
           flows: Array.isArray(parsed.flows) ? parsed.flows : []
         });
+        SEED_STATE.flows.forEach(sf => {
+          if (!merged.flows.some(f => f.date === sf.date)) merged.flows.push(sf);
+        });
+        merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
         if (!merged.flows.length) {
           try {
             const nw = JSON.parse(localStorage.getItem('u_flows_v1') || '{}');
@@ -785,15 +811,20 @@
             لا توجد بيانات حركة مستثمرين مسجلة بعد. اضغط <b>«جلب حركة اليوم تلقائياً»</b> أو الصق ملخص مباشر بعد إغلاق الجلسة (14:30 بتوقيت القاهرة) لتحليل اتجاه الأجانب والعرب والمؤسسات.
           </div>`;
       } else {
-        const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 1)} م`;
+        const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)} م`;
         const smartScore = (latest.fo || 0) * 1.2 + (latest.inst != null ? latest.inst : 0) * 1.3 + (latest.ar || 0) * 0.5;
-        const signal = smartScore > 40 ? 'تجميع مؤسسي / أجنبي إيجابي' : smartScore < -40 ? 'ضغط بيعي مؤسسي / أجنبي' : 'تدوير متوازن وترقب';
+        const cumFo = state.flows.reduce((a, b) => a + (+b.fo || 0), 0);
+        const cumInst = state.flows.reduce((a, b) => a + (+b.inst || 0), 0);
+        const signal = smartScore > 40 ? 'تجميع أجنبي / مؤسسي إيجابي' : smartScore < -40 ? 'ضغط بيعي مؤسسي' : 'تدوير متوازن وترقب';
         const sigCls = smartScore > 40 ? 'text-emerald-400' : smartScore < -40 ? 'text-rose-400' : 'text-amber-400';
+        const subRow = (iVal, oVal) => (iVal != null || oVal != null)
+          ? `<div class="text-[11px] mt-1 ltr" style="color:var(--muted)">أفراد: ${sg(iVal)} • مؤسسات: ${sg(oVal)}</div>`
+          : '';
         $('flowSmartVerdict').innerHTML = `
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة الذكية</div><b class="text-sm ${sigCls}">${signal}</b></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b>${subRow(latest.egI, latest.egO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b>${subRow(latest.arI, latest.arO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b>${subRow(latest.foI, latest.foO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة (${state.flows.length} جلسات)</div><b class="text-sm ${sigCls}">${signal}</b><div class="text-[11px] mt-1 ltr" style="color:var(--muted)">تراكمي أجانب: ${sg(cumFo)} • مؤسسات: ${sg(cumInst)}</div></div>
         `;
       }
 

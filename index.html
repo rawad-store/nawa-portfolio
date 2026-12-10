@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050b16" />
+  <meta name="theme-color" content="#040812" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>بصيرة v2 — منصة إدارة الثروة والبورصة المصرية</title>
@@ -11,42 +11,43 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #050b16;
-      --surface: #0b1528;
-      --surface-2: #111f38;
-      --surface-3: #162847;
-      --border: rgba(148, 184, 224, 0.14);
-      --border-strong: rgba(20, 184, 166, 0.35);
-      --text: #f1f5f9;
+      --bg: #040812;
+      --surface: #0b1324;
+      --surface-2: #101c33;
+      --surface-3: #162644;
+      --border: rgba(148, 163, 184, 0.13);
+      --border-strong: rgba(20, 184, 166, 0.38);
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #14b8a6;
-      --gold: #eab308;
-      --up: #22c55e;
+      --gold: #f59e0b;
+      --up: #10b981;
       --dn: #f43f5e;
     }
     body.light-mode {
-      --bg: #f1f5f9;
+      --bg: #f4f7fb;
       --surface: #ffffff;
       --surface-2: #f8fafc;
       --surface-3: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.1);
+      --border: rgba(15, 23, 42, 0.09);
       --border-strong: rgba(13, 148, 136, 0.38);
       --text: #0f172a;
       --muted: #64748b;
       --accent: #0d9488;
       --gold: #b45309;
-      --up: #15803d;
-      --dn: #be123c;
+      --up: #059669;
+      --dn: #e11d48;
     }
     body {
-      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+      line-height: 1.55;
       background-color: var(--bg);
       background-image:
-        radial-gradient(900px 420px at 85% -10%, rgba(20, 184, 166, 0.11), transparent 60%),
-        radial-gradient(700px 360px at 10% 0%, rgba(59, 130, 246, 0.08), transparent 55%);
+        radial-gradient(950px 440px at 85% -12%, rgba(20, 184, 166, 0.12), transparent 62%),
+        radial-gradient(750px 380px at 8% 0%, rgba(56, 189, 248, 0.08), transparent 58%);
       color: var(--text);
       transition: background-color 0.25s ease, color 0.25s ease;
     }
@@ -128,6 +129,7 @@
     }
     .m-tab-btn.active {
       color: var(--accent);
+      background: rgba(20, 184, 166, 0.14);
     }
     .m-tab-btn:active {
       transform: scale(0.94);
@@ -259,6 +261,10 @@
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="tab-panel space-y-5">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold tracking-wide" style="color: var(--muted)">مؤشرات الثروة والأداء</span>
+        <span class="text-[11px]" style="color: var(--muted)">تقييم لحظي بالجنيه المصري</span>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <div class="card kpi-card kpi-accent-teal p-4 sm:p-5">
           <div class="flex items-center justify-between gap-2">
@@ -375,6 +381,13 @@
     <section id="tab-holdings" class="tab-panel hidden space-y-4">
       <div id="holdingsQuickStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
+      <div id="holdFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-hfilter="all" class="seg-btn active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft transition">الكل</button>
+        <button type="button" data-hfilter="win" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-emerald-400 transition">رابحة</button>
+        <button type="button" data-hfilter="loss" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition">خاسرة</button>
+        <button type="button" data-hfilter="over" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition">تركّز عالٍ</button>
+      </div>
+
       <div class="card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">
           <input id="holdSearch" type="text" placeholder="ابحث بالرمز أو اسم السهم..." class="inp max-w-xs" />
@@ -383,6 +396,8 @@
           </select>
           <select id="holdSort" class="inp max-w-[190px]">
             <option value="valDesc">الأعلى قيمة سوقية</option>
+            <option value="chgDesc">الأعلى صعوداً لحظياً %</option>
+            <option value="chgAsc">الأكثر تراجعاً لحظياً %</option>
             <option value="pnlPctDesc">الأعلى ربحاً %</option>
             <option value="pnlPctAsc">الأقل أداءً %</option>
             <option value="weightDesc">الأكبر وزناً %</option>
@@ -664,6 +679,7 @@
             <div class="flex flex-wrap gap-2">
               <button id="btnExportJson" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">⬇ تصدير نسخة JSON</button>
               <button id="btnExportCsv" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">⬇ تصدير جدول CSV</button>
+              <button id="btnCopySummary" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📋 نسخ ملخص المحفظة</button>
               <label class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition cursor-pointer">
                 ⬆ استيراد JSON
                 <input id="inpImportJson" type="file" accept=".json" class="hidden" />
@@ -775,6 +791,7 @@
     let chartDecSim = null;
     let lastDecPlan = null;
     let techLoadedOnce = false;
+    let holdQuickFilter = 'all';
     const techCache = {};
     const decTechCtx = {};
 
@@ -1333,11 +1350,11 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'Cairo', size: 11 }, boxWidth: 10 } },
+              legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
               tooltip: { rtl: true, textDirection: 'rtl' }
             },
             scales: {
-              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
+              x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
               y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
             }
           }
@@ -1530,6 +1547,7 @@
 
     function renderCharts(totals) {
       if (typeof Chart === 'undefined') return;
+      Chart.defaults.animation.duration = 320;
       const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
       const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
       const palette = ['#14b8a6', '#3b82f6', '#eab308', '#8b5cf6', '#f97316', '#ec4899', '#06b6d4', '#84cc16'];
@@ -1574,7 +1592,7 @@
             }
           },
           plugins: {
-            legend: { position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'Cairo', size: 11 }, boxWidth: 10 } },
+            legend: { position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
             tooltip: {
               rtl: true,
               textDirection: 'rtl',
@@ -1591,15 +1609,23 @@
       });
 
       if (chartPnl) chartPnl.destroy();
-      chartPnl = new Chart($('chartPnl'), {
+      const pnlCtx = $('chartPnl').getContext('2d');
+      const gradUp = pnlCtx.createLinearGradient(0, 0, 0, 260);
+      gradUp.addColorStop(0, 'rgba(16, 185, 129, 0.92)');
+      gradUp.addColorStop(1, 'rgba(16, 185, 129, 0.28)');
+      const gradDn = pnlCtx.createLinearGradient(0, 0, 0, 260);
+      gradDn.addColorStop(0, 'rgba(244, 63, 94, 0.92)');
+      gradDn.addColorStop(1, 'rgba(244, 63, 94, 0.28)');
+      chartPnl = new Chart(pnlCtx, {
         type: 'bar',
         data: {
           labels: barLabels,
           datasets: [{
             label: 'الربح / الخسارة (ج.م)',
             data: pnls,
-            backgroundColor: pnls.map(v => v >= 0 ? 'rgba(34, 197, 94, 0.8)' : 'rgba(244, 63, 94, 0.8)'),
-            borderRadius: 8
+            backgroundColor: pnls.map(v => v >= 0 ? gradUp : gradDn),
+            borderRadius: 8,
+            borderSkipped: false
           }]
         },
         options: {
@@ -1653,7 +1679,7 @@
               tooltip: { rtl: true, callbacks: { label: ctx => ` ${fmtNum(ctx.parsed.y, 0)} ج.م` } }
             },
             scales: {
-              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 11 } }, grid: { display: false } },
+              x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 } }, grid: { display: false } },
               y: { ticks: { color: textCol, callback: v => '\u200E' + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
             }
           }
@@ -1683,12 +1709,30 @@
       if ($('btnResetHoldFilters')) {
         $('btnResetHoldFilters').classList.toggle('hidden', !q && !selSec);
       }
+      const winCnt = totals.enriched.filter(h => h.pnl >= 0).length;
+      const lossCnt = totals.enriched.length - winCnt;
+      const overCnt = totals.enriched.filter(h => h.weight > state.limitPct).length;
+      if ($('holdFilterPills')) {
+        $('holdFilterPills').querySelectorAll('[data-hfilter]').forEach(b => {
+          const fk = b.dataset.hfilter;
+          b.classList.toggle('active', fk === holdQuickFilter);
+          if (fk === 'all') b.textContent = `الكل (${totals.enriched.length})`;
+          else if (fk === 'win') b.textContent = `رابحة (${winCnt})`;
+          else if (fk === 'loss') b.textContent = `خاسرة (${lossCnt})`;
+          else if (fk === 'over') b.textContent = `تركّز عالٍ (${overCnt})`;
+        });
+      }
       let list = totals.enriched.filter(h => {
+        if (holdQuickFilter === 'win' && h.pnl < 0) return false;
+        if (holdQuickFilter === 'loss' && h.pnl >= 0) return false;
+        if (holdQuickFilter === 'over' && h.weight <= state.limitPct) return false;
         if (selSec && h.sector !== selSec) return false;
         if (q && !h.sym.toLowerCase().includes(q) && !h.name.toLowerCase().includes(q)) return false;
         return true;
       });
       list.sort((a, b) => {
+        if (sort === 'chgDesc') return b.chgPct - a.chgPct;
+        if (sort === 'chgAsc') return a.chgPct - b.chgPct;
         if (sort === 'pnlPctDesc') return b.pnlPct - a.pnlPct;
         if (sort === 'pnlPctAsc') return a.pnlPct - b.pnlPct;
         if (sort === 'weightDesc') return b.weight - a.weight;
@@ -1717,7 +1761,7 @@
           <td class="p-3 ltr font-semibold ${h.weight > state.limitPct ? 'text-amber-400' : ''}">
             <div>${h.weight.toFixed(1)}%</div>
             <div class="w-16 h-1 rounded-full overflow-hidden mt-1" style="background:rgba(148,163,184,0.18)">
-              <div class="h-full rounded-full" style="width:${Math.min(100, (h.weight / Math.max(1, state.limitPct)) * 100).toFixed(0)}%;background:${h.weight > state.limitPct ? '#f59e0b' : '#14b8a6'}"></div>
+              <div class="h-full rounded-full" style="width:${Math.min(100, (h.weight / Math.max(1, state.limitPct)) * 100).toFixed(0)}%;background:${h.pnl >= 0 ? '#22c55e' : '#f43f5e'};box-shadow:0 0 6px ${h.pnl >= 0 ? 'rgba(34,197,94,0.55)' : 'rgba(244,63,94,0.55)'}"></div>
             </div>
           </td>
           <td class="p-3">
@@ -1738,32 +1782,49 @@
           const cls = h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
           const sign = h.pnl >= 0 ? '+' : '';
           const dayBadge = Math.abs(h.chgPct) >= 0.01
-            ? `<span class="text-[11px] font-bold ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}%)</span>`
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ltr ${h.chgPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}%</span>`
             : '';
-          return `<div class="card p-3.5 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div data-tech="${esc(h.sym)}" class="cursor-pointer">
-                <div class="flex items-center gap-1.5">
-                  <b class="text-base ltr">${esc(h.sym)}</b>
-                  ${dayBadge}
+          const wCol = h.pnl >= 0 ? '#22c55e' : '#f43f5e';
+          const cardGlow = h.pnl >= 0
+            ? 'border-color:rgba(34,197,94,0.34);box-shadow:0 10px 28px -6px rgba(16,185,129,0.26), 0 0 0 1px rgba(34,197,94,0.12);'
+            : 'border-color:rgba(244,63,94,0.36);box-shadow:0 10px 28px -6px rgba(244,63,94,0.28), 0 0 0 1px rgba(244,63,94,0.14);';
+          const wPct = Math.min(100, (h.weight / Math.max(1, state.limitPct)) * 100).toFixed(0);
+          const monoCls = h.pnl >= 0
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+          const bePct = h.pnl < 0 && h.price > 0 ? (((h.cost - h.price) / h.price) * 100) : 0;
+          const beHint = bePct > 0.1 ? `<div class="text-[10px]" style="color:var(--muted)">للتعادل: <span class="ltr">+${bePct.toFixed(1)}%</span></div>` : '';
+          return `<div class="card p-3.5 space-y-2.5" style="${cardGlow}">
+            <div class="flex items-start justify-between gap-2.5">
+              <div data-tech="${esc(h.sym)}" class="cursor-pointer min-w-0 flex-1 flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl border flex items-center justify-center font-black text-xs ltr shrink-0 ${monoCls}">${esc(h.sym.slice(0, 2))}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <b class="text-base ltr">${esc(h.sym)}</b>
+                    ${dayBadge}
+                  </div>
+                  <div class="text-xs truncate" style="color:var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
                 </div>
-                <div class="text-xs" style="color:var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
               </div>
-              <div class="text-left">
+              <div class="text-left shrink-0 whitespace-nowrap">
                 <div class="text-base font-black ltr">${fmtNum(h.price, 2)} <span class="text-[10px] font-normal" style="color:var(--muted)">ج.م</span></div>
                 <div class="text-xs font-bold ltr ${cls}">${sign}${h.pnlPct.toFixed(2)}%</div>
+                ${beHint}
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-xs card-soft p-2.5">
-              <div><div class="text-[10px]" style="color:var(--muted)">الكمية / التكلفة</div><b class="ltr sensitive-num">${h.qty.toLocaleString('en-US')}</b> <span class="ltr text-[10px]" style="color:var(--muted)">@${fmtNum(h.cost,2)}</span></div>
-              <div><div class="text-[10px]" style="color:var(--muted)">القيمة السوقية</div><b class="ltr sensitive-num">${fmtNum(h.mv, 0)}</b></div>
-              <div><div class="text-[10px]" style="color:var(--muted)">الربح / الوزن</div><b class="ltr sensitive-num ${cls}">${sign}${fmtNum(h.pnl, 0)}</b> <span class="ltr text-[10px]" style="color:var(--muted)">(${h.weight.toFixed(1)}%)</span></div>
+            <div class="grid grid-cols-3 gap-2 text-xs card-soft p-2.5 text-center divide-x divide-x-reverse" style="border-color:var(--border)">
+              <div class="px-1"><div class="text-[10px] mb-0.5" style="color:var(--muted)">الكمية / التكلفة</div><div class="ltr sensitive-num font-bold">${h.qty.toLocaleString('en-US')}</div><div class="ltr text-[10px]" style="color:var(--muted)">@${fmtNum(h.cost,2)}</div></div>
+              <div class="px-1"><div class="text-[10px] mb-0.5" style="color:var(--muted)">القيمة السوقية</div><div class="ltr sensitive-num font-bold">${fmtNum(h.mv, 0)}</div><div class="text-[10px]" style="color:var(--muted)">ج.م</div></div>
+              <div class="px-1"><div class="text-[10px] mb-0.5" style="color:var(--muted)">الربح / الوزن</div><div class="ltr sensitive-num font-bold ${cls}">${sign}${fmtNum(h.pnl, 0)}</div><div class="ltr text-[10px] font-semibold ${h.weight > state.limitPct ? 'text-amber-400' : ''}" style="${h.weight > state.limitPct ? '' : 'color:var(--muted)'}">${h.weight.toFixed(1)}%</div></div>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.14)">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${wPct}%;background:${wCol};box-shadow:0 0 8px ${wCol}66"></div>
             </div>
             <div class="grid grid-cols-4 gap-1.5 text-xs">
-              <button type="button" data-tech="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold text-teal-400">تحليل</button>
-              <button type="button" data-trade="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold text-indigo-400">صفقة</button>
-              <button type="button" data-edit="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold">تعديل</button>
-              <button type="button" data-del="${esc(h.sym)}" class="py-2 rounded-xl font-bold text-rose-400 bg-rose-500/10">حذف</button>
+              <button type="button" data-tech="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold text-teal-400 active:scale-95 transition">تحليل</button>
+              <button type="button" data-trade="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold text-indigo-400 active:scale-95 transition">صفقة</button>
+              <button type="button" data-edit="${esc(h.sym)}" class="py-2 rounded-xl card-soft font-bold active:scale-95 transition">تعديل</button>
+              <button type="button" data-del="${esc(h.sym)}" class="py-2 rounded-xl font-bold text-rose-400 bg-rose-500/10 active:scale-95 transition">حذف</button>
             </div>
           </div>`;
         }).join('') || `<div class="card p-6 text-center text-sm" style="color:var(--muted)">لا توجد أسهم مطابقة للبحث</div>`;
@@ -1916,20 +1977,26 @@
           const lbls = subC.map((_, i) => i + 1);
           const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
           if (chartTech) chartTech.destroy();
-          chartTech = new Chart($('chartTech'), {
+          const tCtx = $('chartTech').getContext('2d');
+          const tGrad = tCtx.createLinearGradient(0, 0, 0, 210);
+          tGrad.addColorStop(0, 'rgba(20, 184, 166, 0.32)');
+          tGrad.addColorStop(1, 'rgba(20, 184, 166, 0.0)');
+          chartTech = new Chart(tCtx, {
             type: 'line',
             data: {
               labels: lbls,
               datasets: [
-                { label: 'الإغلاق', data: subC, borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,0.12)', fill: true, tension: 0.25, pointRadius: 0, borderWidth: 2 },
+                { label: 'الإغلاق', data: subC, borderColor: '#14b8a6', backgroundColor: tGrad, fill: true, tension: 0.28, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2.2 },
                 { label: 'EMA 20', data: subE20, borderColor: '#38bdf8', tension: 0.25, pointRadius: 0, borderWidth: 1.5 },
-                { label: 'EMA 50', data: subE50, borderColor: '#eab308', tension: 0.25, pointRadius: 0, borderWidth: 1.5 }
+                { label: 'EMA 50', data: subE50, borderColor: '#eab308', tension: 0.25, pointRadius: 0, borderWidth: 1.5 },
+                { label: 'المقاومة', data: subC.map(() => resistance), borderColor: 'rgba(245, 158, 11, 0.55)', borderDash: [5, 5], pointRadius: 0, borderWidth: 1 },
+                { label: 'الدعم', data: subC.map(() => support), borderColor: 'rgba(16, 185, 129, 0.55)', borderDash: [5, 5], pointRadius: 0, borderWidth: 1 }
               ]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              plugins: { legend: { rtl: true, labels: { color: textCol, font: { family: 'Cairo', size: 11 } } }, tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)} ج.م` } } },
+              plugins: { legend: { rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 } } }, tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)} ج.م` } } },
               scales: { x: { display: false }, y: { ticks: { color: textCol }, grid: { color: 'rgba(148,163,184,0.12)' } } }
             }
           });
@@ -2332,7 +2399,7 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.parsed.y >= 0 ? '+' : ''}${fmtNum(ctx.parsed.y, 0)} ج.م` } } },
             scales: {
-              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
+              x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
               y: { ticks: { color: textCol, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
             }
           }
@@ -2653,9 +2720,16 @@
     });
     $('btnFetchLive').addEventListener('click', () => fetchLivePrices(false));
     $('holdSearch').addEventListener('input', () => renderHoldingsTable(computeTotals()));
+    if ($('holdFilterPills')) $('holdFilterPills').addEventListener('click', e => {
+      const btn = e.target.closest('[data-hfilter]');
+      if (!btn) return;
+      holdQuickFilter = btn.dataset.hfilter;
+      renderHoldingsTable(computeTotals());
+    });
     if ($('btnResetHoldFilters')) $('btnResetHoldFilters').addEventListener('click', () => {
       $('holdSearch').value = '';
       $('holdSector').value = '';
+      holdQuickFilter = 'all';
       renderHoldingsTable(computeTotals());
     });
     $('techCustomSym').addEventListener('keydown', e => {
@@ -2819,6 +2893,29 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
+    if ($('btnCopySummary')) $('btnCopySummary').addEventListener('click', async () => {
+      const t = computeTotals();
+      const lines = [
+        `📊 ملخص محفظة بصيرة (${new Date().toLocaleDateString('ar-EG')})`,
+        `• إجمالي الرصيد: ${fmtNum(t.totalBalance)} ج.م`,
+        `• القيمة السوقية: ${fmtNum(t.marketVal)} ج.م (${t.enriched.length} أسهم)`,
+        `• الربح غير المحقق: ${t.unrealized >= 0 ? '+' : ''}${fmtNum(t.unrealized)} ج.م (${t.unrealizedPct.toFixed(2)}%)`,
+        `• الربح الكلي: ${t.totalProfit >= 0 ? '+' : ''}${fmtNum(t.totalProfit)} ج.م (${t.totalRoi.toFixed(2)}%)`,
+        `• الكاش المتاح: ${fmtNum(t.cash)} ج.م`
+      ].join('\n');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(lines);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = lines; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        showToast('✔ تم نسخ ملخص المحفظة إلى الحافظة');
+      } catch (_) {
+        showToast('تعذر النسخ تلقائياً', true);
+      }
+    });
     $('btnExportCsv').addEventListener('click', () => {
       const totals = computeTotals();
       const rows = [['Symbol', 'Name', 'Sector', 'Qty', 'AvgCost', 'Price', 'MarketValue', 'PnL', 'WeightPct']];

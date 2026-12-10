@@ -1,9 +1,12 @@
-/* بصيرة PWA — Service Worker (Network-first for shell, resilient offline + CDN cache) */
-const CACHE_NAME = 'basira-egx-shell-v21';
+/* بصيرة PWA — Service Worker (Network-first for app shell, Cache-first for pinned CDNs, resilient offline fallback) */
+const CACHE_NAME = 'basira-egx-shell-v22';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
-const CDN_URLS = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
-const MAX_ENTRIES = 45;
+const CDN_URLS = [
+  'https://cdn.tailwindcss.com/3.4.17',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'
+];
+const MAX_ENTRIES = 60;
 
 async function trimCache(cache) {
   const keys = await cache.keys();
@@ -32,25 +35,49 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (CDN_URLS.includes(url.href)) {
+  // Cache-first for pinned CDN libraries & Google Fonts stylesheets
+  if (CDN_URLS.includes(url.href) || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.match(req).then(cached => cached || fetch(req).then(res => {
-        if (res && res.ok) {
+        if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy));
         }
         return res;
-      }))
+      }).catch(() => cached))
     );
     return;
   }
 
+  // Only handle same-origin app shell & data JSON files; bypass external live APIs
   if (url.origin !== self.location.origin) return;
+
+  // Navigation requests: network-first with clean offline fallback to index.html
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then(c => c || caches.match(new URL('./index.html', BASE_URL).href)))
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(req)

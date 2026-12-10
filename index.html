@@ -1427,7 +1427,7 @@
     }
 
     async function fetchYahooChart(sym, range = '5d', interval = '1d') {
-      const ALIAS = { VLMRA: ['VLMRA.CA', 'EKHOA.CA', 'VLMR.CA'], VLMR: ['VLMR.CA', 'EKHO.CA'] };
+      const ALIAS = { VLMRA: ['VLMRA.CA', 'EKHOA.CA', 'VLMR.CA', 'EKHO.CA'], VLMR: ['VLMR.CA', 'EKHO.CA', 'VLMRA.CA'] };
       const tks = ALIAS[sym] || [sym.endsWith('.CA') ? sym : `${sym}.CA`];
       const ck = `${tks[0]}_${range}_${interval}`;
       if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
@@ -1460,6 +1460,39 @@
           } catch (_) {
             clearTimeout(tm);
           }
+        }
+      }
+      if (String(sym).toUpperCase().replace(/\.CA$/, '') === 'VLMRA') {
+        const paths = ['./data/vlmra-egp-history.json', '../data/vlmra-egp-history.json', '/data/vlmra-egp-history.json'];
+        for (const p of paths) {
+          try {
+            const ctrl = new AbortController();
+            const tm = setTimeout(() => ctrl.abort(), 8000);
+            const res = await fetch(p, { signal: ctrl.signal, cache: 'no-store' });
+            clearTimeout(tm);
+            if (!res.ok) continue;
+            const j = await res.json();
+            if (j?.symbol === 'VLMRA' && j?.currency === 'EGP' && Array.isArray(j.bars) && j.bars.length >= 15) {
+              const bArr = [...j.bars];
+              const live = state.holdings.find(x => x.sym === 'VLMRA');
+              const lastIso = new Date(+bArr[bArr.length - 1].t).toISOString().slice(0, 10);
+              const sd = egxSessionInfo().sessionDate;
+              if (live && live.price > 0 && sd > lastIso) {
+                bArr.push({ t: Date.parse(sd + 'T08:00:00Z'), o: live.prev || live.price, h: live.price, l: live.price, c: live.price, v: 0 });
+              }
+              const yahooLike = {
+                chart: {
+                  result: [{
+                    meta: { currency: 'EGP', regularMarketPrice: bArr[bArr.length - 1].c },
+                    timestamp: bArr.map(b => Math.floor(+b.t / 1000)),
+                    indicators: { quote: [{ open: bArr.map(b => +b.o), high: bArr.map(b => +b.h), low: bArr.map(b => +b.l), close: bArr.map(b => +b.c), volume: bArr.map(b => +b.v || 0) }] }
+                  }]
+                }
+              };
+              techCache[ck] = { ts: Date.now(), data: yahooLike };
+              return yahooLike;
+            }
+          } catch (_) {}
         }
       }
       throw new Error('تعذر الاتصال بمصدر الأسعار');

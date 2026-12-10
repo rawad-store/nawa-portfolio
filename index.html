@@ -1427,32 +1427,39 @@
     }
 
     async function fetchYahooChart(sym, range = '5d', interval = '1d') {
-      const tk = sym.endsWith('.CA') ? sym : `${sym}.CA`;
-      const ck = `${tk}_${range}_${interval}`;
+      const ALIAS = { VLMRA: ['VLMRA.CA', 'EKHOA.CA', 'VLMR.CA'], VLMR: ['VLMR.CA', 'EKHO.CA'] };
+      const tks = ALIAS[sym] || [sym.endsWith('.CA') ? sym : `${sym}.CA`];
+      const ck = `${tks[0]}_${range}_${interval}`;
       if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
-      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false&events=div`;
-      const enc = encodeURIComponent(target);
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
-      const urls = [];
-      if (px) urls.push(`${px}/?url=${enc}`);
-      urls.push(
-        `https://api.allorigins.win/raw?url=${enc}`,
-        `https://corsproxy.io/?${enc}`,
-        `https://api.codetabs.com/v1/proxy?quest=${enc}`,
-        target
-      );
-      for (const u of urls) {
-        const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 11000);
-        try {
-          const res = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
-          clearTimeout(tm);
-          if (!res.ok) continue;
-          const txt = await res.text();
-          const json = JSON.parse(txt);
-          if (json?.chart?.result?.[0]) { techCache[ck] = { ts: Date.now(), data: json }; return json; }
-        } catch (_) {
-          clearTimeout(tm);
+      for (const tk of tks) {
+        const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false&events=div`;
+        const enc = encodeURIComponent(target);
+        const urls = [];
+        if (px) urls.push(`${px}/?url=${enc}`);
+        urls.push(
+          `https://api.allorigins.win/raw?url=${enc}`,
+          `https://corsproxy.io/?${enc}`,
+          `https://api.codetabs.com/v1/proxy?quest=${enc}`,
+          target
+        );
+        for (const u of urls) {
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), 11000);
+          try {
+            const res = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
+            clearTimeout(tm);
+            if (!res.ok) continue;
+            const txt = await res.text();
+            const json = JSON.parse(txt);
+            const metaCur = json?.chart?.result?.[0]?.meta?.currency;
+            if (json?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP' || tk.startsWith('EKHO.'))) {
+              techCache[ck] = { ts: Date.now(), data: json };
+              return json;
+            }
+          } catch (_) {
+            clearTimeout(tm);
+          }
         }
       }
       throw new Error('تعذر الاتصال بمصدر الأسعار');

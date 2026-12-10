@@ -134,6 +134,43 @@
     .m-tab-btn:active {
       transform: scale(0.94);
     }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake-x { animation: shakeX 0.36s ease; }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      transition: all 0.15s ease;
+    }
+    .pin-dot.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.65);
+      transform: scale(1.1);
+    }
+    .keypad-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      height: 56px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .keypad-btn:hover {
+      border-color: rgba(20, 184, 166, 0.45);
+    }
+    .keypad-btn:active {
+      transform: scale(0.93);
+      background: rgba(20, 184, 166, 0.18);
+      border-color: var(--accent);
+    }
+    body.light-mode #lockOverlay {
+      background: rgba(241, 245, 249, 0.94) !important;
+    }
     .kpi-accent-teal { border-top: 3px solid #14b8a6; }
     .kpi-accent-blue { border-top: 3px solid #3b82f6; }
     .kpi-accent-slate { border-top: 3px solid #64748b; }
@@ -190,19 +227,78 @@
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">
-    <!-- Top Header -->
-    <header class="card p-4 sm:p-5">
+    <!-- Compact Sub-Tab Bar (shown on non-overview tabs) -->
+    <div id="compactTopBar" class="hidden card px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btnCompactHome" type="button" title="العودة للرئيسية" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-md shadow-teal-900/30 hover:scale-105 transition"><svg class="w-9 h-9" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار بصيرة">
+      <defs>
+        <linearGradient id="bg_cmp" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0f293a"/>
+          <stop offset="100%" stop-color="#050d1a"/>
+        </linearGradient>
+        <linearGradient id="teal_cmp" x1="8" y1="36" x2="40" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#14b8a6"/>
+          <stop offset="60%" stop-color="#34d399"/>
+          <stop offset="100%" stop-color="#fbbf24"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#bg_cmp)" stroke="url(#teal_cmp)" stroke-width="2"/>
+      <path d="M9.5 24C13.2 16.8 18.4 13.5 24 13.5C29.6 13.5 34.8 16.8 38.5 24C34.8 31.2 29.6 34.5 24 34.5C18.4 34.5 13.2 31.2 9.5 24Z" stroke="url(#teal_cmp)" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="17.5" y="25" width="3.2" height="5.2" rx="1.2" fill="#2dd4bf"/>
+      <rect x="22.4" y="21.5" width="3.2" height="8.7" rx="1.2" fill="#34d399"/>
+      <rect x="27.3" y="17.8" width="3.2" height="12.4" rx="1.2" fill="#fbbf24"/>
+      <path d="M16 23.5L21.5 19L25.5 21L32.2 15.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+      <circle cx="32.2" cy="15.5" r="1.8" fill="#fbbf24"/>
+    </svg></button>
+        <div class="min-w-0">
+          <div id="compactTabTitle" class="text-sm font-extrabold truncate">الأسهم والصفقات</div>
+          <div id="compactWealthSub" class="text-[11px] ltr sensitive-num" style="color:var(--muted)">—</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnCompactRefresh" type="button" title="تحديث الأسعار" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition">↻ تحديث</button>
+        <button id="btnCompactLock" type="button" title="قفل الأمان" class="px-2.5 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">🔒</button>
+      </div>
+    </div>
+
+    <!-- Top Header (Full Executive Header on Overview only) -->
+    <header id="mainHeader" class="card p-4 sm:p-5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex items-start sm:items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-400 via-emerald-500 to-teal-700 text-slate-950 font-black text-2xl flex items-center justify-center shadow-lg shrink-0 ring-2 ring-teal-400/30">
-            ب
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-xl shadow-teal-500/15">
+            <svg class="w-12 h-12 sm:w-14 sm:h-14" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار بصيرة">
+      <defs>
+        <linearGradient id="bg_hdr" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0f293a"/>
+          <stop offset="100%" stop-color="#050d1a"/>
+        </linearGradient>
+        <linearGradient id="teal_hdr" x1="8" y1="36" x2="40" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#14b8a6"/>
+          <stop offset="60%" stop-color="#34d399"/>
+          <stop offset="100%" stop-color="#fbbf24"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#bg_hdr)" stroke="url(#teal_hdr)" stroke-width="2"/>
+      <path d="M9.5 24C13.2 16.8 18.4 13.5 24 13.5C29.6 13.5 34.8 16.8 38.5 24C34.8 31.2 29.6 34.5 24 34.5C18.4 34.5 13.2 31.2 9.5 24Z" stroke="url(#teal_hdr)" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="17.5" y="25" width="3.2" height="5.2" rx="1.2" fill="#2dd4bf"/>
+      <rect x="22.4" y="21.5" width="3.2" height="8.7" rx="1.2" fill="#34d399"/>
+      <rect x="27.3" y="17.8" width="3.2" height="12.4" rx="1.2" fill="#fbbf24"/>
+      <path d="M16 23.5L21.5 19L25.5 21L32.2 15.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+      <circle cx="32.2" cy="15.5" r="1.8" fill="#fbbf24"/>
+    </svg>
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-xl sm:text-2xl font-black tracking-tight">بصيرة — قيادة المحفظة والبورصة المصرية</h1>
+              <h1 class="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2">
+                <span class="bg-gradient-to-l from-teal-300 via-emerald-400 to-amber-300 bg-clip-text text-transparent">بصيرة</span>
+                <span class="text-sm sm:text-lg font-bold" style="color: var(--text)">قيادة المحفظة والبورصة المصرية</span>
+              </h1>
               <span id="sessionPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border border-teal-500/30 bg-teal-500/10 text-teal-400">
                 <span id="sessionDot" class="w-2 h-2 rounded-full bg-teal-400"></span>
                 <span id="sessionText">البورصة المصرية</span>
+              </span>
+              <span id="hdrWealthBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border border-slate-500/25 card-soft ltr sensitive-num">
+                —
               </span>
             </div>
             <p class="hidden sm:block text-sm mt-1" style="color: var(--muted)">
@@ -225,6 +321,9 @@
           <button id="btnTheme" type="button" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
             ☀ وضع نهاري
           </button>
+          <button id="btnLockApp" type="button" class="col-span-2 sm:col-span-1 min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
+            🔒 قفل الأمان
+          </button>
         </div>
       </div>
 
@@ -233,7 +332,7 @@
 
       <div id="liveStatusBar" class="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--border); color: var(--muted)">
         <span id="liveStatusText">البيانات محمّلة من سجل المحفظة الفعلي (8 أسهم). اضغط «تحديث الأسعار الحية» لجلب أحدث إغلاق/تداول.</span>
-        <span id="concentrationAlert" class="hidden font-bold text-amber-400"></span>
+        <button id="concentrationAlert" type="button" class="hidden font-bold text-amber-400 hover:underline text-right cursor-pointer"></button>
       </div>
     </header>
 
@@ -261,6 +360,9 @@
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="tab-panel space-y-5">
+      <!-- Executive Health & Intraday Pulse Hero -->
+      <div id="ovExecutiveHero" class="card p-4 sm:p-5 space-y-4"></div>
+
       <div class="flex items-center justify-between px-1">
         <span class="text-xs font-bold tracking-wide" style="color: var(--muted)">مؤشرات الثروة والأداء</span>
         <span class="text-[11px]" style="color: var(--muted)">تقييم لحظي بالجنيه المصري</span>
@@ -375,6 +477,57 @@
       </div>
 
       <div id="highlightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+
+      <!-- Deep Analytics: Intraday Movers & Sector Exposure Matrix -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">نبض الجلسة اليومي للأسهم</h2>
+              <p class="text-[11px]" style="color: var(--muted)">التأثير اللحظي بالجنيه والنسبة المئوية (اضغط للتحليل)</p>
+            </div>
+            <span id="ovDayNetBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ltr">—</span>
+          </div>
+          <div id="ovDailyMovers" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+        <div class="card p-4 sm:p-5 lg:col-span-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">خريطة التعرض القطاعي والأداء</h2>
+              <p class="text-[11px]" style="color: var(--muted)">توزيع الوزن والربحية حسب القطاع (اضغط للفلترة)</p>
+            </div>
+            <span id="ovSectorCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-400">—</span>
+          </div>
+          <div id="ovSectorMatrix" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Executive Quick-Glance Matrix -->
+      <div class="card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">المصفوفة التنفيذية لمراكز المحفظة</h2>
+            <p class="text-[11px]" style="color: var(--muted)">نظرة شاملة على التكلفة، التغير اليومي، هامش الأمان أو نسبة التعادل لكل مركز</p>
+          </div>
+          <button id="btnOvGoHoldings" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">إدارة الأسهم والصفقات ←</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right">
+            <thead>
+              <tr class="border-b" style="border-color: var(--border); color: var(--muted)">
+                <th class="p-2">السهم</th>
+                <th class="p-2">السعر</th>
+                <th class="p-2">اليوم %</th>
+                <th class="p-2">المتوسط</th>
+                <th class="p-2">الربح / الخسارة</th>
+                <th class="p-2">هامش الأمان / التعادل</th>
+                <th class="p-2">الوزن</th>
+              </tr>
+            </thead>
+            <tbody id="ovExecutiveTable"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 2: HOLDINGS & TRADES -->
@@ -385,6 +538,8 @@
         <button type="button" data-hfilter="all" class="seg-btn active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft transition">الكل</button>
         <button type="button" data-hfilter="win" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-emerald-400 transition">رابحة</button>
         <button type="button" data-hfilter="loss" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition">خاسرة</button>
+        <button type="button" data-hfilter="dayUp" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-teal-400 transition">صاعدة اليوم</button>
+        <button type="button" data-hfilter="dayDn" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition">هابطة اليوم</button>
         <button type="button" data-hfilter="over" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition">تركّز عالٍ</button>
       </div>
 
@@ -405,6 +560,9 @@
           <button id="btnResetHoldFilters" type="button" class="hidden px-2.5 py-2 rounded-xl text-xs font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">✕ مسح الفلتر</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenDcaSim" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">
+            🧮 حاسبة تعديل المتوسط
+          </button>
           <button id="btnOpenTrade" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
             ⚡ تسجيل صفقة شراء / بيع
           </button>
@@ -433,6 +591,9 @@
           <tfoot id="holdingsFoot"></tfoot>
         </table>
       </div>
+
+      <!-- Recent Trades & Execution Summary -->
+      <div id="holdingsRecentTrades" class="card p-4 space-y-2.5"></div>
     </section>
 
     <!-- TAB 3: TECHNICAL ANALYSIS & TRADE LOG -->
@@ -486,10 +647,14 @@
             <button id="btnToggleFlowPaste" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
               📋 لصق من مباشر / إدخال يدوي
             </button>
+            <button id="btnExportFlowsCsv" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
+              ⬇ تصدير CSV
+            </button>
           </div>
         </div>
 
         <div id="flowSmartVerdict" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="flowSmartMeter" class="grid grid-cols-1 lg:grid-cols-12 gap-3"></div>
         <div id="flow10Intel" class="card-soft p-4 space-y-3"></div>
 
         <div id="flowPasteBox" class="hidden card-soft p-4 space-y-3">
@@ -510,10 +675,16 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="card-soft p-4 lg:col-span-6">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold">صافي التدفقات حسب الفئة (مليون ج.م)</h3>
-              <span id="flowLatestDate" class="text-xs ltr" style="color:var(--muted)">—</span>
+          <div class="card-soft p-4 lg:col-span-6 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold">خريطة تدفق السيولة الذكية</h3>
+                <span id="flowLatestDate" class="text-[11px] ltr" style="color:var(--muted)">—</span>
+              </div>
+              <div class="flex items-center gap-1 card p-1 rounded-xl text-[11px] font-bold">
+                <button id="btnFlowChartDaily" type="button" class="seg-btn active px-2.5 py-1 rounded-lg transition">صافي يومي</button>
+                <button id="btnFlowChartCum" type="button" class="seg-btn px-2.5 py-1 rounded-lg transition">تراكمي + EGX30</button>
+              </div>
             </div>
             <div class="relative h-64">
               <canvas id="chartFlows"></canvas>
@@ -592,7 +763,14 @@
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
             </div>
             <div>
-              <label for="decRiskPct" class="block text-xs mb-1" style="color: var(--muted)">أقصى مخاطرة من المحفظة %</label>
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <label for="decRiskPct" class="text-xs" style="color: var(--muted)">أقصى مخاطرة %</label>
+                <div class="flex items-center gap-1 text-[10px]">
+                  <button type="button" data-risk-preset="0.75" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">0.75%</button>
+                  <button type="button" data-risk-preset="1.5" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">1.5%</button>
+                  <button type="button" data-risk-preset="2.5" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">2.5%</button>
+                </div>
+              </div>
               <input id="decRiskPct" type="number" step="0.1" min="0.1" max="10" class="inp ltr" value="1.5" />
             </div>
             <div>
@@ -607,12 +785,15 @@
               <input id="decWinProb" type="number" step="1" min="5" max="95" class="inp ltr" placeholder="آلي" />
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <button id="btnCalcDec" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
-              تحليل وبناء خطة القرار
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <button id="btnCalcDec" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-xs sm:text-sm">
+              تحليل الخطة
             </button>
-            <button id="btnExecDecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition">
-              ⚡ تنفيذ الكمية المعتمدة
+            <button id="btnExecDecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition text-xs sm:text-sm">
+              ⚡ تنفيذ الكمية
+            </button>
+            <button id="btnCopyDecPlan" type="button" class="w-full py-2.5 rounded-xl font-bold card-soft hover:border-teal-500/50 transition text-xs sm:text-sm">
+              📋 نسخ الخطة
             </button>
           </div>
         </div>
@@ -689,6 +870,31 @@
               </button>
             </div>
           </div>
+          <div class="pt-3 border-t space-y-3" style="border-color: var(--border)">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold">🔐 قفل التطبيق (البصمة ورقم المرور)</div>
+                <div id="secStatusText" class="text-xs mt-0.5" style="color: var(--muted)">غير مفعّل حالياً</div>
+              </div>
+              <span id="secBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400">مفتوح</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button id="btnSetupPin" type="button" class="py-2 px-3 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition">🔑 تعيين رقم مرور</button>
+              <button id="btnToggleBio" type="button" class="py-2 px-3 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">🫆 تفعيل البصمة</button>
+              <button id="btnLockNow" type="button" class="py-2 px-3 rounded-xl text-xs font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">🔒 قفل الآن</button>
+              <button id="btnDisableLock" type="button" class="py-2 px-3 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition">🔓 إيقاف القفل</button>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <label for="secAutoLockSelect" class="text-xs" style="color: var(--muted)">القفل التلقائي عند الخروج للخلفية:</label>
+              <select id="secAutoLockSelect" class="inp w-auto text-xs py-1.5 px-2.5">
+                <option value="0">فوري عند الخروج</option>
+                <option value="60000">بعد دقيقة واحدة</option>
+                <option value="180000" selected>بعد 3 دقائق</option>
+                <option value="300000">بعد 5 دقائق</option>
+                <option value="-1">إيقاف القفل التلقائي</option>
+              </select>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -734,8 +940,67 @@
     </div>
   </div>
 
+  <!-- BIOMETRIC & PIN LOCK OVERLAY -->
+  <div id="lockOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" style="background: rgba(4, 8, 18, 0.94); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);">
+    <div class="card w-full max-w-sm p-6 text-center space-y-5 shadow-2xl border-teal-500/25">
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center shadow-2xl shadow-teal-500/20">
+          <svg class="w-16 h-16" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار بصيرة">
+      <defs>
+        <linearGradient id="bg_lck" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0f293a"/>
+          <stop offset="100%" stop-color="#050d1a"/>
+        </linearGradient>
+        <linearGradient id="teal_lck" x1="8" y1="36" x2="40" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#14b8a6"/>
+          <stop offset="60%" stop-color="#34d399"/>
+          <stop offset="100%" stop-color="#fbbf24"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#bg_lck)" stroke="url(#teal_lck)" stroke-width="2"/>
+      <path d="M9.5 24C13.2 16.8 18.4 13.5 24 13.5C29.6 13.5 34.8 16.8 38.5 24C34.8 31.2 29.6 34.5 24 34.5C18.4 34.5 13.2 31.2 9.5 24Z" stroke="url(#teal_lck)" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="17.5" y="25" width="3.2" height="5.2" rx="1.2" fill="#2dd4bf"/>
+      <rect x="22.4" y="21.5" width="3.2" height="8.7" rx="1.2" fill="#34d399"/>
+      <rect x="27.3" y="17.8" width="3.2" height="12.4" rx="1.2" fill="#fbbf24"/>
+      <path d="M16 23.5L21.5 19L25.5 21L32.2 15.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+      <circle cx="32.2" cy="15.5" r="1.8" fill="#fbbf24"/>
+    </svg>
+        </div>
+        <h2 class="text-lg font-extrabold">محفظة بصيرة محمية</h2>
+        <p id="lockPromptText" class="text-xs" style="color: var(--muted)">أدخل رقم المرور أو استخدم البصمة للمتابعة</p>
+      </div>
+
+      <div id="pinDotsWrap" class="flex items-center justify-center gap-3 py-1" dir="ltr">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot hidden"></span>
+        <span class="pin-dot hidden"></span>
+      </div>
+      <div id="lockErrorMsg" class="text-xs font-bold text-rose-400 min-h-[18px]"></div>
+
+      <div class="grid grid-cols-3 gap-2.5 max-w-[270px] mx-auto" dir="ltr">
+        <button type="button" data-pin-key="1" class="keypad-btn">1</button>
+        <button type="button" data-pin-key="2" class="keypad-btn">2</button>
+        <button type="button" data-pin-key="3" class="keypad-btn">3</button>
+        <button type="button" data-pin-key="4" class="keypad-btn">4</button>
+        <button type="button" data-pin-key="5" class="keypad-btn">5</button>
+        <button type="button" data-pin-key="6" class="keypad-btn">6</button>
+        <button type="button" data-pin-key="7" class="keypad-btn">7</button>
+        <button type="button" data-pin-key="8" class="keypad-btn">8</button>
+        <button type="button" data-pin-key="9" class="keypad-btn">9</button>
+        <button id="btnBioUnlock" type="button" title="فتح بالبصمة" class="keypad-btn text-teal-400 flex items-center justify-center text-xl">🫆</button>
+        <button type="button" data-pin-key="0" class="keypad-btn">0</button>
+        <button id="btnPinBack" type="button" title="مسح" class="keypad-btn text-base" style="color: var(--muted)">⌫</button>
+      </div>
+
+      <button id="btnForgotPin" type="button" class="text-[11px] hover:underline pt-1" style="color: var(--muted)">نسيت رقم المرور؟</button>
+    </div>
+  </div>
+
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-20 md:bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-80 card p-3.5 text-xs sm:text-sm font-bold shadow-2xl hidden z-50"></div>
+  <div id="toast" class="fixed bottom-20 md:bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-80 card p-3.5 text-xs sm:text-sm font-bold shadow-2xl hidden z-[110]"></div>
 
   <script>
     const STORAGE_KEY = 'basira_egx_state_v1';
@@ -792,6 +1057,7 @@
     let lastDecPlan = null;
     let techLoadedOnce = false;
     let holdQuickFilter = 'all';
+    let flowChartMode = 'daily';
     const techCache = {};
     const decTechCtx = {};
 
@@ -888,6 +1154,18 @@
       document.querySelectorAll('.tab-btn, .m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
       if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: 'smooth' });
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tabKey));
+      const isOv = tabKey === 'overview';
+      if ($('mainHeader')) $('mainHeader').classList.toggle('hidden', !isOv);
+      if ($('compactTopBar')) $('compactTopBar').classList.toggle('hidden', isOv);
+      const tabTitles = {
+        overview: 'نظرة عامة والرسوم',
+        holdings: 'الأسهم والصفقات',
+        tech: 'التحليل الفني والسجل',
+        flows: 'حركة المستثمرين',
+        decision: 'حاسبة القرار والمخاطر',
+        capital: 'رأس المال والتطهير'
+      };
+      if ($('compactTabTitle')) $('compactTabTitle').textContent = tabTitles[tabKey] || 'بصيرة';
       if (tabKey === 'tech' && !techLoadedOnce) {
         techLoadedOnce = true;
         runTechnicalAnalysis();
@@ -923,6 +1201,7 @@
       let marketVal = 0;
       let costBasis = 0;
       let dayPnl = 0;
+      let prevMarketVal = 0;
       const enriched = state.holdings.map(h => {
         const mv = h.qty * h.price;
         const cb = h.qty * h.cost;
@@ -934,6 +1213,7 @@
         marketVal += mv;
         costBasis += cb;
         dayPnl += dPnl;
+        prevMarketVal += h.qty * prevPx;
         return Object.assign({}, h, { mv, cb, pnl, pnlPct, chgPct, dPnl, weight: 0 });
       });
       enriched.forEach(h => {
@@ -949,7 +1229,8 @@
       const totalProfit = totalBalance - invested;
       const totalRoi = invested > 0 ? (totalProfit / invested) * 100 : 0;
       const cashRatio = totalBalance > 0 ? (cash / totalBalance) * 100 : 0;
-      return { enriched, marketVal, costBasis, dayPnl, deposits, invested, cash, cashRatio, totalBalance, unrealized, unrealizedPct, totalProfit, totalRoi };
+      const dayPnlPct = prevMarketVal > 0 ? (dayPnl / prevMarketVal) * 100 : 0;
+      return { enriched, marketVal, costBasis, dayPnl, dayPnlPct, prevMarketVal, deposits, invested, cash, cashRatio, totalBalance, unrealized, unrealizedPct, totalProfit, totalRoi };
     }
 
     // ============ INVESTOR FLOWS (EGX / MUBASHER) ============
@@ -1331,34 +1612,106 @@
         }
       }
 
+      if ($('flowSmartMeter') && latest) {
+        const intelM = analyzeFlows10(state.flows, state.capital ? +state.capital.cash || 0 : 0);
+        if (intelM) {
+          const foAbs = Math.abs(intelM.cumFo), instAbs = Math.abs(intelM.cumInst), indAbs = Math.abs(intelM.cumInd);
+          const totMag = Math.max(1, foAbs + indAbs);
+          const foShare = Math.min(88, Math.max(12, Math.round((foAbs / totMag) * 100)));
+          const turnDiff = (intelM.lastTurn && intelM.avgTurn) ? ((intelM.lastTurn - intelM.avgTurn) / intelM.avgTurn) * 100 : null;
+          const turnCls = turnDiff != null ? (turnDiff >= 0 ? 'text-emerald-400' : 'text-amber-400') : '';
+          $('flowSmartMeter').innerHTML = `
+            <div class="card-soft p-3.5 lg:col-span-7 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold">ميزان السيولة الذكية مقابل الأفراد (${intelM.n} جلسات)</span>
+                <span class="ltr text-[11px] font-bold ${intelM.cumFo >= 0 ? 'text-emerald-400' : 'text-rose-400'}">أجانب: ${intelM.cumFo >= 0 ? '+' : ''}${fmtNum(intelM.cumFo, 0)} م</span>
+              </div>
+              <div class="w-full h-3 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
+                <div class="h-full bg-gradient-to-l from-emerald-500 to-teal-400" style="width:${foShare}%"></div>
+                <div class="h-full bg-gradient-to-l from-rose-500 to-amber-500" style="width:${100 - foShare}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px]" style="color:var(--muted)">
+                <span>أجانب (${intelM.foBuyDays}/${intelM.n} شراء) • مؤسسات: <b class="ltr ${intelM.cumInst >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${intelM.cumInst >= 0 ? '+' : ''}${fmtNum(intelM.cumInst, 0)} م</b></span>
+                <span>الأفراد: <b class="ltr ${intelM.cumInd >= 0 ? 'text-teal-400' : 'text-rose-400'}">${intelM.cumInd >= 0 ? '+' : ''}${fmtNum(intelM.cumInd, 0)} م</b></span>
+              </div>
+            </div>
+            <div class="card-soft p-3.5 lg:col-span-5 flex flex-col justify-between space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold">تأكيد حجم التداول (السيولة)</span>
+                <span class="ltr text-xs font-extrabold ${turnCls}">${turnDiff != null ? `${turnDiff >= 0 ? '+' : ''}${turnDiff.toFixed(1)}% عن المتوسط` : '—'}</span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-base font-black ltr">${intelM.lastTurn ? intelM.lastTurn.toFixed(2) + ' مليار' : '—'}</span>
+                <span class="text-[11px]" style="color:var(--muted)">متوسط ${intelM.n} جلسات: <b class="ltr">${intelM.avgTurn ? intelM.avgTurn.toFixed(2) + ' مليار' : '—'}</b></span>
+              </div>
+              <div class="text-[11px]" style="color:var(--muted)">${turnDiff != null && turnDiff < -15 ? '⚠ سيولة هادئة نسبياً — الشراء الانتقائي عند الدعوم أفضل من المطاردة.' : '✔ سيولة متماسكة تدعم استمرارية الحركة الحالية.'}</div>
+            </div>
+          `;
+        }
+      }
+
+      if ($('btnFlowChartDaily')) $('btnFlowChartDaily').classList.toggle('active', flowChartMode !== 'cum');
+      if ($('btnFlowChartCum')) $('btnFlowChartCum').classList.toggle('active', flowChartMode === 'cum');
+
       if (typeof Chart !== 'undefined' && $('chartFlows')) {
         const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
         const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
         const series = state.flows.slice(-10);
         if (chartFlows) chartFlows.destroy();
-        chartFlows = new Chart($('chartFlows'), {
-          type: 'bar',
-          data: {
-            labels: series.map(r => r.date.slice(5)),
-            datasets: [
-              { label: 'أجانب', data: series.map(r => r.fo || 0), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 4 },
-              { label: 'مؤسسات', data: series.map(r => r.inst || 0), backgroundColor: 'rgba(59,130,246,0.82)', borderRadius: 4 },
-              { label: 'مصريون', data: series.map(r => r.eg || 0), backgroundColor: 'rgba(244,63,94,0.72)', borderRadius: 4 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
-              tooltip: { rtl: true, textDirection: 'rtl' }
+        if (flowChartMode === 'cum') {
+          let runFo = 0, runInst = 0;
+          const cumFoArr = series.map(r => { runFo += (+r.fo || 0); return +runFo.toFixed(1); });
+          const cumInstArr = series.map(r => { runInst += (+r.inst || 0); return +runInst.toFixed(1); });
+          const idxArr = series.map(r => (+r.egx30 > 0 ? +r.egx30 : null));
+          chartFlows = new Chart($('chartFlows'), {
+            type: 'line',
+            data: {
+              labels: series.map(r => r.date.slice(5)),
+              datasets: [
+                { label: 'تراكمي أجانب (م)', data: cumFoArr, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.14)', fill: true, tension: 0.3, borderWidth: 2.2, yAxisID: 'y' },
+                { label: 'تراكمي مؤسسات (م)', data: cumInstArr, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: false, tension: 0.3, borderWidth: 2, yAxisID: 'y' },
+                { label: 'مؤشر EGX30', data: idxArr, borderColor: '#fbbf24', borderDash: [5, 4], tension: 0.25, borderWidth: 2, pointRadius: 3, spanGaps: true, yAxisID: 'y1' }
+              ]
             },
-            scales: {
-              x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
+                tooltip: { rtl: true, textDirection: 'rtl' }
+              },
+              scales: {
+                x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
+                y: { position: 'right', ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } },
+                y1: { position: 'left', ticks: { color: '#fbbf24', callback: v => '\u200E' + Math.round(v).toLocaleString('en-US') }, grid: { display: false } }
+              }
             }
-          }
-        });
+          });
+        } else {
+          chartFlows = new Chart($('chartFlows'), {
+            type: 'bar',
+            data: {
+              labels: series.map(r => r.date.slice(5)),
+              datasets: [
+                { label: 'أجانب', data: series.map(r => r.fo || 0), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 4 },
+                { label: 'مؤسسات', data: series.map(r => r.inst || 0), backgroundColor: 'rgba(59,130,246,0.82)', borderRadius: 4 },
+                { label: 'مصريون', data: series.map(r => r.eg || 0), backgroundColor: 'rgba(244,63,94,0.72)', borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
+                tooltip: { rtl: true, textDirection: 'rtl' }
+              },
+              scales: {
+                x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
+                y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
+              }
+            }
+          });
+        }
       }
 
       $('flowsHistoryBody').innerHTML = [...state.flows].slice(-10).reverse().map(r => {
@@ -1386,44 +1739,93 @@
         const wd = get('weekday');
         const mins = (+get('hour')) * 60 + (+get('minute'));
         const isDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
+        const hh = String(get('hour')).padStart(2, '0');
+        const mm = String(get('minute')).padStart(2, '0');
         if (isDay && mins >= 600 && mins < 870) {
-          $('sessionText').textContent = 'جلسة البورصة مفتوحة الآن';
+          const rem = 870 - mins;
+          const rH = Math.floor(rem / 60), rM = rem % 60;
+          $('sessionText').textContent = `مفتوحة الآن • متبقٍ ${rH}س ${rM}د`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
         } else if (isDay && mins >= 570 && mins < 600) {
-          $('sessionText').textContent = 'ما قبل الافتتاح (EGX)';
+          $('sessionText').textContent = `ما قبل الافتتاح • تفتح خلال ${600 - mins}د`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-amber-400';
         } else {
-          $('sessionText').textContent = 'البورصة المصرية (مغلقة)';
+          $('sessionText').textContent = `مغلقة • القاهرة ${hh}:${mm}`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-slate-400';
         }
       } catch (_) {}
     }
 
     function renderPulseBar(totals) {
+      const uPos = totals.unrealized >= 0;
+      const wHtml = `<span>${fmtNum(totals.totalBalance, 0)} ج.م</span> <span class="${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
+      if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
+      if ($('compactWealthSub')) $('compactWealthSub').innerHTML = wHtml;
       const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
       const egx30Val = idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—';
       const egx30Date = idxFlow?.date ? idxFlow.date.slice(5) : '';
+      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)} مليار` : 'اضغط للتدفقات';
+
       const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
+      const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
       const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
       const dSign = totals.dayPnl >= 0 ? '+' : '';
+      const cashStatus = totals.cashRatio < 2 ? 'سيولة منخفضة' : totals.cashRatio > 30 ? 'سيولة مرتفعة' : 'نطاق متوازن';
+
       $('pulseBar').innerHTML = `
-        <div class="card-soft px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-          <span class="text-[11px] sm:text-xs whitespace-nowrap" style="color:var(--muted)">مؤشر EGX30 <span class="ltr">(${esc(egx30Date)})</span></span>
-          <b class="ltr text-sm sm:text-xs whitespace-nowrap">${egx30Val}</b>
+        <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
+            <span class="text-[11px] truncate" style="color:var(--muted)">مؤشر EGX30 <span class="ltr">(${esc(egx30Date)})</span></span>
+            <b class="ltr text-sm sm:text-xs font-extrabold">${egx30Val}</b>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">سيولة السوق</span>
+            <span class="ltr font-semibold shrink-0">${turnVal}</span>
+          </div>
         </div>
-        <div class="card-soft px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-          <span class="text-[11px] sm:text-xs whitespace-nowrap" style="color:var(--muted)">تغيّر الجلسة</span>
-          <b class="ltr text-sm sm:text-xs whitespace-nowrap sensitive-num ${dCls}">${dSign}${fmtNum(totals.dayPnl, 0)} ج.م</b>
+        <div data-pulse-tab="holdings-chg" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
+            <span class="text-[11px] truncate" style="color:var(--muted)">تغيّر الجلسة</span>
+            <b class="ltr text-sm sm:text-xs font-extrabold sensitive-num ${dCls}">${dSign}${fmtNum(totals.dayPnl, 0)} ج.م</b>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">الأداء اليومي</span>
+            <span class="ltr font-bold shrink-0 ${dCls}">${dSign}${totals.dayPnlPct.toFixed(2)}%</span>
+          </div>
         </div>
-        <div class="card-soft px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-          <span class="text-[11px] sm:text-xs whitespace-nowrap" style="color:var(--muted)">نسبة الكاش</span>
-          <b class="ltr text-sm sm:text-xs whitespace-nowrap sensitive-num text-teal-400">${totals.cashRatio.toFixed(1)}%</b>
+        <div data-pulse-tab="capital" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
+            <span class="text-[11px] truncate" style="color:var(--muted)">نسبة الكاش</span>
+            <b class="ltr text-sm sm:text-xs font-extrabold sensitive-num text-teal-400">${totals.cashRatio.toFixed(1)}%</b>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">${cashStatus}</span>
+            <span class="ltr font-semibold shrink-0 sensitive-num">${fmtNum(totals.cash, 0)} ج.م</span>
+          </div>
         </div>
-        <div class="card-soft px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-          <span class="text-[11px] sm:text-xs whitespace-nowrap" style="color:var(--muted)">صافي الأجانب (10 جلسات)</span>
-          <b class="ltr text-sm sm:text-xs whitespace-nowrap ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)} م</b>
+        <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
+            <span class="text-[11px] truncate" style="color:var(--muted)">الأجانب (10 جلسات)</span>
+            <b class="ltr text-sm sm:text-xs font-extrabold ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)} م</b>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">صافي المؤسسات</span>
+            <span class="ltr font-bold shrink-0 ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)} م</span>
+          </div>
         </div>
       `;
+      $('pulseBar').querySelectorAll('[data-pulse-tab]').forEach(el => {
+        el.onclick = () => {
+          const t = el.dataset.pulseTab;
+          if (t === 'holdings-chg') {
+            if ($('holdSort')) $('holdSort').value = 'chgDesc';
+            renderHoldingsTable(computeTotals());
+            switchTab('holdings');
+          } else {
+            switchTab(t);
+          }
+        };
+      });
     }
 
     function renderAll() {
@@ -1473,7 +1875,12 @@
 
       const overLimit = totals.enriched.filter(h => h.weight > state.limitPct);
       if (overLimit.length) {
-        $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}%`;
+        $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}% (اضغط للمراجعة)`;
+        $('concentrationAlert').onclick = () => {
+          holdQuickFilter = 'over';
+          renderHoldingsTable(computeTotals());
+          switchTab('holdings');
+        };
         $('concentrationAlert').classList.remove('hidden');
       } else {
         $('concentrationAlert').classList.add('hidden');
@@ -1542,7 +1949,239 @@
 
       $('btnAllocStocks').classList.toggle('active', state.allocMode !== 'sectors');
       $('btnAllocSectors').classList.toggle('active', state.allocMode === 'sectors');
+      renderOverviewDeep(totals);
       renderCharts(totals);
+    }
+
+    function renderOverviewDeep(totals) {
+      // 1. Portfolio Health Score (0-100)
+      const weights = totals.enriched.map(h => h.weight / 100);
+      const hhi = weights.reduce((a, w) => a + w * w, 0); // 1/N ideal, 1.0 worst
+      const overMax = totals.enriched.reduce((mx, h) => Math.max(mx, h.weight - state.limitPct), 0);
+      const divScore = Math.max(5, Math.min(25, Math.round(25 * (1 - Math.min(0.6, hhi)) - Math.max(0, overMax * 0.6))));
+
+      const winVal = totals.enriched.filter(h => h.pnl >= 0).reduce((a, h) => a + h.mv, 0);
+      const winCapRatio = totals.marketVal > 0 ? winVal / totals.marketVal : 0;
+      const roiBonus = Math.max(0, Math.min(10, totals.unrealizedPct * 0.35));
+      const profScore = Math.max(5, Math.min(25, Math.round(winCapRatio * 15 + roiBonus)));
+
+      const cr = totals.cashRatio;
+      const cashScore = cr >= 3 && cr <= 18 ? 25 : cr > 18 && cr <= 35 ? 20 : cr >= 1 && cr < 3 ? 14 : cr > 35 ? 12 : 8;
+
+      const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
+      const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
+      const flowScore = (cumFo10 > 0 && cumInst10 > 0) ? 24 : (cumFo10 > 0 || cumInst10 > 0) ? 18 : 11;
+
+      const healthScore = Math.max(10, Math.min(100, divScore + profScore + cashScore + flowScore));
+      const hCol = healthScore >= 75 ? '#22c55e' : healthScore >= 55 ? '#eab308' : '#f43f5e';
+      const hLabel = healthScore >= 80 ? 'ممتازة' : healthScore >= 65 ? 'جيدة جداً' : healthScore >= 50 ? 'متوازنة' : 'تحتاج ضبط';
+      const circ = 2 * Math.PI * 36;
+      const dashOff = circ - (healthScore / 100) * circ;
+
+      // Actionable recommendations
+      const recs = [];
+      const overStocks = [...totals.enriched].filter(h => h.weight > state.limitPct).sort((a, b) => b.weight - a.weight);
+      if (overStocks.length) {
+        const topO = overStocks[0];
+        const excessEgp = Math.max(0, topO.mv - (totals.marketVal * (state.limitPct / 100)));
+        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="ltr">≤${state.limitPct}%</span> يحرر <span class="ltr font-bold text-teal-400">~${fmtNum(excessEgp, 0)} ج.م</span> لإعادة التوازن.`);
+      } else {
+        recs.push(`أوزان الأسهم متزنة جميعها ضمن سقف التركّز المحدد (<span class="ltr">${state.limitPct}%</span>).`);
+      }
+      if (cr < 2) {
+        const targetCash = totals.totalBalance * 0.05;
+        recs.push(`نسبة الكاش منخفضة (<span class="ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <span class="ltr font-bold text-amber-400">~${fmtNum(targetCash, 0)} ج.م</span> لفرص التعديل.`);
+      } else if (cr > 30) {
+        recs.push(`السيولة مرتفعة (<span class="ltr">${cr.toFixed(1)}%</span>) — يمكنك دراسة ضخ جزء منها في الأسهم القيادية عند الدعوم.`);
+      } else {
+        recs.push(`هامش السيولة (${cr.toFixed(1)}%) يمنحك مرونة جيدة لاقتناص الفرص دون تسرّع.`);
+      }
+
+      const byDay = [...totals.enriched].sort((a, b) => b.chgPct - a.chgPct);
+      const dayBest = byDay[0];
+      const dayWorst = byDay[byDay.length - 1];
+      const dPos = totals.dayPnl >= 0;
+
+      if ($('ovExecutiveHero')) {
+        $('ovExecutiveHero').innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold" style="color:var(--muted)">أداء الجلسة اليومي للمحفظة</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${dPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${dPos ? 'صعود يومي' : 'تراجع يومي'}</span>
+              </div>
+              <div class="flex items-baseline gap-2.5 flex-wrap">
+                <div class="text-2xl sm:text-3xl font-black ltr sensitive-num ${dPos ? 'text-emerald-400' : 'text-rose-400'}">${dPos ? '+' : ''}${fmtNum(totals.dayPnl)} ج.م</div>
+                <span class="text-sm font-extrabold ltr ${dPos ? 'text-emerald-400' : 'text-rose-400'}">(${dPos ? '+' : ''}${totals.dayPnlPct.toFixed(2)}%)</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                ${dayBest ? `<div data-open-sym="${esc(dayBest.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-emerald-500/40 transition">
+                  <div class="text-[11px]" style="color:var(--muted)">أفضل تحرك اليوم</div>
+                  <div class="flex items-center justify-between mt-0.5"><b>${esc(dayBest.sym)}</b><b class="ltr ${dayBest.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayBest.chgPct >= 0 ? '+' : ''}${dayBest.chgPct.toFixed(2)}%</b></div>
+                </div>` : ''}
+                ${dayWorst ? `<div data-open-sym="${esc(dayWorst.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-rose-500/40 transition">
+                  <div class="text-[11px]" style="color:var(--muted)">أكثر ضغط اليوم</div>
+                  <div class="flex items-center justify-between mt-0.5"><b>${esc(dayWorst.sym)}</b><b class="ltr ${dayWorst.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayWorst.chgPct >= 0 ? '+' : ''}${dayWorst.chgPct.toFixed(2)}%</b></div>
+                </div>` : ''}
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 card-soft p-3.5 sm:p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="flex items-center gap-3.5 shrink-0">
+                  <div class="relative w-20 h-20 flex items-center justify-center">
+                    <svg class="w-20 h-20 -rotate-90" viewBox="0 0 84 84">
+                      <circle cx="42" cy="42" r="36" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="7"></circle>
+                      <circle cx="42" cy="42" r="36" fill="none" stroke="${hCol}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                      <span class="text-lg font-black ltr">${healthScore}</span>
+                      <span class="text-[9px]" style="color:var(--muted)">/ 100</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold" style="color:var(--muted)">مؤشر صحة المحفظة</div>
+                    <div class="text-base font-black" style="color:${hCol}">${hLabel}</div>
+                    <div class="text-[11px]" style="color:var(--muted)">تقييم كمي من 4 محاور</div>
+                  </div>
+                </div>
+                <div class="flex-1 grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="space-y-1">
+                    <div class="flex justify-between"><span>التوازن والتركّز</span><b class="ltr">${divScore}/25</b></div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-teal-400" style="width:${(divScore/25)*100}%"></div></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between"><span>كفاءة العائد</span><b class="ltr">${profScore}/25</b></div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-emerald-400" style="width:${(profScore/25)*100}%"></div></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between"><span>مرونة السيولة</span><b class="ltr">${cashScore}/25</b></div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-amber-400" style="width:${(cashScore/25)*100}%"></div></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between"><span>توافق التدفقات</span><b class="ltr">${flowScore}/25</b></div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-indigo-400" style="width:${(flowScore/25)*100}%"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pt-2 border-t text-xs space-y-1 leading-relaxed" style="border-color:var(--border)">
+                ${recs.map(r => `<div class="flex items-start gap-1.5"><span class="text-teal-400">✦</span><span>${r}</span></div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t flex flex-wrap items-center gap-2" style="border-color:var(--border)">
+            <span class="text-[11px] font-bold ml-1" style="color:var(--muted)">إجراءات سريعة:</span>
+            <button type="button" data-ov-act="trade" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">⚡ تسجيل صفقة</button>
+            <button type="button" data-ov-act="tech" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📈 التحليل الفني</button>
+            <button type="button" data-ov-act="decision" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">🧠 حاسبة القرار</button>
+            <button type="button" data-ov-act="copy" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📋 نسخ ملخص المحفظة</button>
+          </div>
+        `;
+        $('ovExecutiveHero').querySelectorAll('[data-ov-act]').forEach(btn => {
+          btn.onclick = () => {
+            const act = btn.dataset.ovAct;
+            if (act === 'trade') openTradeModal();
+            else if (act === 'tech') switchTab('tech');
+            else if (act === 'decision') switchTab('decision');
+            else if (act === 'copy') {
+              const btnCopy = $('btnCopySummary');
+              if (btnCopy) btnCopy.click();
+            }
+          };
+        });
+      }
+
+      // 2. Intraday Movers List
+      if ($('ovDayNetBadge')) {
+        $('ovDayNetBadge').textContent = `${dPos ? '+' : ''}${fmtNum(totals.dayPnl, 0)} ج.م`;
+        $('ovDayNetBadge').className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ltr sensitive-num ${dPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}`;
+      }
+      if ($('ovDailyMovers')) {
+        const maxDayAbs = Math.max(1, ...byDay.map(x => Math.abs(x.dPnl)));
+        $('ovDailyMovers').innerHTML = byDay.map(h => {
+          const pos = h.chgPct >= 0;
+          const barW = Math.max(4, Math.min(100, (Math.abs(h.dPnl) / maxDayAbs) * 100));
+          return `<div data-open-sym="${esc(h.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-teal-500/50 transition">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <div class="flex items-center gap-2">
+                <b class="text-sm ltr">${esc(h.sym)}</b>
+                <span class="text-[11px]" style="color:var(--muted)">${esc(h.sector || 'أخرى')}</span>
+              </div>
+              <div class="flex items-center gap-2 ltr">
+                <span class="text-[11px] sensitive-num ${pos ? 'text-emerald-400' : 'text-rose-400'}">${h.dPnl >= 0 ? '+' : ''}${fmtNum(h.dPnl, 0)} ج.م</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${pos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${pos ? '+' : ''}${h.chgPct.toFixed(2)}%</span>
+              </div>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)">
+              <div class="h-full rounded-full" style="width:${barW.toFixed(1)}%;background:${pos ? '#22c55e' : '#f43f5e'}"></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      // 3. Sector Exposure Matrix
+      if ($('ovSectorMatrix')) {
+        const secMap = {};
+        totals.enriched.forEach(h => {
+          const s = h.sector || 'أخرى';
+          if (!secMap[s]) secMap[s] = { sector: s, mv: 0, cb: 0, pnl: 0, count: 0 };
+          secMap[s].mv += h.mv;
+          secMap[s].cb += h.cb;
+          secMap[s].pnl += h.pnl;
+          secMap[s].count += 1;
+        });
+        const sectors = Object.values(secMap).sort((a, b) => b.mv - a.mv);
+        if ($('ovSectorCountBadge')) $('ovSectorCountBadge').textContent = `${sectors.length} قطاعات`;
+        $('ovSectorMatrix').innerHTML = sectors.map(sec => {
+          const wt = totals.marketVal > 0 ? (sec.mv / totals.marketVal) * 100 : 0;
+          const secPct = sec.cb > 0 ? (sec.pnl / sec.cb) * 100 : 0;
+          const pos = sec.pnl >= 0;
+          return `<div data-filter-sector="${esc(sec.sector)}" class="card-soft p-2.5 cursor-pointer hover:border-teal-500/50 transition">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <div><b>${esc(sec.sector)}</b> <span class="text-[11px]" style="color:var(--muted)">(${sec.count} ${sec.count === 1 ? 'سهم' : 'أسهم'})</span></div>
+              <div class="ltr flex items-center gap-2">
+                <span class="font-bold sensitive-num">${fmtNum(sec.mv, 0)} ج.م</span>
+                <span class="font-bold text-teal-400">${wt.toFixed(1)}%</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)">
+                <div class="h-full rounded-full bg-teal-400" style="width:${Math.min(100, wt).toFixed(1)}%"></div>
+              </div>
+              <span class="ltr text-[11px] font-bold ${pos ? 'text-emerald-400' : 'text-rose-400'}">${pos ? '+' : ''}${secPct.toFixed(1)}% (${pos ? '+' : ''}${fmtNum(sec.pnl, 0)})</span>
+            </div>
+          </div>`;
+        }).join('');
+        $('ovSectorMatrix').querySelectorAll('[data-filter-sector]').forEach(el => {
+          el.onclick = () => {
+            if ($('holdSector')) $('holdSector').value = el.dataset.filterSector;
+            renderHoldingsTable(computeTotals());
+            switchTab('holdings');
+          };
+        });
+      }
+
+      // 4. Executive Quick-Glance Matrix Table
+      if ($('ovExecutiveTable')) {
+        $('ovExecutiveTable').innerHTML = [...totals.enriched].sort((a, b) => b.mv - a.mv).map(h => {
+          const pPos = h.pnl >= 0;
+          const dPos2 = h.chgPct >= 0;
+          const beNote = h.pnlPct >= 0
+            ? `<span class="text-emerald-400 ltr">+${h.pnlPct.toFixed(1)}% أمان</span>`
+            : `<span class="text-amber-400">للتعادل: <span class="ltr">+${(((h.cost / Math.max(0.01, h.price)) - 1) * 100).toFixed(1)}%</span></span>`;
+          return `<tr data-open-sym="${esc(h.sym)}" class="border-b hover:bg-white/5 cursor-pointer transition" style="border-color:var(--border)">
+            <td class="p-2 font-bold ltr">${esc(h.sym)}</td>
+            <td class="p-2 ltr font-bold">${h.price.toFixed(2)}</td>
+            <td class="p-2 ltr font-bold ${dPos2 ? 'text-emerald-400' : 'text-rose-400'}">${dPos2 ? '+' : ''}${h.chgPct.toFixed(2)}%</td>
+            <td class="p-2 ltr" style="color:var(--muted)">${h.cost.toFixed(2)}</td>
+            <td class="p-2 ltr font-bold sensitive-num ${pPos ? 'text-emerald-400' : 'text-rose-400'}">${pPos ? '+' : ''}${fmtNum(h.pnl, 0)} (${pPos ? '+' : ''}${h.pnlPct.toFixed(1)}%)</td>
+            <td class="p-2 text-[11px] font-bold">${beNote}</td>
+            <td class="p-2 ltr font-bold ${h.weight > state.limitPct ? 'text-amber-400' : ''}">${h.weight.toFixed(1)}%</td>
+          </tr>`;
+        }).join('');
+      }
+      if ($('btnOvGoHoldings')) $('btnOvGoHoldings').onclick = () => switchTab('holdings');
     }
 
     function renderCharts(totals) {
@@ -1687,15 +2326,101 @@
       }
     }
 
+    function openDcaModal(defaultSym) {
+      const holdings = state.holdings || [];
+      if (!holdings.length) return showToast('أضف سهماً أولاً لاستخدام حاسبة تعديل المتوسط', true);
+      const losers = holdings.filter(h => h.price < h.cost);
+      const initSym = defaultSym || (losers[0] ? losers[0].sym : holdings[0].sym);
+      const opts = holdings.map(h => `<option value="${esc(h.sym)}" ${h.sym === initSym ? 'selected' : ''}>${esc(h.sym)} — السعر ${h.price.toFixed(2)} / المتوسط ${h.cost.toFixed(2)}</option>`).join('');
+      openModal('🧮 حاسبة تعديل المتوسط (DCA)', `
+        <p class="text-xs" style="color:var(--muted)">احسب عدد الأسهم والميزانية اللازمة لخفض متوسط تكلفتك واقتراب نقطة التعادل.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs mb-1">السهم</label>
+            <select id="dcaSym" class="inp">${opts}</select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1">مبلغ الضخ الإضافي (ج.م)</label>
+            <div class="flex gap-1.5">
+              <input id="dcaBudget" type="number" step="100" value="${Math.max(5000, Math.floor(state.capital.cash || 0))}" class="inp ltr" />
+              <button id="btnDcaUseCash" type="button" class="px-2.5 rounded-lg card-soft text-[11px] font-bold whitespace-nowrap text-teal-400">الكاش</button>
+            </div>
+          </div>
+        </div>
+        <div id="dcaPreview" class="card-soft p-3.5 text-xs space-y-2"></div>
+        <div class="flex gap-2">
+          <button id="btnDcaToTrade" type="button" class="flex-1 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">⚡ تنفيذ كصفقة شراء</button>
+          <button id="btnDcaClose" type="button" class="px-4 py-2.5 rounded-xl font-bold card-soft">إغلاق</button>
+        </div>
+      `);
+      const updateDca = () => {
+        const sym = $('dcaSym').value;
+        const h = state.holdings.find(x => x.sym === sym);
+        if (!h) return;
+        const budget = Math.max(0, +$('dcaBudget').value || 0);
+        const addShares = h.price > 0 ? Math.floor(budget / h.price) : 0;
+        const actualSpend = addShares * h.price;
+        const newQty = h.qty + addShares;
+        const newCost = newQty > 0 ? ((h.qty * h.cost) + actualSpend) / newQty : h.cost;
+        const oldBe = h.price > 0 && h.cost > h.price ? ((h.cost / h.price - 1) * 100) : 0;
+        const newBe = h.price > 0 && newCost > h.price ? ((newCost / h.price - 1) * 100) : 0;
+        const costDrop = h.cost > 0 ? ((h.cost - newCost) / h.cost) * 100 : 0;
+        $('dcaPreview').innerHTML = `
+          <div class="flex justify-between"><span>الكمية الحالية / المتوسط الحالي:</span><b class="ltr">${h.qty.toLocaleString('en-US')} @ ${h.cost.toFixed(2)}</b></div>
+          <div class="flex justify-between"><span>الأسهم المضافة بالسعر الحالي (${h.price.toFixed(2)}):</span><b class="ltr text-teal-400">+${addShares.toLocaleString('en-US')} سهم (${fmtNum(actualSpend)} ج.م)</b></div>
+          <div class="flex justify-between border-t pt-2" style="border-color:var(--border)"><span>المتوسط الجديد المتوقع:</span><b class="ltr text-emerald-400">${newCost.toFixed(2)} ج.م (${costDrop >= 0 ? '-' : '+'}${Math.abs(costDrop).toFixed(1)}%)</b></div>
+          <div class="flex justify-between"><span>الصعود المطلوب للتعادل:</span><b class="ltr">${oldBe > 0 ? `<span class="text-rose-400">+${oldBe.toFixed(1)}%</span> ← <span class="text-emerald-400">+${newBe.toFixed(1)}%</span>` : '<span class="text-emerald-400">فوق التعادل بالفعل</span>'}</b></div>
+        `;
+        $('btnDcaToTrade').onclick = () => {
+          closeModal();
+          openTradeModal(sym);
+          if ($('trBuyBtn')) $('trBuyBtn').click();
+          if ($('trQty') && addShares > 0) {
+            $('trQty').value = addShares;
+            $('trQty').dispatchEvent(new Event('input'));
+          }
+        };
+      };
+      $('dcaSym').onchange = updateDca;
+      $('dcaBudget').oninput = updateDca;
+      $('btnDcaUseCash').onclick = () => { $('dcaBudget').value = Math.floor(state.capital.cash || 0); updateDca(); };
+      $('btnDcaClose').onclick = closeModal;
+      updateDca();
+    }
+
     function renderHoldingsTable(totals) {
+      const winCnt = totals.enriched.filter(h => h.pnl >= 0).length;
+      const lossCnt = totals.enriched.length - winCnt;
+      const dayUpCnt = totals.enriched.filter(h => h.chgPct > 0.005).length;
+      const dayDnCnt = totals.enriched.filter(h => h.chgPct < -0.005).length;
+      const overCnt = totals.enriched.filter(h => h.weight > state.limitPct).length;
+
       if ($('holdingsQuickStrip')) {
         const uCls = totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400';
         const uSign = totals.unrealized >= 0 ? '+' : '';
+        const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const dSign = totals.dayPnl >= 0 ? '+' : '';
         $('holdingsQuickStrip').innerHTML = `
-          <div class="card p-3"><div class="text-[11px]" style="color:var(--muted)">القيمة السوقية</div><b class="text-base ltr sensitive-num">${fmtNum(totals.marketVal)} ج.م</b></div>
-          <div class="card p-3"><div class="text-[11px]" style="color:var(--muted)">إجمالي التكلفة</div><b class="text-base ltr sensitive-num">${fmtNum(totals.costBasis)} ج.م</b></div>
-          <div class="card p-3"><div class="text-[11px]" style="color:var(--muted)">الربح غير المحقق</div><b class="text-base ltr sensitive-num ${uCls}">${uSign}${fmtNum(totals.unrealized)} ج.م</b></div>
-          <div class="card p-3"><div class="text-[11px]" style="color:var(--muted)">الكاش المتاح للصفقات</div><b class="text-base ltr sensitive-num text-teal-400">${fmtNum(totals.cash)} ج.م</b></div>
+          <div class="card p-3">
+            <div class="text-[11px]" style="color:var(--muted)">القيمة السوقية</div>
+            <b class="text-base ltr sensitive-num">${fmtNum(totals.marketVal)} ج.م</b>
+            <div class="text-[11px] font-bold ltr ${dCls} mt-0.5">اليوم: ${dSign}${fmtNum(totals.dayPnl, 0)} (${dSign}${totals.dayPnlPct.toFixed(2)}%)</div>
+          </div>
+          <div class="card p-3">
+            <div class="text-[11px]" style="color:var(--muted)">إجمالي التكلفة</div>
+            <b class="text-base ltr sensitive-num">${fmtNum(totals.costBasis)} ج.م</b>
+            <div class="text-[11px] mt-0.5" style="color:var(--muted)"><span class="text-emerald-400 font-bold">${winCnt} رابحة</span> • <span class="text-rose-400 font-bold">${lossCnt} خاسرة</span></div>
+          </div>
+          <div class="card p-3">
+            <div class="text-[11px]" style="color:var(--muted)">الربح غير المحقق</div>
+            <b class="text-base ltr sensitive-num ${uCls}">${uSign}${fmtNum(totals.unrealized)} ج.م</b>
+            <div class="text-[11px] font-bold ltr ${uCls} mt-0.5">${uSign}${totals.unrealizedPct.toFixed(2)}% من التكلفة</div>
+          </div>
+          <div class="card p-3">
+            <div class="text-[11px]" style="color:var(--muted)">الكاش المتاح للصفقات</div>
+            <b class="text-base ltr sensitive-num text-teal-400">${fmtNum(totals.cash)} ج.م</b>
+            <div class="text-[11px] ltr mt-0.5" style="color:var(--muted)">السيولة: ${totals.cashRatio.toFixed(1)}%</div>
+          </div>
         `;
       }
 
@@ -1707,11 +2432,8 @@
       const q = $('holdSearch').value.trim().toLowerCase();
       const sort = $('holdSort').value;
       if ($('btnResetHoldFilters')) {
-        $('btnResetHoldFilters').classList.toggle('hidden', !q && !selSec);
+        $('btnResetHoldFilters').classList.toggle('hidden', !q && !selSec && holdQuickFilter === 'all');
       }
-      const winCnt = totals.enriched.filter(h => h.pnl >= 0).length;
-      const lossCnt = totals.enriched.length - winCnt;
-      const overCnt = totals.enriched.filter(h => h.weight > state.limitPct).length;
       if ($('holdFilterPills')) {
         $('holdFilterPills').querySelectorAll('[data-hfilter]').forEach(b => {
           const fk = b.dataset.hfilter;
@@ -1719,12 +2441,16 @@
           if (fk === 'all') b.textContent = `الكل (${totals.enriched.length})`;
           else if (fk === 'win') b.textContent = `رابحة (${winCnt})`;
           else if (fk === 'loss') b.textContent = `خاسرة (${lossCnt})`;
+          else if (fk === 'dayUp') b.textContent = `صاعدة اليوم (${dayUpCnt})`;
+          else if (fk === 'dayDn') b.textContent = `هابطة اليوم (${dayDnCnt})`;
           else if (fk === 'over') b.textContent = `تركّز عالٍ (${overCnt})`;
         });
       }
       let list = totals.enriched.filter(h => {
         if (holdQuickFilter === 'win' && h.pnl < 0) return false;
         if (holdQuickFilter === 'loss' && h.pnl >= 0) return false;
+        if (holdQuickFilter === 'dayUp' && h.chgPct <= 0.005) return false;
+        if (holdQuickFilter === 'dayDn' && h.chgPct >= -0.005) return false;
         if (holdQuickFilter === 'over' && h.weight <= state.limitPct) return false;
         if (selSec && h.sector !== selSec) return false;
         if (q && !h.sym.toLowerCase().includes(q) && !h.name.toLowerCase().includes(q)) return false;
@@ -1743,15 +2469,21 @@
         const cls = h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
         const sign = h.pnl >= 0 ? '+' : '';
         const dayBadge = Math.abs(h.chgPct) >= 0.01
-          ? `<div class="text-[11px] ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}%</div>`
+          ? `<div class="text-[11px] font-bold ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}% (${h.dPnl >= 0 ? '+' : ''}${fmtNum(h.dPnl, 0)})</div>`
           : '';
+        const beLine = h.pnl < 0 && h.price > 0
+          ? `<div class="text-[10px] text-amber-400">للتعادل: <span class="ltr">+${(((h.cost - h.price) / h.price) * 100).toFixed(1)}%</span></div>`
+          : `<div class="text-[10px] text-emerald-400/80 ltr">+${h.pnlPct.toFixed(1)}% أمان</div>`;
         return `<tr class="border-b hover:bg-white/5 transition" style="border-color: var(--border)">
           <td class="p-3 cursor-pointer hover:text-teal-400 transition" data-tech="${esc(h.sym)}" title="اضغط لفتح التحليل الفني">
             <div class="font-bold">${esc(h.sym)}</div>
             <div class="text-xs" style="color: var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
           </td>
           <td class="p-3 ltr sensitive-num font-semibold">${h.qty.toLocaleString('en-US')}</td>
-          <td class="p-3 ltr sensitive-num">${fmtNum(h.cost, 2)}</td>
+          <td class="p-3 ltr sensitive-num">
+            <div>${fmtNum(h.cost, 2)}</div>
+            ${beLine}
+          </td>
           <td class="p-3 ltr font-bold">${fmtNum(h.price, 2)}${dayBadge}</td>
           <td class="p-3 ltr sensitive-num font-bold">${fmtNum(h.mv, 2)}</td>
           <td class="p-3 ltr font-bold ${cls}">
@@ -1768,6 +2500,7 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" data-tech="${esc(h.sym)}" title="تحليل فني" class="px-2 py-1 rounded-lg card-soft text-xs font-bold text-teal-400 hover:border-teal-500/50">تحليل</button>
               <button type="button" data-trade="${esc(h.sym)}" title="تسجيل صفقة" class="px-2 py-1 rounded-lg card-soft text-xs font-bold text-indigo-400 hover:border-indigo-500/50">صفقة</button>
+              ${h.pnl < 0 ? `<button type="button" data-dca="${esc(h.sym)}" title="حاسبة تعديل المتوسط" class="px-2 py-1 rounded-lg card-soft text-xs font-bold text-amber-400 hover:border-amber-500/50">متوسط</button>` : ''}
               <button type="button" data-edit="${esc(h.sym)}" class="px-2 py-1 rounded-lg card-soft text-xs font-bold hover:border-teal-500/50">تعديل</button>
               <button type="button" data-del="${esc(h.sym)}" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-400 hover:bg-rose-500/10">حذف</button>
             </div>
@@ -1775,14 +2508,24 @@
         </tr>`;
       }).join('') || `<tr><td colspan="8" class="p-6 text-center" style="color:var(--muted)">لا توجد أسهم مطابقة للبحث</td></tr>`;
 
-      const totSign = totals.unrealized >= 0 ? '+' : '';
-      const totCls = totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      const filtMv = list.reduce((a, b) => a + b.mv, 0);
+      const filtCb = list.reduce((a, b) => a + b.cb, 0);
+      const filtPnl = filtMv - filtCb;
+      const filtPnlPct = filtCb > 0 ? (filtPnl / filtCb) * 100 : 0;
+      const filtDay = list.reduce((a, b) => a + b.dPnl, 0);
+      const filtWt = totals.marketVal > 0 ? (filtMv / totals.marketVal) * 100 : 0;
+      const totSign = filtPnl >= 0 ? '+' : '';
+      const totCls = filtPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
       if ($('holdingsMobileCards')) {
         $('holdingsMobileCards').innerHTML = list.map(h => {
           const cls = h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
           const sign = h.pnl >= 0 ? '+' : '';
           const dayBadge = Math.abs(h.chgPct) >= 0.01
             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ltr ${h.chgPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}%</span>`
+            : '';
+          const dayImpact = Math.abs(h.dPnl) >= 1
+            ? `<span class="text-[10px] font-semibold ltr ${h.dPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${h.dPnl >= 0 ? '+' : ''}${fmtNum(h.dPnl, 0)} ج.م)</span>`
             : '';
           const wCol = h.pnl >= 0 ? '#22c55e' : '#f43f5e';
           const cardGlow = h.pnl >= 0
@@ -1793,7 +2536,9 @@
             ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
             : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
           const bePct = h.pnl < 0 && h.price > 0 ? (((h.cost - h.price) / h.price) * 100) : 0;
-          const beHint = bePct > 0.1 ? `<div class="text-[10px]" style="color:var(--muted)">للتعادل: <span class="ltr">+${bePct.toFixed(1)}%</span></div>` : '';
+          const beHint = bePct > 0.1
+            ? `<div class="text-[10px] flex items-center justify-end gap-1" style="color:var(--muted)"><span>للتعادل: <span class="ltr text-amber-400 font-bold">+${bePct.toFixed(1)}%</span></span><button type="button" data-dca="${esc(h.sym)}" class="text-teal-400 underline">تعديل</button></div>`
+            : '';
           return `<div class="card p-3.5 space-y-2.5" style="${cardGlow}">
             <div class="flex items-start justify-between gap-2.5">
               <div data-tech="${esc(h.sym)}" class="cursor-pointer min-w-0 flex-1 flex items-center gap-2.5">
@@ -1802,6 +2547,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <b class="text-base ltr">${esc(h.sym)}</b>
                     ${dayBadge}
+                    ${dayImpact}
                   </div>
                   <div class="text-xs truncate" style="color:var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
                 </div>
@@ -1830,15 +2576,46 @@
         }).join('') || `<div class="card p-6 text-center text-sm" style="color:var(--muted)">لا توجد أسهم مطابقة للبحث</div>`;
       }
       $('holdingsFoot').innerHTML = list.length ? `<tr class="font-extrabold" style="background:var(--surface-2)">
-        <td class="p-3">الإجمالي (${totals.enriched.length} أسهم)</td>
+        <td class="p-3">${list.length === totals.enriched.length ? `الإجمالي (${totals.enriched.length} أسهم)` : `المعروض (${list.length} من ${totals.enriched.length})`}</td>
         <td class="p-3">—</td>
-        <td class="p-3 ltr sensitive-num">${fmtNum(totals.costBasis, 2)}</td>
-        <td class="p-3">—</td>
-        <td class="p-3 ltr sensitive-num">${fmtNum(totals.marketVal, 2)}</td>
-        <td class="p-3 ltr ${totCls} sensitive-num">${totSign}${fmtNum(totals.unrealized, 2)} (${totSign}${totals.unrealizedPct.toFixed(2)}%)</td>
-        <td class="p-3 ltr">100.0%</td>
+        <td class="p-3 ltr sensitive-num">${fmtNum(filtCb, 2)}</td>
+        <td class="p-3 ltr ${filtDay >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${filtDay >= 0 ? '+' : ''}${fmtNum(filtDay, 0)} ج.م</td>
+        <td class="p-3 ltr sensitive-num">${fmtNum(filtMv, 2)}</td>
+        <td class="p-3 ltr ${totCls} sensitive-num">${totSign}${fmtNum(filtPnl, 2)} (${totSign}${filtPnlPct.toFixed(2)}%)</td>
+        <td class="p-3 ltr">${filtWt.toFixed(1)}%</td>
         <td class="p-3"></td>
       </tr>` : '';
+
+      if ($('holdingsRecentTrades')) {
+        const recents = [...(state.tradeLog || [])].slice(-5).reverse();
+        $('holdingsRecentTrades').innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">آخر الصفقات المنفذة</h3>
+              <p class="text-[11px]" style="color:var(--muted)">أحدث 5 عمليات مسجلة في المحفظة</p>
+            </div>
+            <button type="button" id="btnGoFullTradeLog" class="px-2.5 py-1 rounded-lg card-soft text-xs font-bold hover:border-teal-500/50 transition">السجل الكامل (${(state.tradeLog || []).length}) ←</button>
+          </div>
+          ${recents.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            ${recents.map(t => {
+              const isBuy = t.side === 'buy';
+              const rp = t.realizedPnl != null ? `<span class="ltr text-[10px] font-bold ${t.realizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.realizedPnl >= 0 ? '+' : ''}${fmtNum(t.realizedPnl, 0)} ج.م</span>` : '';
+              return `<div class="card-soft p-2.5 text-xs space-y-1">
+                <div class="flex items-center justify-between">
+                  <b class="ltr">${esc(t.sym)}</b>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isBuy ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${isBuy ? 'شراء' : 'بيع'}</span>
+                </div>
+                <div class="flex items-center justify-between ltr text-[11px]">
+                  <span>${Number(t.qty).toLocaleString('en-US')} @ ${Number(t.price).toFixed(2)}</span>
+                  ${rp}
+                </div>
+                <div class="text-[10px]" style="color:var(--muted)">${new Date(t.time).toLocaleDateString('ar-EG')}</div>
+              </div>`;
+            }).join('')}
+          </div>` : `<div class="text-xs py-2" style="color:var(--muted)">لم تُسجّل صفقات بعد — اضغط «⚡ تسجيل صفقة شراء / بيع» لتوثيق صفقاتك وحساب متوسطاتك تلقائياً.</div>`}
+        `;
+        if ($('btnGoFullTradeLog')) $('btnGoFullTradeLog').onclick = () => switchTab('tech');
+      }
     }
 
     function populateSelects(totals) {
@@ -2367,6 +3144,55 @@
           </div>
         </div>
 
+        <!-- Price Ladder & Trailing Stop Rule -->
+        <div class="card-soft p-3.5 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="font-bold text-teal-400">سلم الأسعار وخطة تأمين الصفقة</span>
+            <span class="ltr text-[11px]" style="color:var(--muted)">1R = ${(entry - stop).toFixed(2)} ج.م</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="rounded-xl p-2 bg-rose-500/10 border border-rose-500/25">
+              <div class="text-[10px] text-rose-400">الوقف</div>
+              <b class="ltr">${stop.toFixed(2)}</b>
+              <div class="text-[10px] ltr text-rose-400">−${fmtNum(maxLossVal, 0)}</div>
+            </div>
+            <div class="rounded-xl p-2 bg-slate-500/10 border border-slate-500/25">
+              <div class="text-[10px]" style="color:var(--muted)">الدخول / التعادل</div>
+              <b class="ltr">${entry.toFixed(2)}</b>
+              <div class="text-[10px] ltr" style="color:var(--muted)">BE ${bePrice.toFixed(2)}</div>
+            </div>
+            <div class="rounded-xl p-2 bg-emerald-500/10 border border-emerald-500/25">
+              <div class="text-[10px] text-emerald-400">هدف 1 (+${t1NetPct.toFixed(1)}%)</div>
+              <b class="ltr">${t1.toFixed(2)}</b>
+              <div class="text-[10px] ltr text-emerald-400">+${fmtNum(optimalShares * t1GainPerShare, 0)}</div>
+            </div>
+            <div class="rounded-xl p-2 bg-teal-500/10 border border-teal-500/25">
+              <div class="text-[10px] text-teal-400">هدف 2 (+${t2NetPct.toFixed(1)}%)</div>
+              <b class="ltr">${t2.toFixed(2)}</b>
+              <div class="text-[10px] ltr text-teal-400">+${fmtNum(optimalShares * t2GainPerShare, 0)}</div>
+            </div>
+          </div>
+          <div class="text-[11px] pt-1 border-t" style="border-color:var(--border); color:var(--muted)">
+            🛡 <b class="text-teal-400">قاعدة التأمين:</b> عند وصول السهم إلى <b class="ltr">${(entry + (entry - stop)).toFixed(2)} ج.م (+1R)</b>، ارفع الوقف إلى <b class="ltr">${bePrice.toFixed(2)} ج.م</b> لتأمين التعادل، والربح المرجّح المتوقع: <b class="ltr ${expProfitVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${expProfitVal >= 0 ? '+' : ''}${fmtNum(expProfitVal, 0)} ج.م</b>.
+          </div>
+        </div>
+
+        <!-- Win-Rate Sensitivity Matrix -->
+        <div class="card-soft p-3.5 space-y-2 text-xs">
+          <div class="font-bold" style="color:var(--muted)">اختبار حساسية التوقع الرياضي (EV) حسب دقة التقدير</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            ${[-10, 0, 10].map(delta => {
+              const pTest = Math.max(10, Math.min(90, winProbPct + delta)) / 100;
+              const evTest = pTest * rrBlendedNet - (1 - pTest);
+              const lbl = delta === 0 ? 'التقدير الحالي' : delta < 0 ? 'سيناريو متحفظ' : 'سيناريو متفائل';
+              return `<div class="rounded-xl p-2 ${delta === 0 ? 'ring-1 ring-teal-500/40 bg-teal-500/5' : 'bg-black/10'}">
+                <div class="text-[10px]" style="color:var(--muted)">${lbl} (${Math.round(pTest * 100)}%)</div>
+                <b class="ltr text-sm ${evTest > 0 ? 'text-emerald-400' : 'text-rose-400'}">${evTest >= 0 ? '+' : ''}${evTest.toFixed(2)} R</b>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
         <div class="relative h-40 card-soft p-2.5"><canvas id="chartDecSim"></canvas></div>
 
         ${warnings.length ? `<div class="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs space-y-1">${warnings.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : ''}
@@ -2796,6 +3622,8 @@
       const techBtn = e.target.closest('[data-tech]');
       const tradeBtn = e.target.closest('[data-trade]');
       const editBtn = e.target.closest('[data-edit]');
+      const dcaBtn = e.target.closest('[data-dca]');
+      if (dcaBtn) { openDcaModal(dcaBtn.dataset.dca); return; }
       const delBtn = e.target.closest('[data-del]');
       if (techBtn) {
         openStockAnalysis(techBtn.dataset.tech);
@@ -2881,6 +3709,7 @@
     });
 
     $('btnOpenTrade').addEventListener('click', () => openTradeModal());
+    if ($('btnOpenDcaSim')) $('btnOpenDcaSim').addEventListener('click', () => openDcaModal());
     $('btnSaveCapital').addEventListener('click', () => syncCapitalInputs(true));
 
     $('btnExportJson').addEventListener('click', () => {
@@ -2994,13 +3823,9 @@
       }
     } catch (_) {}
 
-    $('ovContribList').addEventListener('click', e => {
-      const item = e.target.closest('[data-open-sym]');
-      if (item) openStockAnalysis(item.dataset.openSym);
-    });
-    $('highlightsGrid').addEventListener('click', e => {
-      const card = e.target.closest('[data-open-sym]');
-      if (card) openStockAnalysis(card.dataset.openSym);
+    $('tab-overview').addEventListener('click', e => {
+      const target = e.target.closest('[data-open-sym]');
+      if (target) openStockAnalysis(target.dataset.openSym);
     });
     $('techStockSelect').addEventListener('change', () => {
       $('techCustomSym').value = '';
@@ -3019,6 +3844,32 @@
       calcDecision();
     });
     if ($('btnExecDecTrade')) $('btnExecDecTrade').addEventListener('click', executeDecisionTrade);
+    document.querySelectorAll('[data-risk-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if ($('decRiskPct')) {
+          $('decRiskPct').value = btn.dataset.riskPreset;
+          calcDecision();
+        }
+      });
+    });
+    if ($('btnCopyDecPlan')) $('btnCopyDecPlan').addEventListener('click', () => {
+      if (!lastDecPlan) return showToast('أكمل بيانات الصفقة أولاً', true);
+      const p = lastDecPlan;
+      const txt = [
+        `خطة صفقة ${p.sym || 'EGX'} — منصة بصيرة`,
+        `التوصية: ${p.verdict} (${p.aiScore}/100)`,
+        `الكمية المعتمدة: ${p.shares.toLocaleString('en-US')} سهم (${fmtNum(p.posVal, 0)} ج.م)`,
+        `الدخول: ${p.entry.toFixed(2)} | الوقف: ${p.stop.toFixed(2)} | هدف 1: ${p.t1.toFixed(2)} | هدف 2: ${p.t2.toFixed(2)}`
+      ].join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('✔ تم نسخ خطة الصفقة')).catch(() => showToast('تعذر النسخ', true));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('✔ تم نسخ خطة الصفقة'); } catch (_) {}
+        ta.remove();
+      }
+    });
 
     function syncCapitalInputs(showNotice = false) {
       state.capital.ops = +$('capOps').value || 0;
@@ -3042,6 +3893,22 @@
       $(id).addEventListener('input', () => syncCapitalInputs(false));
     });
     $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
+    if ($('btnFlowChartDaily')) $('btnFlowChartDaily').addEventListener('click', () => { flowChartMode = 'daily'; renderFlowsTab(); });
+    if ($('btnFlowChartCum')) $('btnFlowChartCum').addEventListener('click', () => { flowChartMode = 'cum'; renderFlowsTab(); });
+    if ($('btnExportFlowsCsv')) $('btnExportFlowsCsv').addEventListener('click', () => {
+      if (!state.flows.length) return showToast('سجل التدفقات فارغ', true);
+      const rows = [['Date', 'Egyptians_M', 'Arabs_M', 'Foreigners_M', 'Institutions_M', 'Individuals_M', 'EGX30', 'Turnover_B']];
+      state.flows.forEach(r => rows.push([r.date, r.eg ?? '', r.ar ?? '', r.fo ?? '', r.inst ?? '', r.ind ?? '', r.egx30 ?? '', (r.turnoverB ?? r.turn) ?? '']));
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `basira-egx-flows-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('✔ تم تصدير سجل حركة المستثمرين CSV');
+    });
     $('btnToggleFlowPaste').addEventListener('click', () => $('flowPasteBox').classList.toggle('hidden'));
     $('flowPasteText').addEventListener('input', () => {
       const p = parseFlowsFromText($('flowPasteText').value);
@@ -3093,6 +3960,380 @@
       renderAll();
       showToast(state.autoRefresh ? '✔ تم تفعيل التحديث التلقائي كل 60 ثانية' : '⏸ تم إيقاف التحديث التلقائي');
     });
+
+    // ============ BIOMETRIC (WEBAUTHN) & PIN LOCK ============
+    const SEC_KEY = 'basira_security_v1';
+    let secState = loadSecState();
+    let enteredPin = '';
+    let lastActiveTs = Date.now();
+    let pinFailCount = 0;
+    let pinCooldownUntil = 0;
+    let pinCooldownTimer = null;
+
+    function loadSecState() {
+      const def = { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null, autoLockMs: 180000 };
+      try {
+        const raw = localStorage.getItem(SEC_KEY);
+        if (!raw) return def;
+        return Object.assign(def, JSON.parse(raw));
+      } catch (_) {
+        return def;
+      }
+    }
+
+    function saveSecState() {
+      try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch (_) {}
+    }
+
+    function haptic(pattern) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+    }
+
+    async function hashPin(pin) {
+      const str = 'basira_salt_v1_' + String(pin);
+      try {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    function b64uEnc(buf) {
+      return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function b64uDec(str) {
+      const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+      const bin = atob(pad);
+      return Uint8Array.from(bin, c => c.charCodeAt(0));
+    }
+
+    function updateSecurityUI() {
+      const txt = $('secStatusText');
+      const bdg = $('secBadge');
+      const btnBio = $('btnToggleBio');
+      const btnHdr = $('btnLockApp');
+      const btnSetup = $('btnSetupPin');
+      const autoSel = $('secAutoLockSelect');
+      if (!txt || !bdg) return;
+      if (secState.enabled && secState.pinHash) {
+        txt.textContent = secState.bioEnabled
+          ? `مفعّل: رقم مرور (${secState.pinLen} أرقام) + البصمة`
+          : `مفعّل: رقم مرور (${secState.pinLen} أرقام)`;
+        bdg.textContent = 'محمي';
+        bdg.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400';
+        if (btnHdr) btnHdr.textContent = '🔒 قفل الآن';
+        if (btnSetup) btnSetup.textContent = '🔑 تغيير رقم المرور';
+      } else {
+        txt.textContent = 'غير مفعّل — يمكنك تعيين رقم مرور وتفعيل البصمة';
+        bdg.textContent = 'مفتوح';
+        bdg.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400';
+        if (btnHdr) btnHdr.textContent = '🔒 قفل الأمان';
+        if (btnSetup) btnSetup.textContent = '🔑 تعيين رقم مرور';
+      }
+      if (btnBio) {
+        btnBio.textContent = secState.bioEnabled ? '🫆 البصمة: مفعّلة' : '🫆 تفعيل البصمة';
+      }
+      if (autoSel) {
+        autoSel.value = String(secState.autoLockMs != null ? secState.autoLockMs : 180000);
+      }
+    }
+
+    function renderPinDots() {
+      const len = secState.pinLen || 4;
+      const dots = $('pinDotsWrap').querySelectorAll('.pin-dot');
+      dots.forEach((d, idx) => {
+        d.classList.toggle('hidden', idx >= len);
+        d.classList.toggle('filled', idx < enteredPin.length);
+      });
+    }
+
+    function startCooldownTicker() {
+      if (pinCooldownTimer) clearInterval(pinCooldownTimer);
+      pinCooldownTimer = setInterval(() => {
+        const rem = Math.ceil((pinCooldownUntil - Date.now()) / 1000);
+        if (rem <= 0) {
+          clearInterval(pinCooldownTimer);
+          pinCooldownTimer = null;
+          pinFailCount = 0;
+          if ($('lockErrorMsg')) $('lockErrorMsg').textContent = '';
+        } else if ($('lockErrorMsg')) {
+          $('lockErrorMsg').textContent = `محاولات متعددة خاطئة — انتظر ${rem} ثانية`;
+        }
+      }, 400);
+    }
+
+    function showLockScreen(autoBio = true) {
+      if (!secState.enabled || !secState.pinHash) return;
+      enteredPin = '';
+      $('lockErrorMsg').textContent = '';
+      renderPinDots();
+      const bioBtn = $('btnBioUnlock');
+      bioBtn.classList.toggle('opacity-35', !secState.bioEnabled);
+      bioBtn.classList.toggle('ring-1', !!secState.bioEnabled);
+      bioBtn.classList.toggle('ring-teal-500/40', !!secState.bioEnabled);
+      $('lockOverlay').classList.remove('hidden');
+      $('lockOverlay').classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      if (autoBio && secState.bioEnabled) {
+        setTimeout(() => attemptBiometricUnlock(true), 220);
+      }
+    }
+
+    function hideLockScreen() {
+      enteredPin = '';
+      pinFailCount = 0;
+      pinCooldownUntil = 0;
+      if (pinCooldownTimer) { clearInterval(pinCooldownTimer); pinCooldownTimer = null; }
+      $('lockOverlay').classList.add('hidden');
+      $('lockOverlay').classList.remove('flex');
+      document.body.style.overflow = '';
+      lastActiveTs = Date.now();
+    }
+
+    async function handlePinDigit(d) {
+      if (Date.now() < pinCooldownUntil) {
+        haptic([30, 30]);
+        return;
+      }
+      const targetLen = secState.pinLen || 4;
+      if (enteredPin.length >= targetLen) return;
+      haptic(12);
+      enteredPin += String(d);
+      $('lockErrorMsg').textContent = '';
+      renderPinDots();
+      if (enteredPin.length === targetLen) {
+        const h = await hashPin(enteredPin);
+        if (h === secState.pinHash) {
+          hideLockScreen();
+          showToast('🔓 تم فتح المحفظة بنجاح');
+        } else {
+          pinFailCount++;
+          haptic([45, 30, 45]);
+          $('pinDotsWrap').classList.add('shake-x');
+          if (pinFailCount >= 5) {
+            pinCooldownUntil = Date.now() + 30000;
+            startCooldownTicker();
+          } else {
+            $('lockErrorMsg').textContent = `رقم المرور غير صحيح (${pinFailCount}/5)`;
+          }
+          setTimeout(() => {
+            $('pinDotsWrap').classList.remove('shake-x');
+            enteredPin = '';
+            renderPinDots();
+          }, 380);
+        }
+      }
+    }
+
+    async function registerBiometric() {
+      if (!secState.enabled || !secState.pinHash) {
+        return showToast('عيّن رقم مرور أولاً ثم فعّل البصمة', true);
+      }
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        return showToast('البصمة تتطلب فتح التطبيق عبر رابط HTTPS مباشر على جهازك', true);
+      }
+      try {
+        const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!avail) {
+          return showToast('لا يوجد مستشعر بصمة أو Face ID متاح في هذا الجهاز', true);
+        }
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId = new Uint8Array(16);
+        crypto.getRandomValues(userId);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'بصيرة لإدارة الثروة', id: location.hostname || undefined },
+            user: { id: userId, name: 'basira-owner', displayName: 'مالك محفظة بصيرة' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 45000
+          }
+        });
+        if (cred && cred.rawId) {
+          secState.bioEnabled = true;
+          secState.credId = b64uEnc(cred.rawId);
+          saveSecState();
+          updateSecurityUI();
+          showToast('✔ تم ربط البصمة بنجاح');
+        }
+      } catch (_) {
+        showToast('تعذر تفعيل البصمة في وضع المعاينة — افتح التطبيق مباشرة عبر HTTPS', true);
+      }
+    }
+
+    async function attemptBiometricUnlock(silent = false) {
+      if (!secState.bioEnabled || !secState.credId) {
+        if (!silent) showToast('البصمة غير مفعّلة — استخدم رقم المرور', true);
+        return;
+      }
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        if (!silent) showToast('استخدم رقم المرور لفتح التطبيق', true);
+        return;
+      }
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: b64uDec(secState.credId) }],
+            userVerification: 'required',
+            timeout: 45000
+          }
+        });
+        if (assertion) {
+          hideLockScreen();
+          showToast('🔓 تم التحقق بالبصمة بنجاح');
+        }
+      } catch (_) {
+        if (!silent) $('lockErrorMsg').textContent = 'لم يكتمل التحقق بالبصمة — أدخل رقم المرور';
+      }
+    }
+
+    function openPinSetupModal() {
+      const hasPin = !!(secState.enabled && secState.pinHash);
+      openModal(hasPin ? 'تغيير رقم مرور القفل' : 'تعيين رقم مرور القفل', `
+        <p class="text-xs" style="color:var(--muted)">اختر رقم مرور من 4 إلى 6 أرقام لحماية محفظتك عند فتح التطبيق.</p>
+        ${hasPin ? `
+          <div>
+            <label class="block text-xs mb-1">رقم المرور الحالي</label>
+            <input id="inpCurPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="inp ltr text-center tracking-widest text-lg" placeholder="••••" />
+          </div>
+        ` : ''}
+        <div>
+          <label class="block text-xs mb-1">رقم المرور الجديد (4–6 أرقام)</label>
+          <input id="inpNewPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="inp ltr text-center tracking-widest text-lg" placeholder="••••" />
+        </div>
+        <div>
+          <label class="block text-xs mb-1">تأكيد رقم المرور</label>
+          <input id="inpConfirmPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="inp ltr text-center tracking-widest text-lg" placeholder="••••" />
+        </div>
+        <button id="btnSaveNewPin" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">حفظ وتفعيل القفل</button>
+      `);
+      setTimeout(() => {
+        const firstInp = $('inpCurPin') || $('inpNewPin');
+        if (firstInp) firstInp.focus();
+      }, 60);
+      const submitPin = async () => {
+        if (hasPin) {
+          const cur = ($('inpCurPin').value || '').trim();
+          if ((await hashPin(cur)) !== secState.pinHash) {
+            return showToast('رقم المرور الحالي غير صحيح', true);
+          }
+        }
+        const p1 = ($('inpNewPin').value || '').trim();
+        const p2 = ($('inpConfirmPin').value || '').trim();
+        if (!/^\d{4,6}$/.test(p1)) return showToast('أدخل من 4 إلى 6 أرقام إنجليزية فقط', true);
+        if (p1 !== p2) return showToast('رقم المرور غير متطابق', true);
+        secState.pinHash = await hashPin(p1);
+        secState.pinLen = p1.length;
+        secState.enabled = true;
+        saveSecState();
+        updateSecurityUI();
+        closeModal();
+        showToast(hasPin ? '✔ تم تحديث رقم المرور بنجاح' : '✔ تم تفعيل قفل رقم المرور بنجاح');
+      };
+      $('btnSaveNewPin').onclick = submitPin;
+      ['inpCurPin', 'inpNewPin', 'inpConfirmPin'].forEach(id => {
+        if ($(id)) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitPin(); });
+      });
+    }
+
+    document.querySelectorAll('[data-pin-key]').forEach(btn => {
+      btn.addEventListener('click', () => handlePinDigit(btn.dataset.pinKey));
+    });
+    if ($('btnPinBack')) $('btnPinBack').addEventListener('click', () => {
+      haptic(10);
+      enteredPin = enteredPin.slice(0, -1);
+      $('lockErrorMsg').textContent = '';
+      renderPinDots();
+    });
+    if ($('btnBioUnlock')) $('btnBioUnlock').addEventListener('click', () => attemptBiometricUnlock(false));
+    if ($('btnForgotPin')) $('btnForgotPin').addEventListener('click', () => {
+      $('lockErrorMsg').textContent = '';
+      secState = Object.assign(secState, { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null });
+      saveSecState();
+      updateSecurityUI();
+      hideLockScreen();
+      switchTab('capital');
+      showToast('تمت إعادة ضبط القفل — يمكنك تعيين رقم مرور جديد الآن');
+    });
+    document.addEventListener('keydown', e => {
+      if ($('lockOverlay') && !$('lockOverlay').classList.contains('hidden')) {
+        if (/^\d$/.test(e.key)) handlePinDigit(e.key);
+        else if (e.key === 'Backspace') {
+          enteredPin = enteredPin.slice(0, -1);
+          renderPinDots();
+        }
+      }
+    });
+    if ($('btnSetupPin')) $('btnSetupPin').addEventListener('click', openPinSetupModal);
+    if ($('btnToggleBio')) $('btnToggleBio').addEventListener('click', () => {
+      if (secState.bioEnabled) {
+        secState.bioEnabled = false; secState.credId = null;
+        saveSecState(); updateSecurityUI(); showToast('تم إيقاف فتح البصمة');
+      } else {
+        registerBiometric();
+      }
+    });
+    if ($('btnLockNow')) $('btnLockNow').addEventListener('click', () => {
+      if (!secState.enabled) return openPinSetupModal();
+      showLockScreen(true);
+    });
+    if ($('btnCompactHome')) $('btnCompactHome').addEventListener('click', () => switchTab('overview'));
+    if ($('btnCompactRefresh')) $('btnCompactRefresh').addEventListener('click', () => fetchLivePrices(false));
+    if ($('btnCompactLock')) $('btnCompactLock').addEventListener('click', () => {
+      if (secState.enabled) showLockScreen(true);
+      else openPinSetupModal();
+    });
+    if ($('btnLockApp')) $('btnLockApp').addEventListener('click', () => {
+      if (secState.enabled) showLockScreen(true);
+      else openPinSetupModal();
+    });
+    if ($('btnDisableLock')) $('btnDisableLock').addEventListener('click', () => {
+      if (!secState.enabled) return showToast('القفل غير مفعّل بالفعل');
+      openModal('تأكيد إيقاف قفل الأمان', `
+        <p class="text-xs" style="color:var(--muted)">أدخل رقم المرور الحالي لإيقاف قفل التطبيق.</p>
+        <input id="inpDisablePin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="inp ltr text-center tracking-widest text-lg" placeholder="••••" />
+        <div class="flex gap-2">
+          <button id="btnConfirmDisableLock" type="button" class="flex-1 py-2 rounded-xl font-bold bg-rose-600 hover:bg-rose-500 text-white">إيقاف القفل</button>
+          <button id="btnCancelDisableLock" type="button" class="flex-1 py-2 rounded-xl font-bold card-soft">إلغاء</button>
+        </div>
+      `);
+      setTimeout(() => { if ($('inpDisablePin')) $('inpDisablePin').focus(); }, 60);
+      $('btnCancelDisableLock').onclick = closeModal;
+      const doDisable = async () => {
+        const p = ($('inpDisablePin').value || '').trim();
+        if ((await hashPin(p)) !== secState.pinHash) return showToast('رقم المرور غير صحيح', true);
+        secState = Object.assign(secState, { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null });
+        saveSecState(); updateSecurityUI(); closeModal(); showToast('🔓 تم إيقاف قفل الأمان');
+      };
+      $('btnConfirmDisableLock').onclick = doDisable;
+      $('inpDisablePin').addEventListener('keydown', e => { if (e.key === 'Enter') doDisable(); });
+    });
+    if ($('secAutoLockSelect')) $('secAutoLockSelect').addEventListener('change', e => {
+      secState.autoLockMs = Number(e.target.value);
+      saveSecState();
+      showToast('✔ تم تحديث مهلة القفل التلقائي');
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        lastActiveTs = Date.now();
+      } else if (document.visibilityState === 'visible' && secState.enabled && secState.autoLockMs >= 0 && Date.now() - lastActiveTs >= secState.autoLockMs) {
+        showLockScreen(true);
+      }
+    });
+    updateSecurityUI();
+    if (secState.enabled && secState.pinHash) {
+      showLockScreen(true);
+    }
 
     renderAll();
     try {

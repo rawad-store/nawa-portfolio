@@ -72,10 +72,16 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
     }
-    .privacy-blur .sensitive-num {
+    .privacy-blur .sensitive-num,
+    .privacy-blur canvas {
       filter: blur(7px);
       user-select: none;
     }
+    body.light-mode .text-emerald-400 { color: #059669 !important; }
+    body.light-mode .text-rose-400 { color: #e11d48 !important; }
+    body.light-mode .text-amber-400 { color: #d97706 !important; }
+    body.light-mode .text-teal-400 { color: #0d9488 !important; }
+    body.light-mode tr.hover\:bg-white\/5:hover { background-color: rgba(15, 23, 42, 0.04) !important; }
     .tab-btn.active {
       background: linear-gradient(135deg, #0d9488, #0f766e);
       color: #ffffff;
@@ -588,13 +594,14 @@
           if (!merged.flows.some(f => f.date === sf.date)) merged.flows.push(sf);
         });
         merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-        if (!merged.flows.length) {
-          try {
-            const nw = JSON.parse(localStorage.getItem('u_flows_v1') || '{}');
-            if (nw && Array.isArray(nw.rows)) {
-              const netOf = l => !l ? null : (l.n != null ? l.n : (l.b != null && l.s != null ? l.b - l.s : null));
-              const natNet = (v, n) => { const t = netOf(v[n + 'T']); if (t != null) return t; const i = netOf(v[n + 'I']), o = netOf(v[n + 'O']); return i == null && o == null ? null : (i || 0) + (o || 0); };
-              merged.flows = nw.rows.slice(-30).map(r => ({
+        try {
+          const nw = JSON.parse(localStorage.getItem('u_flows_v1') || '{}');
+          if (nw && Array.isArray(nw.rows) && nw.rows.length) {
+            const netOf = l => !l ? null : (l.n != null ? l.n : (l.b != null && l.s != null ? l.b - l.s : null));
+            const natNet = (v, n) => { const t = netOf(v[n + 'T']); if (t != null) return t; const i = netOf(v[n + 'I']), o = netOf(v[n + 'O']); return i == null && o == null ? null : (i || 0) + (o || 0); };
+            nw.rows.slice(-30).forEach(r => {
+              if (!r || !r.d || merged.flows.some(f => f.date === r.d)) return;
+              merged.flows.push({
                 date: r.d,
                 eg: natNet(r.v || {}, 'eg') ?? 0,
                 ar: natNet(r.v || {}, 'ar') ?? 0,
@@ -602,10 +609,11 @@
                 inst: ['egO', 'arO', 'foO'].map(k => netOf((r.v || {})[k])).reduce((a, b) => a + (b || 0), 0),
                 ind: ['egI', 'arI', 'foI'].map(k => netOf((r.v || {})[k])).reduce((a, b) => a + (b || 0), 0),
                 source: 'مزامنة نواة'
-              }));
-            }
-          } catch (_) {}
-        }
+              });
+            });
+            merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+          }
+        } catch (_) {}
         // Heal any corrupted non-EGP price from earlier Yahoo fallback
         merged.holdings.forEach(h => {
           const seed = SEED_STATE.holdings.find(s => s.sym === h.sym);
@@ -944,7 +952,7 @@
 
     function renderOverview(totals) {
       $('kpiTotalBalance').textContent = fmtNum(totals.totalBalance) + ' ج.م';
-      $('kpiCashSub').textContent = `الكاش المتاح: ${fmtNum(totals.cash)} ج.م`;
+      $('kpiCashSub').innerHTML = `الكاش المتاح: <span class="sensitive-num">${fmtNum(totals.cash)} ج.م</span>`;
       $('kpiMarketVal').textContent = fmtNum(totals.marketVal) + ' ج.م';
       $('kpiHoldCountSub').textContent = `${totals.enriched.length} أسهم نشطة في المحفظة`;
       $('kpiCostBasis').textContent = fmtNum(totals.costBasis) + ' ج.م';
@@ -962,7 +970,7 @@
       $('kpiTotalRoi').className = `text-xs mt-1 font-bold ltr ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
       $('kpiDividends').textContent = fmtNum(state.capital.divs) + ' ج.م';
-      $('kpiInvestedSub').textContent = `إجمالي المستثمر: ${fmtNum(totals.invested)} ج.م`;
+      $('kpiInvestedSub').innerHTML = `إجمالي المستثمر: <span class="sensitive-num">${fmtNum(totals.invested)} ج.م</span>`;
 
       const overLimit = totals.enriched.filter(h => h.weight > state.limitPct);
       if (overLimit.length) {
@@ -991,7 +999,7 @@
       $('ovInsightStrip').innerHTML = `
         <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">الأسهم الرابحة / الخاسرة</div><div class="text-base font-extrabold mt-1"><span class="text-emerald-400">${winners} رابحة</span> • <span class="text-rose-400">${losers} خاسرة</span></div></div>
         <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">عائد التوزيعات على المستثمر</div><div class="text-base font-extrabold mt-1 ltr text-amber-400">${totals.invested > 0 ? ((state.capital.divs / totals.invested) * 100).toFixed(2) : '0.00'}%</div></div>
-        <div data-jump-tab="flows" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-base font-extrabold mt-1 ltr ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)} م</div></div>
+        <div data-jump-tab="flows" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-base font-extrabold mt-1 ltr sensitive-num ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)} م</div></div>
         <div data-jump-tab="capital" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-base font-extrabold mt-1 ltr text-teal-400 sensitive-num">${fmtNum(zakatEst)} ج.م</div></div>
       `;
       $('ovInsightStrip').querySelectorAll('[data-jump-tab]').forEach(el => {
@@ -1126,7 +1134,7 @@
       const sectors = [...new Set(state.holdings.map(h => h.sector).filter(Boolean))];
       const selSec = $('holdSector').value;
       $('holdSector').innerHTML = `<option value="">كل القطاعات (${sectors.length})</option>` +
-        sectors.map(s => `<option value="${s}" ${s === selSec ? 'selected' : ''}>${s}</option>`).join('');
+        sectors.map(s => `<option value="${esc(s)}" ${s === selSec ? 'selected' : ''}>${esc(s)}</option>`).join('');
 
       const q = $('holdSearch').value.trim().toLowerCase();
       const sort = $('holdSort').value;
@@ -1187,7 +1195,7 @@
 
     function populateSelects(totals) {
       const opts = totals.enriched.map(h =>
-        `<option value="${h.sym}">${h.sym} — ${h.name} (${fmtNum(h.price)} ج.م)</option>`
+        `<option value="${esc(h.sym)}">${esc(h.sym)} — ${esc(h.name)} (${fmtNum(h.price)} ج.م)</option>`
       ).join('');
       const curDec = $('decStock').value;
       const curTech = $('techStockSelect').value;
@@ -1229,7 +1237,7 @@
     async function runTechnicalAnalysis() {
       const custom = ($('techCustomSym').value || '').trim().toUpperCase();
       const sym = custom || $('techStockSelect').value || 'AMOC';
-      $('techResult').innerHTML = `<div class="text-teal-400 font-bold">جارٍ سحب الشموع التاريخية لـ ${sym}...</div>`;
+      $('techResult').innerHTML = `<div class="text-teal-400 font-bold">جارٍ سحب الشموع التاريخية لـ ${esc(sym)}...</div>`;
       try {
         const json = await fetchYahooChart(sym, '1y', '1d');
         const r = json?.chart?.result?.[0];
@@ -1276,7 +1284,7 @@
         $('techResult').innerHTML = `
           <div class="space-y-3" style="color: var(--text)">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div><span class="text-lg font-extrabold">${sym}</span> • <span class="ltr font-bold">${fmtNum(last)} ج.م</span></div>
+              <div><span class="text-lg font-extrabold">${esc(sym)}</span> • <span class="ltr font-bold">${fmtNum(last)} ج.م</span></div>
               <span class="px-3 py-1 rounded-full text-xs font-extrabold card ${vCls}">${verdict} (${bars.length} جلسة)</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
@@ -1336,7 +1344,7 @@
           switchTab('decision');
         };
       } catch (err) {
-        $('techResult').innerHTML = `<div class="text-rose-400 font-bold">تعذر جلب البيانات التاريخية لـ ${sym} الآن. تأكد من الاتصال أو رابط البروكسي.</div>`;
+        $('techResult').innerHTML = `<div class="text-rose-400 font-bold">تعذر جلب البيانات التاريخية لـ ${esc(sym)} الآن. تأكد من الاتصال أو رابط البروكسي.</div>`;
       }
     }
 
@@ -1350,12 +1358,12 @@
         <div class="card-soft p-3 flex items-center justify-between gap-2">
           <div>
             <span class="font-bold ${t.side === 'buy' ? 'text-emerald-400' : 'text-rose-400'}">${t.side === 'buy' ? 'شراء' : 'بيع'}</span>
-            <b class="mx-1">${t.sym}</b>
-            <span class="ltr">${t.qty} × ${fmtNum(t.price)}</span>
+            <b class="mx-1">${esc(t.sym)}</b>
+            <span class="ltr sensitive-num">${t.qty} × ${fmtNum(t.price)}</span>
           </div>
           <div class="text-left">
-            <div class="ltr font-bold">${fmtNum(t.qty * t.price)} ج.م</div>
-            ${t.realizedPnl != null ? `<div class="text-[11px] ltr font-bold ${t.realizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">صافي: ${t.realizedPnl >= 0 ? '+' : ''}${fmtNum(t.realizedPnl)}</div>` : ''}
+            <div class="ltr font-bold sensitive-num">${fmtNum(t.qty * t.price)} ج.م</div>
+            ${t.realizedPnl != null ? `<div class="text-[11px] ltr font-bold sensitive-num ${t.realizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">صافي: ${t.realizedPnl >= 0 ? '+' : ''}${fmtNum(t.realizedPnl)}</div>` : ''}
             <div class="text-[11px]" style="color:var(--muted)">${new Date(t.time).toLocaleString('ar-EG')}</div>
           </div>
         </div>
@@ -1388,11 +1396,11 @@
 
       $('decOutput').innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">الكمية المقترحة</div><div class="text-lg font-extrabold ltr mt-1">${shares.toLocaleString('en-US')} سهم</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قيمة الصفقة</div><div class="text-lg font-extrabold ltr mt-1">${fmtNum(posVal)} ج.م</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">نسبة العائد للمخاطرة</div><div class="text-lg font-extrabold ltr mt-1 ${rr >= 2 ? 'text-emerald-400' : 'text-amber-400'}">${rr.toFixed(2)} : 1</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 1 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 text-emerald-400">+${t1Net.toFixed(2)}%</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 2 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 text-emerald-400">+${t2Net.toFixed(2)}%</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">الكمية المقترحة</div><div class="text-lg font-extrabold ltr mt-1 sensitive-num">${shares.toLocaleString('en-US')} سهم</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قيمة الصفقة</div><div class="text-lg font-extrabold ltr mt-1 sensitive-num">${fmtNum(posVal)} ج.م</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">نسبة العائد للمخاطرة</div><div class="text-lg font-extrabold ltr mt-1 ${rr >= 2 ? 'text-emerald-400' : rr >= 1 ? 'text-amber-400' : 'text-rose-400'}">${rr.toFixed(2)} : 1</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 1 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 ${t1Net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t1Net >= 0 ? '+' : ''}${t1Net.toFixed(2)}%</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 2 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 ${t2Net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t2Net >= 0 ? '+' : ''}${t2Net.toFixed(2)}%</div></div>
           <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">وزن الصفقة من المحفظة</div><div class="text-lg font-extrabold ltr mt-1 ${weightAfter > state.limitPct ? 'text-rose-400' : ''}">${weightAfter.toFixed(1)}%</div></div>
         </div>
         <div class="card-soft p-3.5 text-xs sm:text-sm" style="color: var(--muted)">
@@ -1470,7 +1478,10 @@
       return null;
     }
 
+    let isFetchingLive = false;
     async function fetchLivePrices(silent = false) {
+      if (isFetchingLive) return;
+      isFetchingLive = true;
       $('liveSpin').classList.add('animate-spin');
       $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية (TradingView)...';
       let ok = 0, srcLabel = 'TradingView';
@@ -1502,6 +1513,7 @@
         } catch (_) {}
       }));
       $('liveSpin').classList.remove('animate-spin');
+      isFetchingLive = false;
       if (ok > 0) {
         state.lastLiveTime = new Date().toISOString();
         saveState();
@@ -1585,7 +1597,7 @@
         const sym = editBtn.dataset.edit;
         const h = state.holdings.find(x => x.sym === sym);
         if (!h) return;
-        openModal(`تعديل ${h.sym}`, `
+        openModal(`تعديل ${esc(h.sym)}`, `
           <div><label class="block text-xs mb-1">الكمية</label><input id="edQty" type="number" class="inp ltr" value="${h.qty}" /></div>
           <div><label class="block text-xs mb-1">متوسط التكلفة</label><input id="edCost" type="number" step="0.0001" class="inp ltr" value="${h.cost}" /></div>
           <div><label class="block text-xs mb-1">السعر الحالي (يدوي)</label><input id="edPrice" type="number" step="0.01" class="inp ltr" value="${h.price}" /></div>
@@ -1599,8 +1611,8 @@
         };
       } else if (delBtn) {
         const sym = delBtn.dataset.del;
-        openModal(`حذف ${sym}`, `
-          <p class="text-sm">هل تريد حذف السهم <b>${sym}</b> من المحفظة؟</p>
+        openModal(`حذف ${esc(sym)}`, `
+          <p class="text-sm">هل تريد حذف السهم <b>${esc(sym)}</b> من المحفظة؟</p>
           <div class="flex gap-2">
             <button id="btnConfirmDel" type="button" class="flex-1 py-2 rounded-xl font-bold bg-rose-600 text-white">نعم، احذف</button>
             <button id="btnCancelDel" type="button" class="flex-1 py-2 rounded-xl font-bold card-soft">إلغاء</button>
@@ -1627,23 +1639,35 @@
         <button id="btnConfirmAdd" type="button" class="w-full py-2 rounded-xl font-bold bg-teal-600 text-white">إضافة للمحفظة</button>
       `);
       $('btnConfirmAdd').onclick = () => {
-        const sym = ($('addSym').value || '').trim().toUpperCase();
-        if (!sym) return showToast('أدخل رمز السهم', true);
-        state.holdings.push({
-          sym,
-          name: $('addName').value.trim() || sym,
-          sector: $('addSec').value.trim() || 'أخرى',
-          qty: Math.max(1, +$('addQty').value || 0),
-          cost: Math.max(0, +$('addCost').value || 0),
-          price: Math.max(0, +$('addPrice').value || 0),
-          prev: Math.max(0, +$('addPrice').value || 0)
-        });
-        saveState(); closeModal(); renderAll(); showToast(`✔ تمت إضافة ${sym}`);
+        const sym = ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
+        if (!sym) return showToast('أدخل رمز السهم الصحيح', true);
+        const addQty = Math.max(1, +$('addQty').value || 0);
+        const addCost = Math.max(0, +$('addCost').value || 0);
+        const addPrice = Math.max(0, +$('addPrice').value || 0);
+        const existing = state.holdings.find(x => x.sym === sym);
+        if (existing) {
+          const totalQty = existing.qty + addQty;
+          existing.cost = ((existing.qty * existing.cost) + (addQty * addCost)) / totalQty;
+          existing.qty = totalQty;
+          if (addPrice > 0) existing.price = addPrice;
+          saveState(); closeModal(); renderAll(); showToast(`✔ تم دمج الكمية وتحديث متوسط ${sym}`);
+        } else {
+          state.holdings.push({
+            sym,
+            name: $('addName').value.trim() || sym,
+            sector: $('addSec').value.trim() || 'أخرى',
+            qty: addQty,
+            cost: addCost,
+            price: addPrice,
+            prev: addPrice
+          });
+          saveState(); closeModal(); renderAll(); showToast(`✔ تمت إضافة ${sym}`);
+        }
       };
     });
 
     $('btnOpenTrade').addEventListener('click', () => {
-      const opts = state.holdings.map(h => `<option value="${h.sym}">${h.sym} (${h.qty})</option>`).join('');
+      const opts = state.holdings.map(h => `<option value="${esc(h.sym)}">${esc(h.sym)} (${h.qty})</option>`).join('');
       openModal('تسجيل صفقة شراء أو بيع', `
         <div class="grid grid-cols-2 gap-2">
           <button id="trBuyBtn" type="button" class="py-2 rounded-xl font-bold bg-emerald-600 text-white">شراء</button>
@@ -1688,9 +1712,11 @@
     $('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `basira-egx-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     $('btnExportCsv').addEventListener('click', () => {
@@ -1699,9 +1725,11 @@
       totals.enriched.forEach(h => rows.push([h.sym, h.name, h.sector, h.qty, h.cost.toFixed(4), h.price.toFixed(2), h.mv.toFixed(2), h.pnl.toFixed(2), h.weight.toFixed(2)]));
       const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.href = url;
       a.download = `basira-egx-holdings-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     $('inpImportJson').addEventListener('change', e => {
@@ -1712,13 +1740,37 @@
         try {
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed.holdings)) throw new Error('Invalid');
-          state = Object.assign(cloneSeed(), parsed);
+          const cleanHoldings = parsed.holdings
+            .filter(h => h && typeof h.sym === 'string' && h.sym.trim())
+            .map(h => ({
+              sym: h.sym.trim().toUpperCase(),
+              name: String(h.name || h.sym).trim(),
+              sector: String(h.sector || 'أخرى').trim(),
+              qty: Math.max(0, Number(h.qty) || 0),
+              cost: Math.max(0, Number(h.cost) || 0),
+              price: Math.max(0, Number(h.price) || 0),
+              prev: Math.max(0, Number(h.prev) || Number(h.price) || 0)
+            }));
+          state = Object.assign(cloneSeed(), parsed, {
+            holdings: cleanHoldings,
+            capital: Object.assign({}, SEED_STATE.capital, parsed.capital || {}),
+            tradeLog: Array.isArray(parsed.tradeLog) ? parsed.tradeLog : [],
+            flows: Array.isArray(parsed.flows) ? parsed.flows : SEED_STATE.flows
+          });
           saveState(); renderAll(); showToast('✔ تم استيراد النسخة الاحتياطية');
         } catch (_) {
           showToast('ملف غير صالح', true);
         }
       };
       reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    window.addEventListener('storage', e => {
+      if (e.key === STORAGE_KEY || e.key === 'u_flows_v1') {
+        state = loadState();
+        renderAll();
+      }
     });
 
     $('btnResetSeed').addEventListener('click', () => {

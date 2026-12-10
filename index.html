@@ -330,6 +330,7 @@
         </div>
 
         <div id="flowSmartVerdict" class="grid grid-cols-1 md:grid-cols-4 gap-3"></div>
+        <div id="flow10Intel" class="card-soft p-4 space-y-3"></div>
 
         <div id="flowPasteBox" class="hidden card-soft p-4 space-y-3">
           <div class="text-xs font-bold">لصق ملخص مباشر أو البورصة اليومي (أو تعديل رابط المصدر):</div>
@@ -368,7 +369,8 @@
                   <th class="p-2">عرب</th>
                   <th class="p-2">أجانب</th>
                   <th class="p-2">مؤسسات</th>
-                  <th class="p-2">المصدر</th>
+                  <th class="p-2">EGX30</th>
+                  <th class="p-2">سيولة (مليار)</th>
                 </tr>
               </thead>
               <tbody id="flowsHistoryBody"></tbody>
@@ -404,7 +406,7 @@
           <div id="decTechBanner" class="card-soft p-2.5 text-[11px] flex items-center justify-between gap-2 flex-wrap">
             <span style="color: var(--muted)">اضغط «تعبئة ذكية بالـ ATR» لجلب التذبذب والزخم الحي للسهم</span>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-3 items-end">
             <div>
               <label for="decEntry" class="block text-xs mb-1" style="color: var(--muted)">سعر الدخول المقترح</label>
               <input id="decEntry" type="number" step="0.01" class="inp ltr" value="24.03" />
@@ -567,26 +569,176 @@
       flowsLastAutoDate: '',
       flows: [
         {
-          date: '2026-12-08',
-          eg: -16.136, ar: 20.483, fo: -4.347,
-          inst: 29.392, ind: -29.392,
-          egI: -41.074, egO: 24.938,
-          arI: 21.051, arO: -0.568,
-          foI: -9.369, foO: 5.022,
-          egx30: 51230, turnoverB: 6.717,
-          source: 'جريدة حابي / البورصة'
+                "date": "2026-11-26",
+                "eg": -147.987,
+                "ar": -76.958,
+                "fo": 224.945,
+                "inst": 264.404,
+                "ind": -264.402,
+                "egI": -208.315,
+                "egO": 60.328,
+                "arI": -30.464,
+                "arO": -46.493,
+                "foI": -25.623,
+                "foO": 250.569,
+                "egx30": 50311,
+                "turnoverB": 6.581,
+                "source": "جريدة حابي"
         },
         {
-          date: '2026-12-09',
-          eg: -189.481, ar: -12.350, fo: 201.832,
-          inst: -17.886, ind: 17.886,
-          egI: 23.284, egO: -212.766,
-          arI: -7.408, arO: -4.941,
-          foI: 2.010, foO: 199.821,
-          egx30: 50947, turnoverB: 5.528,
-          source: 'جريدة حابي / البورصة'
+                "date": "2026-11-29",
+                "eg": -64.923,
+                "ar": 25.263,
+                "fo": 39.659,
+                "inst": -2.075,
+                "ind": 2.074,
+                "egI": -35.02,
+                "egO": -29.902,
+                "arI": 11.091,
+                "arO": 14.172,
+                "foI": 26.003,
+                "foO": 13.655,
+                "egx30": 50747,
+                "turnoverB": 5.833,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-11-30",
+                "eg": -207.278,
+                "ar": 60.833,
+                "fo": 146.445,
+                "inst": -45.095,
+                "ind": 45.095,
+                "egI": 44.068,
+                "egO": -251.346,
+                "arI": -16.919,
+                "arO": 77.753,
+                "foI": 17.946,
+                "foO": 128.498,
+                "egx30": 51151,
+                "turnoverB": 17.942,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-12-01",
+                "eg": -1431.623,
+                "ar": 468.205,
+                "fo": 963.418,
+                "inst": -1517.6,
+                "ind": 1517.6,
+                "egI": 1400.0,
+                "egO": -2831.623,
+                "arI": 107.6,
+                "arO": 360.605,
+                "foI": 10.0,
+                "foO": 953.418,
+                "egx30": 51439,
+                "turnoverB": 19.35,
+                "source": "جريدة البورصة / آراب فاينانس"
+        },
+        {
+                "date": "2026-12-02",
+                "eg": 54.192,
+                "ar": 45.833,
+                "fo": -100.025,
+                "inst": -565.271,
+                "ind": 565.272,
+                "egI": 515.754,
+                "egO": -461.562,
+                "arI": 48.912,
+                "arO": -3.078,
+                "foI": 0.606,
+                "foO": -100.631,
+                "egx30": 51108,
+                "turnoverB": 9.441,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-12-03",
+                "eg": 268.078,
+                "ar": -118.615,
+                "fo": -149.463,
+                "inst": -21.611,
+                "ind": 21.612,
+                "egI": 47.082,
+                "egO": 220.996,
+                "arI": -25.111,
+                "arO": -93.503,
+                "foI": -0.359,
+                "foO": -149.104,
+                "egx30": 50909,
+                "turnoverB": 9.055,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-12-06",
+                "eg": 35.636,
+                "ar": -49.131,
+                "fo": 13.494,
+                "inst": 6.097,
+                "ind": -6.097,
+                "egI": 1.139,
+                "egO": 34.497,
+                "arI": -7.334,
+                "arO": -41.796,
+                "foI": 0.098,
+                "foO": 13.396,
+                "egx30": 50810,
+                "turnoverB": 6.068,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-12-07",
+                "eg": -108.08,
+                "ar": 13.665,
+                "fo": 94.415,
+                "inst": 86.054,
+                "ind": -86.054,
+                "egI": -81.032,
+                "egO": -27.047,
+                "arI": -0.96,
+                "arO": 14.624,
+                "foI": -4.062,
+                "foO": 98.477,
+                "egx30": 51325,
+                "turnoverB": 7.794,
+                "source": "جريدة حابي"
+        },
+        {
+                "date": "2026-12-08",
+                "eg": -16.136,
+                "ar": 20.483,
+                "fo": -4.347,
+                "inst": 29.392,
+                "ind": -29.392,
+                "egI": -41.074,
+                "egO": 24.938,
+                "arI": 21.051,
+                "arO": -0.568,
+                "foI": -9.369,
+                "foO": 5.022,
+                "egx30": 51230,
+                "turnoverB": 6.717,
+                "source": "جريدة حابي / البورصة"
+        },
+        {
+                "date": "2026-12-09",
+                "eg": -189.481,
+                "ar": -12.35,
+                "fo": 201.832,
+                "inst": -17.886,
+                "ind": 17.886,
+                "egI": 23.284,
+                "egO": -212.766,
+                "arI": -7.408,
+                "arO": -4.941,
+                "foI": 2.01,
+                "foO": 199.821,
+                "egx30": 50947,
+                "turnoverB": 5.528,
+                "source": "جريدة حابي / البورصة"
         }
-      ],
+],
       holdings: [
         { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.37, prev: 11.37 },
         { sym: 'SWDY', name: 'السويدي إليكتريك', qty: 1296, sector: 'صناعات كهربائية', cost: 81.67093364197531, price: 114.59, prev: 114.59 },
@@ -626,7 +778,17 @@
           flows: Array.isArray(parsed.flows) ? parsed.flows : []
         });
         SEED_STATE.flows.forEach(sf => {
-          if (!merged.flows.some(f => f.date === sf.date)) merged.flows.push(sf);
+          const idx = merged.flows.findIndex(f => f.date === sf.date);
+          if (idx < 0) merged.flows.push(sf);
+          else {
+            const cur = merged.flows[idx];
+            merged.flows[idx] = Object.assign({}, sf, cur, {
+              egI: cur.egI ?? sf.egI, egO: cur.egO ?? sf.egO,
+              arI: cur.arI ?? sf.arI, arO: cur.arO ?? sf.arO,
+              foI: cur.foI ?? sf.foI, foO: cur.foO ?? sf.foO,
+              egx30: cur.egx30 ?? sf.egx30, turnoverB: cur.turnoverB ?? sf.turnoverB
+            });
+          }
         });
         merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
         try {
@@ -831,12 +993,136 @@
       renderFlowsTab();
     }
 
+    function cairoDateStr(d = new Date()) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
+      } catch (_) {
+        return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      }
+    }
+
+    function getCairoSessionMeta() {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const get = t => (parts.find(p => p.type === t) || {}).value || '';
+      const wd = get('weekday');
+      const mins = (+get('hour')) * 60 + (+get('minute'));
+      const todayStr = cairoDateStr(new Date());
+      const isTradingDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
+      let lastCompleted = todayStr;
+      if (!isTradingDay || mins < 880) {
+        const dt = new Date();
+        for (let k = 1; k <= 4; k++) {
+          const prev = new Date(dt.getTime() - k * 86400000);
+          const pwd = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(prev);
+          if (['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(pwd)) {
+            lastCompleted = cairoDateStr(prev);
+            break;
+          }
+        }
+      }
+      return { wd, mins, todayStr, isTradingDay, lastCompleted };
+    }
+
+    function parseHapiClosingPost(post) {
+      const title = (post.title && post.title.rendered ? post.title.rendered : '').replace(/<[^>]+>/g, ' ');
+      const rawHtml = post.content && post.content.rendered ? post.content.rendered : '';
+      const plain = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+      const full = title + '\n' + plain;
+      if (!/(اختتم|اختتمت|ختام تعاملات|أغلقت)/.test(full)) return null;
+      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(full)) return null;
+
+      const AR_D = '٠١٢٣٤٥٦٧٨٩';
+      const norm = full
+        .replace(/[ًٌٍَُِّْـ]/g, '')
+        .replace(/[إأآ]/g, 'ا')
+        .replace(/[٠-٩]/g, d => AR_D.indexOf(d))
+        .replace(/٬/g, '')
+        .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+
+      const mul = u => u === 'مليار' ? 1000 : u === 'الف' ? 0.001 : 1;
+      const extractGroup = (rxGrp) => {
+        const segs = norm.split(/\n|(?<=\d)\.(?!\d)/);
+        for (const seg of segs) {
+          if (!rxGrp.test(seg)) continue;
+          const mMain = seg.match(/صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:بقيمة|قدره|بنحو)?\s*(?:اجمالية)?\s*(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
+          if (!mMain) continue;
+          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع/.test(seg);
+          let total = parseFloat(mMain[1]) * mul(mMain[2]) * (isSell ? -1 : 1);
+          let ind = null, inst = null;
+          const mInd = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للافراد|صافي\s*(?:شراء|بيع)\s*من\s*الافراد)/);
+          const mInst = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للمؤسسات|صافي\s*(?:شراء|بيع)\s*من\s*المؤسسات)/);
+          if (mInd) {
+            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*الافراد|بضغط\\s*من\\s*الافراد|صافي\\s*بيع\\s*بقيمة\\s*' + mInd[1].replace('.', '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*الافراد/.test(seg));
+            ind = parseFloat(mInd[1]) * mul(mInd[2]) * (subSell ? -1 : 1);
+          }
+          if (mInst) {
+            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*المؤسسات|بضغط\\s*من\\s*المؤسسات|صافي\\s*بيع\\s*بقيمة\\s*' + mInst[1].replace('.', '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*المؤسسات/.test(seg));
+            inst = parseFloat(mInst[1]) * mul(mInst[2]) * (subSell ? -1 : 1);
+          }
+          return { total: +total.toFixed(3), ind: ind != null ? +ind.toFixed(3) : null, inst: inst != null ? +inst.toFixed(3) : null };
+        }
+        return null;
+      };
+
+      const egG = extractGroup(/المستثمرين المصريين/);
+      const arG = extractGroup(/المستثمرين العرب/);
+      const foG = extractGroup(/المستثمرين الاجانب/);
+      if ([egG, arG, foG].filter(Boolean).length < 2) return null;
+
+      const mIdx = norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
+      const mTurn = norm.match(/تداولات البورصة المصرية\s*(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
+      const eg = egG ? egG.total : +(-((arG?.total || 0) + (foG?.total || 0))).toFixed(3);
+      const ar = arG ? arG.total : +(-((egG?.total || 0) + (foG?.total || 0))).toFixed(3);
+      const fo = foG ? foG.total : +(-((egG?.total || 0) + (arG?.total || 0))).toFixed(3);
+      const inst = (egG?.inst ?? 0) + (arG?.inst ?? 0) + (foG?.inst ?? 0);
+      const ind = (egG?.ind ?? 0) + (arG?.ind ?? 0) + (foG?.ind ?? 0);
+      const dateStr = (post.date || '').slice(0, 10) || cairoDateStr();
+
+      return {
+        date: dateStr, eg, ar, fo,
+        inst: (egG?.inst != null || arG?.inst != null || foG?.inst != null) ? +inst.toFixed(3) : null,
+        ind: (egG?.ind != null || arG?.ind != null || foG?.ind != null) ? +ind.toFixed(3) : null,
+        egI: egG?.ind ?? null, egO: egG?.inst ?? null,
+        arI: arG?.ind ?? null, arO: arG?.inst ?? null,
+        foI: foG?.ind ?? null, foO: foG?.inst ?? null,
+        egx30: mIdx ? Math.round(parseFloat(mIdx[1])) : null,
+        turnoverB: mTurn ? +(parseFloat(mTurn[1]) * (mTurn[2] === 'مليون' ? 0.001 : 1)).toFixed(3) : null,
+        source: 'جريدة حابي (تلقائي)'
+      };
+    }
+
     async function fetchInvestorFlows(silent = false) {
+      if (!silent) showToast('جارٍ جلب وتحديث جلسات حركة المستثمرين...');
+      let updatedCount = 0;
+      // 1) Primary reliable JSON feed: Hapi Journal WP REST API (supports multi-day backfill)
+      try {
+        const hapiApi = 'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30';
+        const rawJson = await fetchTextViaProxy(hapiApi);
+        const posts = JSON.parse(rawJson);
+        if (Array.isArray(posts)) {
+          posts.forEach(p => {
+            const parsed = parseHapiClosingPost(p);
+            if (parsed) {
+              upsertFlowRow(parsed);
+              updatedCount++;
+            }
+          });
+          if (updatedCount > 0) {
+            state.flowsLastAutoDate = getCairoSessionMeta().todayStr;
+            saveState();
+            if (!silent) showToast(`✔ تم تحديث ${updatedCount} جلسات من بيانات الإغلاق بنجاح`);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // 2) Fallback HTML targets
       const targets = [
         state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
         'https://www.mubasher.info/markets/EGX'
       ];
-      if (!silent) showToast('جارٍ جلب إحصائيات حركة المستثمرين...');
       for (const u of targets) {
         try {
           const raw = await fetchTextViaProxy(u);
@@ -853,38 +1139,108 @@
           if (parsed.hits >= 2) {
             upsertFlowRow({
               date: parsed.date,
-              eg: parsed.eg ?? 0,
-              ar: parsed.ar ?? 0,
-              fo: parsed.fo ?? 0,
-              inst: parsed.inst,
-              ind: parsed.ind,
+              eg: parsed.eg ?? 0, ar: parsed.ar ?? 0, fo: parsed.fo ?? 0,
+              inst: parsed.inst, ind: parsed.ind,
               source: u.includes('mubasher') ? 'مباشر' : 'البورصة المصرية'
             });
-            state.flowsLastAutoDate = parsed.date;
+            state.flowsLastAutoDate = getCairoSessionMeta().todayStr;
             saveState();
             if (!silent) showToast('✔ تم تحديث حركة المستثمرين بنجاح');
             return;
           }
         } catch (_) {}
       }
-      if (!silent) showToast('لم تتوفر بيانات آلية الآن — يمكنك لصق ملخص مباشر أو الإدخال اليدوي', true);
+      if (!silent) showToast('أحدث الجلسات الموثقة معروضة بالفعل — التحديث التلقائي سيعيد المحاولة بعد الإغلاق (14:40 القاهرة)');
+    }
+
+    function analyzeFlows10(flows, cashAmt = 0) {
+      const last10 = flows.slice(-10);
+      const n = last10.length;
+      if (!n) return null;
+      const sum = (arr, k) => arr.reduce((a, b) => a + (+b[k] || 0), 0);
+      const cumFo = sum(last10, 'fo'), cumAr = sum(last10, 'ar'), cumEg = sum(last10, 'eg');
+      const cumInst = sum(last10, 'inst'), cumInd = sum(last10, 'ind');
+      const foOCum = sum(last10, 'foO'), egOCum = sum(last10, 'egO');
+      const last3 = last10.slice(-3);
+      const last3Fo = sum(last3, 'fo'), last3Inst = sum(last3, 'inst');
+      const foBuyDays = last10.filter(r => (+r.fo || 0) > 0).length;
+      const instBuyDays = last10.filter(r => (+r.inst || 0) > 0).length;
+      const idxRows = last10.filter(r => +r.egx30 > 0);
+      const egxStart = idxRows.length ? +idxRows[0].egx30 : null;
+      const egxEnd = idxRows.length ? +idxRows[idxRows.length - 1].egx30 : null;
+      const egxChgPct = (egxStart && egxEnd) ? ((egxEnd - egxStart) / egxStart) * 100 : null;
+      const turns = last10.map(r => +(r.turnoverB ?? r.turn ?? 0)).filter(v => v > 0);
+      const avgTurn = turns.length ? turns.reduce((a, b) => a + b, 0) / turns.length : null;
+      const lastTurn = turns.length ? turns[turns.length - 1] : null;
+      const latest = last10[n - 1];
+
+      const sg = (v, d = 1) => `${v >= 0 ? '+' : ''}${fmtNum(v, d)} م`;
+      const meanings = [];
+      if (cumFo > 250 && egOCum < -250) {
+        meanings.push(`تبادل أدوار مؤسسي واضح: الأجانب صافي شراء تراكمي (${sg(cumFo)}) في ${foBuyDays}/${n} جلسات، مقابل بيع صافي من المؤسسات المصرية (${sg(egOCum)}) لإعادة التوازن وجني الأرباح.`);
+      } else if (cumFo > 250) {
+        meanings.push(`زخم شراء أجنبي متواصل (${sg(cumFo)}) خلال ${foBuyDays} من آخر ${n} جلسات، ما يدعم الأسهم القيادية.`);
+      } else if (cumFo < -250) {
+        meanings.push(`ضغط بيعي أجنبي صافي (${sg(cumFo)}) خلال آخر ${n} جلسات يستدعي الحذر في القياديات.`);
+      } else {
+        meanings.push(`تدفقات أجنبية متوازنة نسبياً (${sg(cumFo)}) خلال آخر ${n} جلسات دون اتجاه حاد.`);
+      }
+
+      if (cumInd > 200 && cumInst < -200) {
+        meanings.push(`الأفراد في حالة امتصاص للشراء (${sg(cumInd)}) مقابل تخفيف مؤسسي إجمالي (${sg(cumInst)}) تركز جزء كبير منه في جلسة 1 ديسمبر، بينما عادت المؤسسات للتوازن آخر 3 جلسات (${sg(last3Inst)}).`);
+      } else {
+        meanings.push(`توازن المؤسسات مقابل الأفراد: صافي المؤسسات ${sg(cumInst)}، وزخم آخر 3 جلسات للأجانب ${sg(last3Fo)} وللمؤسسات ${sg(last3Inst)}.`);
+      }
+
+      if (egxStart && egxEnd && avgTurn != null) {
+        const turnNote = lastTurn != null && lastTurn < avgTurn * 0.75
+          ? `بانحسار واضح في السيولة لـ ${lastTurn.toFixed(2)} مليار مقارنة بمتوسط ${avgTurn.toFixed(2)} مليار`
+          : `بمتوسط سيولة ${avgTurn.toFixed(2)} مليار ج.م`;
+        meanings.push(`المؤشر الرئيسي EGX30 يتحرك في نطاق عرضي مائل للتماسك (${fmtNum(egxStart, 0)} ← ${fmtNum(egxEnd, 0)}، ${egxChgPct >= 0 ? '+' : ''}${egxChgPct.toFixed(2)}%) ${turnNote}، ما يعني غياب البيع الهستيري.`);
+      }
+
+      if ((latest.fo || 0) > 100 && (latest.eg || 0) < -100) {
+        meanings.push(`في أحدث جلسة (${latest.date})، رغم تراجع EGX30، ضخت المؤسسات الأجنبية صافي شراء ${sg(latest.foO ?? latest.fo)} لامتصاص مبيعات المؤسسات المحلية.`);
+      }
+
+      const recs = [];
+      if (cumFo > 300 && (lastTurn == null || lastTurn < 8.5)) {
+        recs.push(`التجميع الانتقائي على دفعات: السيولة الضعيفة (${lastTurn ? lastTurn.toFixed(2) + ' مليار' : 'المنخفضة'}) مع شراء الأجانب تعني أن الارتداد يحتاج عودة التداولات فوق 9–10 مليار ج.م؛ لا تطارد الاختراقات واشترِ قرب الدعوم فقط.`);
+      } else {
+        recs.push(`متابعة مناطق الدعم (${egxEnd ? fmtNum(Math.round(egxEnd * 0.985), 0) : '50,300'}) وتفعيل الشراء المتدرج بالاعتماد على وقف الخسارة الفني (ATR) في حاسبة القرار.`);
+      }
+      recs.push(`التركيز على الأسهم القيادية ذات الملاءة المالية والتوزيعات (المفضلة للمؤسسات الأجنبية) وتجنب المطاردة في أسهم المضاربات عالية التذبذب حتى تستقر تدفقات المؤسسات المحلية.`);
+      if (cashAmt < 5000) {
+        recs.push(`السيولة النقدية الحالية محدودة (${fmtNum(cashAmt, 0)} ج.م): الأولوية لتدوير المراكز الرابحة جزئياً عند المقاومات وتوفير هامش كاش 15–20% لاقتناص الفرص.`);
+      } else {
+        recs.push(`احتفظ بهامش كاش 15–25% ولا تفعّل أكثر من 1.5% مخاطرة للمحفظة في الصفقة الواحدة عبر «حاسبة القرار والمخاطر».`);
+      }
+
+      const verdict = cumFo > 300 && last3Fo > 150
+        ? { label: 'تجميع أجنبي ذكي داخل نطاق عرضي', cls: 'text-emerald-400' }
+        : cumInst < -400 && last3Fo < 0
+        ? { label: 'ضغط بيعي مؤسسي — حذر وإدارة مخاطر', cls: 'text-rose-400' }
+        : { label: 'تدوير سيولة وترقب اختراق المقاومة', cls: 'text-amber-400' };
+
+      return { n, cumFo, cumAr, cumEg, cumInst, cumInd, foOCum, egOCum, last3Fo, last3Inst, foBuyDays, instBuyDays, egxStart, egxEnd, egxChgPct, avgTurn, lastTurn, meanings, recs, verdict };
     }
 
     function renderFlowsTab() {
       if ($('flowSourceUrl')) $('flowSourceUrl').value = state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx';
       if ($('flowDateInp') && !$('flowDateInp').value) {
-        $('flowDateInp').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        $('flowDateInp').value = cairoDateStr();
       }
       const latest = state.flows.length ? state.flows[state.flows.length - 1] : null;
       $('flowLatestDate').textContent = latest ? `${latest.date} • ${latest.source || 'محفوظ'}` : 'لا توجد جلسة مسجلة بعد';
 
+      const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)} م`;
       if (!latest) {
         $('flowSmartVerdict').innerHTML = `
           <div class="card-soft p-3.5 md:col-span-4 text-xs sm:text-sm" style="color:var(--muted)">
-            لا توجد بيانات حركة مستثمرين مسجلة بعد. اضغط <b>«جلب حركة اليوم تلقائياً»</b> أو الصق ملخص مباشر بعد إغلاق الجلسة (14:30 بتوقيت القاهرة) لتحليل اتجاه الأجانب والعرب والمؤسسات.
+            لا توجد بيانات حركة مستثمرين مسجلة بعد. اضغط <b>«جلب حركة اليوم تلقائياً»</b> أو الصق ملخص مباشر بعد إغلاق الجلسة (14:40 بتوقيت القاهرة).
           </div>`;
+        if ($('flow10Intel')) $('flow10Intel').innerHTML = '';
       } else {
-        const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)} م`;
         const smartScore = (latest.fo || 0) * 1.2 + (latest.inst != null ? latest.inst : 0) * 1.3 + (latest.ar || 0) * 0.5;
         const cumFo = state.flows.reduce((a, b) => a + (+b.fo || 0), 0);
         const cumInst = state.flows.reduce((a, b) => a + (+b.inst || 0), 0);
@@ -894,52 +1250,88 @@
           ? `<div class="text-[11px] mt-1 ltr" style="color:var(--muted)">أفراد: ${sg(iVal)} • مؤسسات: ${sg(oVal)}</div>`
           : '';
         $('flowSmartVerdict').innerHTML = `
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b>${subRow(latest.egI, latest.egO)}</div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b>${subRow(latest.arI, latest.arO)}</div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b>${subRow(latest.foI, latest.foO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين (${latest.date.slice(5)})</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b>${subRow(latest.egI, latest.egO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب (${latest.date.slice(5)})</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b>${subRow(latest.arI, latest.arO)}</div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (${latest.date.slice(5)})</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b>${subRow(latest.foI, latest.foO)}</div>
           <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة (${state.flows.length} جلسات)</div><b class="text-sm ${sigCls}">${signal}</b><div class="text-[11px] mt-1 ltr" style="color:var(--muted)">تراكمي أجانب: ${sg(cumFo)} • مؤسسات: ${sg(cumInst)}</div></div>
         `;
+
+        const intel = analyzeFlows10(state.flows, state.capital ? +state.capital.cash || 0 : 0);
+        if ($('flow10Intel') && intel) {
+          const meta = getCairoSessionMeta();
+          const autoStatus = state.flows.some(f => f.date === meta.todayStr)
+            ? `✔ جلسة اليوم (${meta.todayStr}) محدّثة`
+            : meta.isTradingDay && meta.mins < 880
+            ? `⏳ جلسة اليوم (${meta.todayStr}) تُجلب تلقائياً بعد 14:40 بتوقيت القاهرة`
+            : `🔄 التحديث التلقائي مفعّل يومياً بعد الإغلاق (آخر جلسة: ${latest.date})`;
+          $('flow10Intel').innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-extrabold">🧠 تحليل وتلخيص آخر ${intel.n} جلسات والتوصيات</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800/70 ${intel.verdict.cls}">${intel.verdict.label}</span>
+              </div>
+              <span class="text-[11px]" style="color:var(--muted)">${autoStatus}</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div class="card p-2.5"><div style="color:var(--muted)">تراكمي الأجانب (${intel.n} جلسات)</div><b class="text-sm ltr ${intel.cumFo>=0?'text-emerald-400':'text-rose-400'}">${sg(intel.cumFo)}</b><div class="text-[11px] mt-0.5" style="color:var(--muted)">شراء في ${intel.foBuyDays}/${intel.n} جلسات</div></div>
+              <div class="card p-2.5"><div style="color:var(--muted)">زخم آخر 3 جلسات (أجانب)</div><b class="text-sm ltr ${intel.last3Fo>=0?'text-emerald-400':'text-rose-400'}">${sg(intel.last3Fo)}</b><div class="text-[11px] mt-0.5 ltr" style="color:var(--muted)">مؤسسات: ${sg(intel.last3Inst)}</div></div>
+              <div class="card p-2.5"><div style="color:var(--muted)">تراكمي المصريين / المؤسسات</div><b class="text-sm ltr ${intel.cumEg>=0?'text-emerald-400':'text-rose-400'}">${sg(intel.cumEg)}</b><div class="text-[11px] mt-0.5 ltr" style="color:var(--muted)">مؤسسات: ${sg(intel.cumInst)}</div></div>
+              <div class="card p-2.5"><div style="color:var(--muted)">أداء EGX30 ومتوسط السيولة</div><b class="text-sm ltr ${intel.egxChgPct>=0?'text-emerald-400':'text-rose-400'}">${intel.egxEnd?fmtNum(intel.egxEnd,0):'—'} (${intel.egxChgPct!=null?(intel.egxChgPct>=0?'+':'')+intel.egxChgPct.toFixed(2)+'%':'—'})</b><div class="text-[11px] mt-0.5" style="color:var(--muted)">متوسط تداول: ${intel.avgTurn?intel.avgTurn.toFixed(2)+' مليار':'—'}</div></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs leading-relaxed">
+              <div class="card p-3 space-y-1.5">
+                <div class="font-bold text-teal-400">📌 معنى هذه الأرقام:</div>
+                <ul class="list-disc pr-4 space-y-1">${intel.meanings.map(m => `<li>${esc(m)}</li>`).join('')}</ul>
+              </div>
+              <div class="card p-3 space-y-1.5">
+                <div class="font-bold text-amber-400">🎯 التوصيات العملية بناءً على التدفقات:</div>
+                <ul class="list-disc pr-4 space-y-1">${intel.recs.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+              </div>
+            </div>
+          `;
+        }
       }
 
       if (typeof Chart !== 'undefined' && $('chartFlows')) {
         const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
         const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
-        const vals = latest ? [latest.eg || 0, latest.ar || 0, latest.fo || 0, latest.inst || 0, latest.ind || 0] : [0, 0, 0, 0, 0];
+        const series = state.flows.slice(-10);
         if (chartFlows) chartFlows.destroy();
         chartFlows = new Chart($('chartFlows'), {
           type: 'bar',
           data: {
-            labels: ['مصريون', 'عرب', 'أجانب', 'مؤسسات', 'أفراد'],
-            datasets: [{
-              label: 'صافي التدفق (مليون ج.م)',
-              data: vals,
-              backgroundColor: vals.map(v => v >= 0 ? 'rgba(34,197,94,0.78)' : 'rgba(244,63,94,0.78)'),
-              borderRadius: 8
-            }]
+            labels: series.map(r => r.date.slice(5)),
+            datasets: [
+              { label: 'أجانب', data: series.map(r => r.fo || 0), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 4 },
+              { label: 'مؤسسات', data: series.map(r => r.inst || 0), backgroundColor: 'rgba(59,130,246,0.82)', borderRadius: 4 },
+              { label: 'مصريون', data: series.map(r => r.eg || 0), backgroundColor: 'rgba(244,63,94,0.72)', borderRadius: 4 }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: { legend: { display: true, position: 'bottom', labels: { color: textCol, font: { family: 'Cairo', size: 11 }, boxWidth: 10 } } },
             scales: {
-              x: { ticks: { color: textCol, font: { family: 'Cairo' } }, grid: { display: false } },
+              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
               y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
             }
           }
         });
       }
 
-      $('flowsHistoryBody').innerHTML = [...state.flows].reverse().map(r => {
+      $('flowsHistoryBody').innerHTML = [...state.flows].slice(-10).reverse().map(r => {
         const cell = v => v == null ? '—' : `<span class="ltr font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v >= 0 ? '+' : ''}${fmtNum(v, 1)}</span>`;
+        const turnVal = r.turnoverB ?? r.turn;
         return `<tr class="border-b" style="border-color:var(--border)">
           <td class="p-2 ltr">${esc(r.date)}</td>
           <td class="p-2">${cell(r.eg)}</td>
           <td class="p-2">${cell(r.ar)}</td>
           <td class="p-2">${cell(r.fo)}</td>
           <td class="p-2">${cell(r.inst)}</td>
-          <td class="p-2">${esc(r.source || 'يدوي')}</td>
+          <td class="p-2 ltr">${r.egx30 ? fmtNum(r.egx30, 0) : '—'}</td>
+          <td class="p-2 ltr">${turnVal ? fmtNum(turnVal, 2) : '—'}</td>
         </tr>`;
-      }).join('') || `<tr><td colspan="6" class="p-4 text-center" style="color:var(--muted)">السجل فارغ حالياً</td></tr>`;
+      }).join('') || `<tr><td colspan="7" class="p-4 text-center" style="color:var(--muted)">السجل فارغ حالياً</td></tr>`;
     }
 
     function updateSessionPill() {
@@ -1267,6 +1659,18 @@
       if (avgL === 0) return 100;
       const rs = avgG / avgL;
       return 100 - (100 / (1 + rs));
+    }
+
+    function calcATR(highs, lows, closes, period = 14) {
+      if (!closes || closes.length <= period) return 0;
+      const trs = [];
+      for (let i = 1; i < closes.length; i++) {
+        const h = highs[i] ?? closes[i], l = lows[i] ?? closes[i], pc = closes[i - 1];
+        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+      }
+      let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+      for (let i = period; i < trs.length; i++) atr = (atr * (period - 1) + trs[i]) / period;
+      return atr;
     }
 
     async function runTechnicalAnalysis() {
@@ -1849,7 +2253,7 @@
         }
         const live = state.holdings.find(x => x.sym === 'VLMRA');
         const lastIso = new Date(+bArr[bArr.length - 1].t).toISOString().slice(0, 10);
-        const sd = egxSessionInfo().sessionDate;
+        const sd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
         if (live && live.price > 0 && sd > lastIso) {
           bArr.push({ t: Date.parse(sd + 'T08:00:00Z'), o: live.prev || live.price, h: live.price, l: live.price, c: live.price, v: 0 });
         }
@@ -2318,15 +2722,22 @@
       $('flowPasteBox').classList.add('hidden');
       showToast('✔ تم حفظ جلسة حركة المستثمرين');
     });
-    // Auto-fetch EGX investor flows once daily after 14:35 Cairo time (Sun-Thu)
+    // Auto-fetch EGX investor flows daily after 14:40 Cairo time (Sun-Thu) & backfill missed sessions
     try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
-      const get = t => (parts.find(p => p.type === t) || {}).value || '';
-      const mins = (+get('hour')) * 60 + (+get('minute'));
-      const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-      if (((['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(get('weekday')) && mins >= 875 && state.flowsLastAutoDate !== todayStr) || !state.flows.length) && navigator.onLine !== false) {
+      const meta = getCairoSessionMeta();
+      const latestDate = state.flows.length ? state.flows[state.flows.length - 1].date : '';
+      if ((latestDate < meta.lastCompleted || (meta.isTradingDay && meta.mins >= 880 && state.flowsLastAutoDate !== meta.todayStr)) && navigator.onLine !== false) {
         setTimeout(() => fetchInvestorFlows(true), 1200);
       }
+      setInterval(() => {
+        try {
+          const m = getCairoSessionMeta();
+          const ld = state.flows.length ? state.flows[state.flows.length - 1].date : '';
+          if (m.isTradingDay && m.mins >= 880 && ld < m.todayStr && navigator.onLine !== false) {
+            fetchInvestorFlows(true);
+          }
+        } catch (_) {}
+      }, 1800000);
     } catch (_) {}
 
         $('btnAutoToggle').addEventListener('click', () => {

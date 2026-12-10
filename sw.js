@@ -1,5 +1,5 @@
 /* بصيرة PWA — Service Worker (Network-first for shell, resilient offline + CDN cache) */
-const CACHE_NAME = 'basira-egx-shell-v19';
+const CACHE_NAME = 'basira-egx-shell-v21';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
 const CDN_URLS = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];

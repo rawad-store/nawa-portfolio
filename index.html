@@ -382,10 +382,27 @@
     <section id="tab-decision" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="card p-5 lg:col-span-5 space-y-3.5">
-          <h2 class="text-base font-bold">مُحاكي قرار الشراء وإدارة المخاطر</h2>
-          <div>
-            <label for="decStock" class="block text-xs mb-1" style="color: var(--muted)">اختر سهماً من محفظتك</label>
-            <select id="decStock" class="inp"></select>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-base font-bold">مُختبر القرار الكمي وإدارة المخاطر (AI)</h2>
+              <p class="text-[11px]" style="color: var(--muted)">تحليل متعدد العوامل: Half-Kelly • ATR Parity • Monte Carlo</p>
+            </div>
+            <button id="btnAutoDecTech" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+              ⚡ تعبئة ذكية بالـ ATR
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="decStock" class="block text-xs mb-1" style="color: var(--muted)">سهم من محفظتك</label>
+              <select id="decStock" class="inp"></select>
+            </div>
+            <div>
+              <label for="decCustomSym" class="block text-xs mb-1" style="color: var(--muted)">أو رمز حر (مثل COMI)</label>
+              <input id="decCustomSym" type="text" class="inp ltr uppercase" placeholder="اختياري..." />
+            </div>
+          </div>
+          <div id="decTechBanner" class="card-soft p-2.5 text-[11px] flex items-center justify-between gap-2 flex-wrap">
+            <span style="color: var(--muted)">اضغط «تعبئة ذكية بالـ ATR» لجلب التذبذب والزخم الحي للسهم</span>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -393,38 +410,56 @@
               <input id="decEntry" type="number" step="0.01" class="inp ltr" value="24.03" />
             </div>
             <div>
-              <label for="decStop" class="block text-xs mb-1" style="color: var(--muted)">وقف الخسارة</label>
+              <label for="decStop" class="block text-xs mb-1" style="color: var(--muted)">وقف الخسارة (Stop)</label>
               <input id="decStop" type="number" step="0.01" class="inp ltr" value="22.10" />
             </div>
             <div>
-              <label for="decT1" class="block text-xs mb-1" style="color: var(--muted)">الهدف الأول</label>
+              <label for="decT1" class="block text-xs mb-1" style="color: var(--muted)">الهدف الأول (T1)</label>
               <input id="decT1" type="number" step="0.01" class="inp ltr" value="26.80" />
             </div>
             <div>
-              <label for="decT2" class="block text-xs mb-1" style="color: var(--muted)">الهدف الثاني</label>
+              <label for="decT2" class="block text-xs mb-1" style="color: var(--muted)">الهدف الثاني (T2)</label>
               <input id="decT2" type="number" step="0.01" class="inp ltr" value="29.90" />
             </div>
             <div>
-              <label for="decCap" class="block text-xs mb-1" style="color: var(--muted)">السيولة المخصصة (ج.م)</label>
+              <div class="flex items-center justify-between mb-1">
+                <label for="decCap" class="text-xs" style="color: var(--muted)">السيولة المخصصة</label>
+                <button id="btnDecUseCash" type="button" class="text-[10px] font-bold text-teal-400 hover:underline">استخدام الكاش</button>
+              </div>
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
             </div>
             <div>
               <label for="decRiskPct" class="block text-xs mb-1" style="color: var(--muted)">أقصى مخاطرة من المحفظة %</label>
-              <input id="decRiskPct" type="number" step="0.1" class="inp ltr" value="1.5" />
+              <input id="decRiskPct" type="number" step="0.1" min="0.1" max="10" class="inp ltr" value="1.5" />
+            </div>
+            <div>
+              <label for="decFeePct" class="block text-xs mb-1" style="color: var(--muted)">عمولة ودمغة ذهاباً وإياباً %</label>
+              <input id="decFeePct" type="number" step="0.05" min="0" max="5" class="inp ltr" value="0.35" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="decWinProb" class="text-xs" style="color: var(--muted)">احتمال النجاح %</label>
+                <button id="btnDecAutoProb" type="button" class="text-[10px] font-bold text-indigo-400 hover:underline">تقدير آلي</button>
+              </div>
+              <input id="decWinProb" type="number" step="1" min="5" max="95" class="inp ltr" placeholder="آلي" />
             </div>
           </div>
-          <div>
-            <label for="decFeePct" class="block text-xs mb-1" style="color: var(--muted)">إجمالي عمولة الوساطة والدمغة ذهاباً وإياباً %</label>
-            <input id="decFeePct" type="number" step="0.05" class="inp ltr" value="0.35" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button id="btnCalcDec" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+              تحليل وبناء خطة القرار
+            </button>
+            <button id="btnExecDecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition">
+              ⚡ تنفيذ الكمية المعتمدة
+            </button>
           </div>
-          <button id="btnCalcDec" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
-            احسب خطة الصفقة الصافية
-          </button>
         </div>
 
         <div class="card p-5 lg:col-span-7 space-y-4">
-          <h2 class="text-base font-bold">نتيجة التحليل الكمي للصفقة</h2>
-          <div id="decOutput" class="space-y-3"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-base font-bold">التقرير الكمي وقرار الذكاء الاصطناعي</h2>
+            <span class="text-[11px]" style="color: var(--muted)">تحليل لحظي • 1,000 مسار مونت كارلو</span>
+          </div>
+          <div id="decOutput" class="space-y-3.5"></div>
         </div>
       </div>
     </section>
@@ -1370,42 +1405,402 @@
       `).join('');
     }
 
+    const decTechCtx = {};
+    let chartDecSim = null;
+    let lastDecPlan = null;
+
+    function getActiveDecSym() {
+      const custom = ($('decCustomSym') ? $('decCustomSym').value : '').trim().toUpperCase().replace(/\.CA$/, '');
+      return custom || ($('decStock') ? $('decStock').value : '');
+    }
+
+    function updateDecTechBanner(sym) {
+      const box = $('decTechBanner');
+      if (!box) return;
+      const ctx = decTechCtx[sym];
+      if (!ctx) {
+        box.innerHTML = `<span style="color:var(--muted)">السهم: <b class="ltr">${esc(sym || '—')}</b> • اضغط «تعبئة ذكية بالـ ATR» لجلب التذبذب والزخم الحي</span>`;
+        return;
+      }
+      const trendTxt = ctx.ema20 >= ctx.ema50 ? 'صاعد (EMA20 ≥ EMA50)' : 'هابط (EMA20 < EMA50)';
+      const trendCol = ctx.ema20 >= ctx.ema50 ? 'text-emerald-400' : 'text-rose-400';
+      const rsiCol = ctx.rsi >= 70 ? 'text-amber-400' : ctx.rsi <= 35 ? 'text-emerald-400' : 'text-sky-400';
+      box.innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap">
+          <b class="ltr">${esc(sym)}</b>
+          <span class="${trendCol} font-bold">${trendTxt}</span>
+          <span>• RSI(14): <b class="ltr ${rsiCol}">${ctx.rsi.toFixed(1)}</b></span>
+          <span>• ATR(14): <b class="ltr">${ctx.atr.toFixed(2)} (${ctx.atrPct.toFixed(1)}%)</b></span>
+        </div>`;
+    }
+
+    async function autoFillDecFromTech() {
+      const sym = getActiveDecSym();
+      if (!sym) return showToast('اختر سهماً أو اكتب رمزه أولاً', 'err');
+      const btn = $('btnAutoDecTech');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التحليل...'; }
+      try {
+        const json = await fetchYahooChart(sym, '6mo', '1d');
+        const res = json.chart.result[0];
+        const q = res.indicators?.quote?.[0] || {};
+        const highs = [], lows = [], closes = [];
+        (res.timestamp || []).forEach((_, i) => {
+          const c = q.close?.[i];
+          if (c != null && isFinite(c) && c > 0) {
+            closes.push(+c);
+            highs.push(q.high?.[i] != null && isFinite(q.high[i]) ? +q.high[i] : +c);
+            lows.push(q.low?.[i] != null && isFinite(q.low[i]) ? +q.low[i] : +c);
+          }
+        });
+        if (closes.length < 15) throw new Error('بيانات غير كافية');
+        const last = closes[closes.length - 1];
+        const rsi = calcRSI(closes, 14);
+        const e20Arr = emaSeries(closes, 20);
+        const e50Arr = emaSeries(closes, 50);
+        const ema20 = e20Arr[e20Arr.length - 1];
+        const ema50 = e50Arr[e50Arr.length - 1];
+        const atr = calcATR(highs, lows, closes, 14) || (last * 0.025);
+        const atrPct = last > 0 ? (atr / last) * 100 : 2.5;
+        decTechCtx[sym] = { last, rsi, ema20, ema50, atr, atrPct, ts: Date.now() };
+        const stop = Math.max(0.01, last - 1.8 * atr);
+        const risk = last - stop;
+        $('decEntry').value = last.toFixed(2);
+        $('decStop').value = stop.toFixed(2);
+        $('decT1').value = (last + 2.0 * risk).toFixed(2);
+        $('decT2').value = (last + 3.5 * risk).toFixed(2);
+        updateDecTechBanner(sym);
+        calcDecision();
+        showToast(`✔ تم سحب مستويات ${sym} بالـ ATR(${atr.toFixed(2)})`);
+      } catch (e) {
+        showToast(`تعذر جلب بيانات ${sym}: ${e.message || 'خطأ اتصال'}`, 'err');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ تعبئة ذكية بالـ ATR'; }
+      }
+    }
+
+    function runMonteCarlo(winProb, rrNet, riskPct, paths = 1000, tradesN = 20) {
+      const rFrac = Math.max(0.001, Math.min(0.15, riskPct / 100));
+      const finals = new Array(paths);
+      const maxDDs = new Array(paths);
+      let profitCount = 0, dd10Count = 0;
+      let seed = Math.round((winProb * 1000 + rrNet * 137 + riskPct * 53) * 97) || 42;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let p = 0; p < paths; p++) {
+        let eq = 1, peak = 1, maxDD = 0;
+        for (let t = 0; t < tradesN; t++) {
+          eq *= rand() < winProb ? (1 + rFrac * rrNet) : Math.max(0.05, 1 - rFrac);
+          if (eq > peak) peak = eq;
+          const dd = (peak - eq) / peak;
+          if (dd > maxDD) maxDD = dd;
+        }
+        finals[p] = (eq - 1) * 100;
+        maxDDs[p] = maxDD * 100;
+        if (eq > 1) profitCount++;
+        if (maxDD >= 0.10) dd10Count++;
+      }
+      finals.sort((a, b) => a - b);
+      maxDDs.sort((a, b) => a - b);
+      return {
+        winRatePaths: (profitCount / paths) * 100,
+        medianRet: finals[Math.floor(paths * 0.5)],
+        p10Ret: finals[Math.floor(paths * 0.1)],
+        p90Ret: finals[Math.floor(paths * 0.9)],
+        var95DD: maxDDs[Math.floor(paths * 0.95)],
+        probDD10: (dd10Count / paths) * 100
+      };
+    }
+
     function calcDecision() {
+      const sym = getActiveDecSym();
+      updateDecTechBanner(sym);
       const entry = parseFloat($('decEntry').value) || 0;
       const stop = parseFloat($('decStop').value) || 0;
       const t1 = parseFloat($('decT1').value) || 0;
       const t2 = parseFloat($('decT2').value) || 0;
-      const cap = parseFloat($('decCap').value) || 0;
-      const riskPct = parseFloat($('decRiskPct').value) || 0;
-      const feePct = parseFloat($('decFeePct').value) || 0;
+      const cap = Math.max(0, parseFloat($('decCap').value) || 0);
+      const riskPct = Math.max(0.1, Math.min(15, parseFloat($('decRiskPct').value) || 0));
+      const feePct = Math.max(0, Math.min(5, parseFloat($('decFeePct').value) || 0));
+      const manualProbRaw = parseFloat($('decWinProb') ? $('decWinProb').value : '');
 
       if (entry <= 0 || stop <= 0 || entry <= stop) {
+        lastDecPlan = null;
         $('decOutput').innerHTML = `<div class="card-soft p-4 text-rose-400 text-sm font-bold">تأكد أن سعر الدخول أعلى من وقف الخسارة وأن القيم أكبر من صفر.</div>`;
         return;
       }
+
       const totals = computeTotals();
+      const equity = Math.max(1, totals.totalBalance);
       const riskPerShare = (entry - stop) + (entry + stop) * (feePct / 200);
-      const maxRiskBudget = totals.totalBalance * (riskPct / 100);
-      let shares = Math.floor(maxRiskBudget / riskPerShare);
-      if (shares * entry > cap) shares = Math.floor(cap / entry);
-      const posVal = shares * entry;
-      const weightAfter = totals.totalBalance > 0 ? (posVal / totals.totalBalance) * 100 : 0;
-      const t1Net = ((t1 - entry) / entry) * 100 - feePct;
-      const t2Net = ((t2 - entry) / entry) * 100 - feePct;
-      const rr = (t1 - entry) / (entry - stop);
+      const t1GainPerShare = (t1 - entry) - (entry + t1) * (feePct / 200);
+      const t2GainPerShare = (t2 - entry) - (entry + t2) * (feePct / 200);
+      const blendedGainPerShare = t2 > entry ? (0.5 * t1GainPerShare + 0.5 * t2GainPerShare) : t1GainPerShare;
+
+      const rrT1Net = t1GainPerShare / riskPerShare;
+      const rrBlendedNet = blendedGainPerShare / riskPerShare;
+      const t1NetPct = ((t1 - entry) / entry) * 100 - feePct;
+      const t2NetPct = ((t2 - entry) / entry) * 100 - feePct;
+      const bePrice = entry * (1 + feePct / 100);
+      const beWinRate = rrBlendedNet > 0 ? (1 / (1 + rrBlendedNet)) * 100 : 100;
+
+      // Context: Technicals + Flows + Existing Portfolio Holding
+      const tech = decTechCtx[sym] || null;
+      const latestFlow = state.flows && state.flows.length ? state.flows[state.flows.length - 1] : null;
+      const smartScore = latestFlow ? ((+latestFlow.fo || 0) + (+latestFlow.inst || 0)) : 0;
+      const existing = state.holdings.find(h => h.sym === sym) || null;
+      const existingVal = existing ? (existing.qty * existing.price) : 0;
+      const existingWeight = (existingVal / equity) * 100;
+      const sectorName = existing ? existing.sector : 'أخرى';
+      const existingSecVal = totals.enriched.filter(h => h.sector === sectorName).reduce((a, b) => a + b.val, 0);
+
+      // Calibrated Win Probability (Bayesian-style adjustment from base 48%)
+      let autoProb = 48;
+      if (rrT1Net >= 2.5) autoProb += 4;
+      else if (rrT1Net < 1.2) autoProb -= 5;
+      if (tech) {
+        if (tech.ema20 >= tech.ema50) autoProb += 6; else autoProb -= 6;
+        if (tech.rsi >= 40 && tech.rsi <= 62) autoProb += 5;
+        else if (tech.rsi > 74) autoProb -= 8;
+        else if (tech.rsi < 30) autoProb += 3;
+        const atrMult = (entry - stop) / tech.atr;
+        if (atrMult < 1.0) autoProb -= 8; // Stop too tight inside noise
+        else if (atrMult >= 1.4 && atrMult <= 2.5) autoProb += 4;
+      }
+      if (smartScore > 40) autoProb += 4;
+      else if (smartScore < -40) autoProb -= 4;
+      autoProb = Math.max(20, Math.min(78, Math.round(autoProb)));
+
+      const winProbPct = (Number.isFinite(manualProbRaw) && manualProbRaw >= 5 && manualProbRaw <= 95) ? manualProbRaw : autoProb;
+      const pWin = winProbPct / 100;
+      const pLoss = 1 - pWin;
+
+      // Expectancy & Half-Kelly
+      const expectancyR = pWin * rrBlendedNet - pLoss * 1;
+      const fullKelly = rrBlendedNet > 0 ? ((pWin * rrBlendedNet - pLoss) / rrBlendedNet) : 0;
+      const halfKellyPct = Math.max(0, Math.min(state.limitPct, (fullKelly * 0.5) * 100));
+
+      // Sizing Models
+      const maxRiskBudget = equity * (riskPct / 100);
+      const sharesRisk = Math.floor(maxRiskBudget / riskPerShare);
+      const sharesCash = Math.floor(cap / entry);
+      const sharesKelly = halfKellyPct > 0 ? Math.floor((equity * (halfKellyPct / 100)) / entry) : 0;
+
+      // Concentration headroom
+      const maxAllowedStockVal = equity * (state.limitPct / 100);
+      const headroomVal = Math.max(0, maxAllowedStockVal - existingVal);
+      const sharesConc = Math.floor(headroomVal / entry);
+
+      // ATR Volatility Parity (1 ATR day move <= 1.0% of portfolio)
+      const sharesVol = tech ? Math.floor((equity * 0.01) / tech.atr) : Infinity;
+
+      const candidates = [
+        { k: 'ميزانية المخاطرة', n: sharesRisk },
+        { k: 'السيولة المخصصة', n: sharesCash },
+        { k: 'حد التركّز (' + state.limitPct + '%)', n: sharesConc }
+      ];
+      if (tech) candidates.push({ k: 'تكافؤ التقلب (ATR)', n: sharesVol });
+      if (halfKellyPct > 0 && sharesKelly > 0) candidates.push({ k: 'نصف كيلي (Kelly)', n: sharesKelly });
+
+      let optimalShares = Math.min(...candidates.map(c => c.n));
+      if (expectancyR <= 0) optimalShares = 0;
+      const binding = expectancyR <= 0
+        ? 'توقع رياضي سلبي (EV ≤ 0)'
+        : (candidates.slice().sort((a, b) => a.n - b.n)[0]?.k || 'ميزانية المخاطرة');
+
+      const posVal = optimalShares * entry;
+      const newStockWeight = ((existingVal + posVal) / equity) * 100;
+      const newSecWeight = ((existingSecVal + posVal) / equity) * 100;
+      const maxLossVal = optimalShares * riskPerShare;
+      const expProfitVal = optimalShares * blendedGainPerShare;
+
+      // Explainable AI Score (0-100)
+      let sRR = Math.min(35, Math.max(0, (rrBlendedNet / 2.5) * 25 + (expectancyR > 0 ? Math.min(10, expectancyR * 12) : 0)));
+      let sTech = 14;
+      const warnings = [];
+      if (tech) {
+        sTech = 8;
+        if (tech.ema20 >= tech.ema50) sTech += 8; else warnings.push('الاتجاه قصير الأجل هابط (EMA20 < EMA50)');
+        if (tech.rsi >= 38 && tech.rsi <= 64) sTech += 5;
+        else if (tech.rsi > 72) warnings.push(`تشبع شرائي مرتفع (RSI = ${tech.rsi.toFixed(1)})`);
+        const atrMult = (entry - stop) / tech.atr;
+        if (atrMult >= 1.2 && atrMult <= 2.8) sTech += 4;
+        else if (atrMult < 1.0) warnings.push(`الوقف ضيق جداً (${atrMult.toFixed(2)}×ATR) — عرضة لضرب الوقف العشوائي`);
+        else if (atrMult > 3.2) warnings.push(`الوقف واسع (${atrMult.toFixed(1)}×ATR) — يقلل كفاءة رأس المال`);
+      }
+      let sConc = 25;
+      if (newStockWeight > state.limitPct) {
+        sConc = Math.max(0, 25 - (newStockWeight - state.limitPct) * 1.5);
+        warnings.push(`الوزن المجمع للسهم (${newStockWeight.toFixed(1)}%) يتجاوز حد التركّز (${state.limitPct}%)`);
+      } else if (newStockWeight > state.limitPct * 0.8) {
+        sConc = 17;
+      }
+      let sFlow = smartScore > 40 ? 15 : smartScore > 0 ? 11 : smartScore < -40 ? 4 : 8;
+      if (smartScore < -40) warnings.push('تدفقات المؤسسات والأجانب سلبية حالياً');
+      if (cap > state.capital.cash) warnings.push(`السيولة المخصصة تتجاوز الكاش المتاح (${fmtNum(state.capital.cash)} ج.م)`);
+
+      const aiScore = Math.round(Math.max(0, Math.min(100, sRR + sTech + sConc + sFlow)));
+      let verdict = 'مراقبة وانتظار تأكيد', verdictCls = 'text-amber-400 border-amber-500/40 bg-amber-500/10';
+      if (aiScore >= 78 && expectancyR > 0.15) { verdict = 'شراء قوي — فرصة عالية الجودة'; verdictCls = 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'; }
+      else if (aiScore >= 60 && expectancyR > 0) { verdict = 'شراء متدرج منضبط'; verdictCls = 'text-teal-400 border-teal-500/40 bg-teal-500/10'; }
+      else if (aiScore < 42 || expectancyR <= 0) { verdict = 'تجنّب الصفقة / مخاطرة غير مبررة'; verdictCls = 'text-rose-400 border-rose-500/40 bg-rose-500/10'; }
+
+      // Monte Carlo 1,000 paths
+      const mc = runMonteCarlo(pWin, Math.max(0.1, rrBlendedNet), riskPct, 1000, 20);
+
+      // Staged Entry & Averaging
+      const tranche1 = Math.ceil(optimalShares * 0.5);
+      const tranche2 = Math.max(0, optimalShares - tranche1);
+      const entry2 = tech ? Math.max(stop + 0.05, entry - 0.7 * tech.atr) : Math.max(stop + 0.05, entry * 0.975);
+      const blendedEntry = optimalShares > 0 ? ((tranche1 * entry + tranche2 * entry2) / optimalShares) : entry;
+      const newAvgCost = existing && optimalShares > 0
+        ? ((existing.qty * existing.cost + posVal) / (existing.qty + optimalShares))
+        : entry;
+
+      lastDecPlan = { sym, shares: optimalShares, entry, stop, t1, t2, posVal, aiScore, verdict };
 
       $('decOutput').innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">الكمية المقترحة</div><div class="text-lg font-extrabold ltr mt-1 sensitive-num">${shares.toLocaleString('en-US')} سهم</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قيمة الصفقة</div><div class="text-lg font-extrabold ltr mt-1 sensitive-num">${fmtNum(posVal)} ج.م</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">نسبة العائد للمخاطرة</div><div class="text-lg font-extrabold ltr mt-1 ${rr >= 2 ? 'text-emerald-400' : rr >= 1 ? 'text-amber-400' : 'text-rose-400'}">${rr.toFixed(2)} : 1</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 1 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 ${t1Net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t1Net >= 0 ? '+' : ''}${t1Net.toFixed(2)}%</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي هدف 2 (بعد العمولات)</div><div class="text-lg font-extrabold ltr mt-1 ${t2Net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t2Net >= 0 ? '+' : ''}${t2Net.toFixed(2)}%</div></div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">وزن الصفقة من المحفظة</div><div class="text-lg font-extrabold ltr mt-1 ${weightAfter > state.limitPct ? 'text-rose-400' : ''}">${weightAfter.toFixed(1)}%</div></div>
+        <div class="rounded-2xl border p-4 ${verdictCls}">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <div class="text-xs opacity-80">توصية محرك الذكاء الاصطناعي (${esc(sym || 'صفقة')})</div>
+              <div class="text-lg font-extrabold mt-0.5">${verdict}</div>
+            </div>
+            <div class="text-center px-3.5 py-1.5 rounded-xl bg-black/20">
+              <div class="text-[10px] opacity-80">درجة الجودة</div>
+              <div class="text-2xl font-black ltr">${aiScore}<span class="text-xs opacity-70">/100</span></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-[11px]">
+            <div>العائد/التوقع: <b class="ltr">${Math.round(sRR)}/35</b></div>
+            <div>الفني والـATR: <b class="ltr">${Math.round(sTech)}/25</b></div>
+            <div>توازن المحفظة: <b class="ltr">${Math.round(sConc)}/25</b></div>
+            <div>السيولة الذكية: <b class="ltr">${Math.round(sFlow)}/15</b></div>
+          </div>
         </div>
-        <div class="card-soft p-3.5 text-xs sm:text-sm" style="color: var(--muted)">
-          أقصى خسارة صافية محتملة عند ضرب الوقف: <b class="text-rose-400 ltr">${fmtNum(shares * riskPerShare)} ج.م</b> (${riskPct}% من إجمالي المحفظة).
-        </div>`;
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">الكمية المعتمدة</div>
+            <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${optimalShares.toLocaleString('en-US')} سهم</div>
+            <div class="text-[10px] mt-0.5 text-teal-400">القيد: ${binding}</div>
+          </div>
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">قيمة المركز</div>
+            <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${fmtNum(posVal)} ج.م</div>
+            <div class="text-[10px] mt-0.5" style="color:var(--muted)">الوزن المجمع: <b class="ltr">${newStockWeight.toFixed(1)}%</b></div>
+          </div>
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">العائد/المخاطرة المرجّح</div>
+            <div class="text-base sm:text-lg font-extrabold ltr mt-1 ${rrBlendedNet >= 2 ? 'text-emerald-400' : rrBlendedNet >= 1 ? 'text-amber-400' : 'text-rose-400'}">${rrBlendedNet.toFixed(2)} : 1</div>
+            <div class="text-[10px] mt-0.5" style="color:var(--muted)">تعادل Win: <b class="ltr">${beWinRate.toFixed(0)}%</b></div>
+          </div>
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">القيمة المتوقعة (EV)</div>
+            <div class="text-base sm:text-lg font-extrabold ltr mt-1 ${expectancyR > 0 ? 'text-emerald-400' : 'text-rose-400'}">${expectancyR >= 0 ? '+' : ''}${expectancyR.toFixed(2)} R</div>
+            <div class="text-[10px] mt-0.5" style="color:var(--muted)">احتمال النجاح: <b class="ltr">${winProbPct}%</b></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="card-soft p-3.5 space-y-1.5 text-xs">
+            <div class="font-bold text-teal-400">مقارنة نماذج تحجيم المركز</div>
+            <div class="flex justify-between"><span>قاعدة المخاطرة (${riskPct}%):</span><b class="ltr">${sharesRisk.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>نصف معيار كيلي (Half-Kelly ${halfKellyPct.toFixed(1)}%):</span><b class="ltr">${sharesKelly.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>حد التركّز الآمن (${state.limitPct}%):</span><b class="ltr">${sharesConc.toLocaleString('en-US')} سهم</b></div>
+            ${tech ? `<div class="flex justify-between"><span>تكافؤ التذبذب (ATR Parity):</span><b class="ltr">${sharesVol.toLocaleString('en-US')} سهم</b></div>` : ''}
+            <div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>أقصى خسارة عند الوقف:</span><b class="text-rose-400 ltr">−${fmtNum(maxLossVal)} ج.م</b></div>
+          </div>
+
+          <div class="card-soft p-3.5 space-y-1.5 text-xs">
+            <div class="font-bold text-indigo-400">خطة التنفيذ المتدرجة والمتوسط</div>
+            <div class="flex justify-between"><span>شريحة 1 (50% فوري @ ${entry.toFixed(2)}):</span><b class="ltr">${tranche1.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>شريحة 2 (50% دعم @ ${entry2.toFixed(2)}):</span><b class="ltr">${tranche2.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>سعر التعادل الصافي (بعد العمولات):</span><b class="ltr">${bePrice.toFixed(2)} ج.م</b></div>
+            <div class="flex justify-between"><span>صافي ربح T1 / T2:</span><b class="ltr text-emerald-400">+${t1NetPct.toFixed(1)}% / +${t2NetPct.toFixed(1)}%</b></div>
+            ${existing && optimalShares > 0 ? `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط تكلفتك بعد التعزيز:</span><b class="ltr text-sky-400">${existing.cost.toFixed(2)} ← ${newAvgCost.toFixed(2)}</b></div>` : `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط الدخول المتدرج:</span><b class="ltr">${blendedEntry.toFixed(2)} ج.م</b></div>`}
+          </div>
+        </div>
+
+        <div class="card-soft p-3.5 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-amber-400">اختبار الضغط بمونت كارلو (1,000 محاكاة × 20 صفقة)</span>
+            <span class="text-[11px]" style="color:var(--muted)">مخاطرة ${riskPct}% لكل صفقة</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div>احتمال الربح الصافي: <b class="ltr ${mc.winRatePaths >= 60 ? 'text-emerald-400' : 'text-amber-400'}">${mc.winRatePaths.toFixed(0)}%</b></div>
+            <div>العائد الوسيط: <b class="ltr ${mc.medianRet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${mc.medianRet >= 0 ? '+' : ''}${mc.medianRet.toFixed(1)}%</b></div>
+            <div>أسوأ تراجع (95% VaR): <b class="ltr text-rose-400">−${mc.var95DD.toFixed(1)}%</b></div>
+            <div>احتمال تراجع ≥10%: <b class="ltr">${mc.probDD10.toFixed(0)}%</b></div>
+          </div>
+        </div>
+
+        <div class="relative h-40 card-soft p-2.5"><canvas id="chartDecSim"></canvas></div>
+
+        ${warnings.length ? `<div class="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs space-y-1">${warnings.map(w => `<div>⚠ ${w}</div>`).join('')}</div>` : ''}
+      `;
+
+      if (typeof Chart !== 'undefined' && $('chartDecSim')) {
+        const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
+        if (chartDecSim) chartDecSim.destroy();
+        const scLabels = ['وقف الخسارة', 'التعادل', 'الهدف الأول T1', 'خروج متدرج', 'الهدف الثاني T2'];
+        const scVals = [
+          -Math.round(maxLossVal),
+          0,
+          Math.round(optimalShares * t1GainPerShare),
+          Math.round(expProfitVal),
+          Math.round(optimalShares * t2GainPerShare)
+        ];
+        chartDecSim = new Chart($('chartDecSim'), {
+          type: 'bar',
+          data: {
+            labels: scLabels,
+            datasets: [{
+              label: 'صافي الربح / الخسارة (ج.م)',
+              data: scVals,
+              backgroundColor: scVals.map(v => v < 0 ? 'rgba(244,63,94,0.75)' : v === 0 ? 'rgba(148,163,184,0.5)' : 'rgba(16,185,129,0.75)'),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: textCol, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+            }
+          }
+        });
+      }
+    }
+
+    function executeDecisionTrade() {
+      if (!lastDecPlan || lastDecPlan.shares <= 0) {
+        return showToast('لا توجد كمية معتمدة صالحة للتنفيذ (تحقق من العائد للمخاطرة والكاش)', 'err');
+      }
+      const { sym, shares, entry } = lastDecPlan;
+      if (!sym) return showToast('حدد السهم أولاً', 'err');
+      const costTotal = shares * entry;
+      if (costTotal > state.capital.cash) {
+        return showToast(`الكاش المتاح (${fmtNum(state.capital.cash)} ج.م) أقل من قيمة الصفقة (${fmtNum(costTotal)} ج.م)`, 'err');
+      }
+      if (!confirm(`تأكيد شراء ${shares.toLocaleString('en-US')} سهم من ${sym} بسعر ${entry.toFixed(2)} ج.م (إجمالي ${fmtNum(costTotal)} ج.م)؟`)) return;
+      let h = state.holdings.find(x => x.sym === sym);
+      if (!h) {
+        h = { sym, name: sym, qty: shares, sector: 'أخرى', cost: entry, price: entry, prev: entry };
+        state.holdings.push(h);
+      } else {
+        const oldVal = h.qty * h.cost;
+        h.qty += shares;
+        h.cost = (oldVal + costTotal) / h.qty;
+        h.price = entry;
+      }
+      state.capital.cash = Math.max(0, state.capital.cash - costTotal);
+      state.tradeLog.push({ side: 'buy', sym, qty: shares, price: entry, realizedPnl: null, time: new Date().toISOString() });
+      if (state.tradeLog.length > 100) state.tradeLog = state.tradeLog.slice(-100);
+      saveState();
+      renderAll();
+      calcDecision();
+      showToast(`✔ تم تنفيذ شراء ${shares} سهم من ${sym} وتحديث المحفظة`);
     }
 
     function renderCapitalTab(totals) {
@@ -1431,6 +1826,45 @@
       const tks = ALIAS[sym] || [sym.endsWith('.CA') ? sym : `${sym}.CA`];
       const ck = `${tks[0]}_${range}_${interval}`;
       if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
+      if (String(sym).toUpperCase().replace(/\.CA$/, '') === 'VLMRA') {
+        const EMB_VLMRA = [[1775347200000,32.77,33.3,32.3,32.5,1226562],[1775433600000,32.5,35.3,32.5,34.2,5456307],[1775520000000,34.2,35.0,33.75,34.5,6155119],[1775606400000,34.5,34.5,31.75,32.61,7161292],[1775692800000,32.64,33.3,32.1,32.64,3497207],[1776124800000,32.64,33.12,32.0,32.15,2495932],[1776211200000,32.15,32.5,32.0,32.04,2605532],[1776297600000,32.04,32.65,31.7,32.0,5474636],[1776643200000,31.8,32.08,31.6,31.96,3450197],[1776902400000,34.33,34.77,33.33,34.25,5022330],[1777334400000,32.47,32.7,32.32,32.5,2348002],[1777420800000,32.5,32.67,32.05,32.21,1347374],[1777507200000,32.21,33.4,32.21,33.4,5127510],[1777766400000,33.4,33.65,32.76,32.82,2461309],[1777852800000,32.82,32.98,31.36,31.7,6086624],[1777939200000,31.51,31.81,31.22,31.51,2070133],[1778025600000,31.78,31.99,31.47,31.78,3273772],[1778371200000,31.39,31.89,31.31,31.39,2099746],[1778457600000,31.74,31.91,31.46,31.74,2804575],[1778544000000,32.52,32.64,32.0,32.52,4586173],[1778630400000,32.21,32.79,31.8,32.21,2257910],[1778716800000,31.62,32.35,31.61,31.62,2614012],[1778976000000,31.61,32.15,31.55,31.61,1409192],[1779062400000,31.42,32.08,31.4,31.42,1621069],[1779148800000,31.6,31.75,31.41,31.6,560530],[1779235200000,30.61,31.8,30.3,30.61,1694929],[1779321600000,30.39,30.61,29.6,30.39,1801930],[1779580800000,29.44,30.5,29.25,29.44,2529604],[1779667200000,28.85,29.8,28.76,28.85,5134216],[1780272000000,29.36,29.44,28.77,29.36,2411325],[1780358400000,29.64,29.85,29.42,29.64,2158273],[1780444800000,29.09,29.8,28.95,29.09,3844839],[1780531200000,29.07,29.17,28.52,29.07,6320749],[1780790400000,29.12,29.45,28.9,29.12,1408618],[1780876800000,28.8,29.5,28.79,28.8,3255001],[1780963200000,28.92,29.11,28.83,28.92,1843156],[1781049600000,27.79,29.28,27.71,27.79,2965038],[1781136000000,27.25,28.25,26.73,27.25,2355905],[1781481600000,27.94,28.35,27.32,27.94,2298402],[1781568000000,28.53,28.85,27.95,28.53,1987765],[1781654400000,28.33,28.7,28.2,28.33,622173],[1782000000000,28.33,30.0,28.33,29.94,4042311],[1782086400000,29.94,30.3,29.03,29.36,1040361],[1782172800000,29.36,29.5,28.83,28.85,1516011],[1782259200000,28.76,28.9,28.55,28.76,710774],[1782345600000,28.55,28.85,28.5,28.55,773538],[1782604800000,27.36,28.78,27.31,27.36,912645],[1782691200000,27.7,27.98,27.3,27.7,733116],[1782777600000,28.51,28.58,27.72,28.51,1005682],[1782864000000,28.79,28.85,28.13,28.79,790249],[1783209600000,29.25,29.44,28.82,29.25,1023104],[1783296000000,29.75,30.0,29.07,29.75,1698639],[1783382400000,28.88,29.99,28.83,28.88,1592327],[1783468800000,29.03,29.32,28.86,29.03,895205],[1783555200000,29.29,29.29,28.9,29.29,777415],[1783814400000,28.95,29.4,28.86,28.95,916190],[1783900800000,29.01,29.16,28.9,29.01,763396],[1783987200000,29.8,29.8,29.2,29.8,2086034],[1784073600000,29.68,30.3,29.51,29.68,3265325],[1784160000000,29.85,29.98,29.45,29.85,1637029],[1784419200000,30.65,31.1,29.8,30.65,5232746],[1784505600000,30.32,30.97,30.19,30.32,1500812],[1784592000000,29.87,30.45,29.86,29.87,1544711],[1784678400000,30.6,30.8,29.86,30.6,2636563],[1785024000000,29.81,30.8,29.76,29.81,1219872],[1785110400000,29.81,30.11,29.63,29.81,773230],[1785196800000,29.85,30.25,29.78,29.85,434979],[1785283200000,29.9,30.08,29.66,29.9,670295],[1785369600000,29.6,30.3,29.53,29.6,1676143],[1785628800000,30.97,31.1,30.02,30.97,3259085],[1785715200000,30.6,31.49,30.6,30.6,2338939],[1785801600000,30.6,30.9,30.15,30.6,1305216],[1785888000000,30.21,30.69,30.21,30.21,1048526],[1785974400000,30.5,30.7,30.2,30.5,423292],[1786233600000,30.69,30.75,30.36,30.69,1778946],[1786320000000,30.3,30.7,30.22,30.3,743323],[1786406400000,30.6,30.8,30.19,30.6,1544461],[1786492800000,30.8,31.36,30.5,30.8,3287896],[1786579200000,31.11,31.29,30.85,31.11,1009667],[1786838400000,29.96,30.9,29.88,29.96,4155545],[1786924800000,30.01,30.3,29.9,30.01,1080919],[1787011200000,29.92,30.29,29.89,29.92,1149504],[1787097600000,29.93,30.12,29.77,29.93,1201668],[1787184000000,29.25,29.95,29.1,29.25,1135633],[1787443200000,29.43,29.84,29.25,29.43,481001],[1787529600000,29.62,29.88,29.51,29.62,2137350],[1787616000000,30.08,30.39,29.64,30.08,1283834],[1787702400000,29.81,30.28,29.51,29.81,627948],[1788048000000,29.8,29.9,29.63,29.8,485529],[1788134400000,30.35,30.4,29.7,30.35,1146927],[1788220800000,30.74,30.99,30.25,30.74,2669278],[1788307200000,31.5,31.73,30.8,31.5,5054657],[1788393600000,31.99,32.77,31.61,31.99,5516624],[1788652800000,31.53,32.44,31.49,31.53,2966368],[1788739200000,32.42,32.6,31.61,32.42,4634801],[1788825600000,32.9,32.9,32.4,32.9,2469977],[1788912000000,32.59,33.47,32.24,32.59,4541398],[1788998400000,32.01,32.98,31.86,32.01,1458395],[1789257600000,31.8,32.66,31.5,31.8,1036713],[1789344000000,31.1,31.95,30.9,31.1,1031193],[1789430400000,31.34,31.56,30.92,31.34,746388],[1789516800000,31.54,31.67,31.34,31.54,1225303],[1789603200000,32.27,33.1,31.6,32.27,3280052],[1789862400000,32.33,33.05,32.21,32.33,1960557],[1789948800000,31.44,32.9,30.97,31.44,997185],[1790035200000,31.8,32.9,31.31,31.8,559919],[1790121600000,31.2,32.3,31.11,31.2,638505],[1790208000000,30.25,31.5,29.51,30.25,2250463],[1790467200000,29.02,30.95,29.0,29.02,1041596],[1790553600000,28.0,29.79,25.0,28.0,1240303],[1790640000000,28.51,29.16,28.25,28.51,579807],[1790726400000,29.0,29.25,28.3,29.0,969635],[1790812800000,29.7,30.0,28.92,29.7,1658322],[1791072000000,29.51,30.4,29.38,29.51,936182],[1791158400000,29.1,29.78,28.9,29.1,811135],[1791244800000,29.05,29.29,28.8,29.05,887761],[1791331200000,28.62,29.27,28.37,28.62,1970728],[1791676800000,28.41,28.92,28.38,28.41,790116],[1791763200000,27.7,28.84,27.51,27.7,1915696],[1791849600000,27.22,27.9,26.75,27.22,1308357],[1791936000000,27.4,27.75,27.25,27.4,967742],[1792022400000,27.5,27.78,26.97,27.5,1423735],[1792281600000,26.68,27.5,26.22,26.68,781917],[1792368000000,26.4,26.96,26.1,26.4,2184451],[1792454400000,27.5,27.5,26.44,27.5,2833460],[1792540800000,27.41,27.99,27.35,27.41,1356821],[1792627200000,26.74,27.8,26.53,26.74,628660],[1792886400000,25.96,26.71,25.4,25.96,1149099],[1792972800000,25.5,26.34,25.25,25.5,1357530],[1793059200000,26.19,26.19,25.59,26.19,1220703],[1793145600000,25.41,26.66,25.38,25.41,2479025],[1793232000000,25.35,25.68,25.1,25.35,2121088],[1793491200000,24.83,25.55,24.79,24.83,1567182],[1793577600000,23.91,25.02,23.66,23.91,3105657],[1793664000000,23.31,23.91,23.0,23.31,5078124]];
+        const paths = ['./data/vlmra-egp-history.json', '../data/vlmra-egp-history.json', '/data/vlmra-egp-history.json', '../nawa/data/vlmra-egp-history.json', '/nawa/data/vlmra-egp-history.json'];
+        let bArr = null;
+        for (const p of paths) {
+          try {
+            const ctrl = new AbortController();
+            const tm = setTimeout(() => ctrl.abort(), 4000);
+            const res = await fetch(p, { signal: ctrl.signal, cache: 'no-store' });
+            clearTimeout(tm);
+            if (!res.ok) continue;
+            const j = await res.json();
+            if (j?.symbol === 'VLMRA' && j?.currency === 'EGP' && Array.isArray(j.bars) && j.bars.length >= 15) {
+              bArr = [...j.bars];
+              break;
+            }
+          } catch (_) {}
+        }
+        if (!bArr) {
+          bArr = EMB_VLMRA.map(b => ({ t: +b[0], o: +b[1], h: +b[2], l: +b[3], c: +b[4], v: +b[5] || 0 }));
+        }
+        const live = state.holdings.find(x => x.sym === 'VLMRA');
+        const lastIso = new Date(+bArr[bArr.length - 1].t).toISOString().slice(0, 10);
+        const sd = egxSessionInfo().sessionDate;
+        if (live && live.price > 0 && sd > lastIso) {
+          bArr.push({ t: Date.parse(sd + 'T08:00:00Z'), o: live.prev || live.price, h: live.price, l: live.price, c: live.price, v: 0 });
+        }
+        const yahooLike = {
+          chart: {
+            result: [{
+              meta: { currency: 'EGP', regularMarketPrice: bArr[bArr.length - 1].c },
+              timestamp: bArr.map(b => Math.floor(+b.t / 1000)),
+              indicators: { quote: [{ open: bArr.map(b => +b.o), high: bArr.map(b => +b.h), low: bArr.map(b => +b.l), close: bArr.map(b => +b.c), volume: bArr.map(b => +b.v || 0) }] }
+            }]
+          }
+        };
+        techCache[ck] = { ts: Date.now(), data: yahooLike };
+        return yahooLike;
+      }
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
       for (const tk of tks) {
         const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false&events=div`;
@@ -1460,39 +1894,6 @@
           } catch (_) {
             clearTimeout(tm);
           }
-        }
-      }
-      if (String(sym).toUpperCase().replace(/\.CA$/, '') === 'VLMRA') {
-        const paths = ['./data/vlmra-egp-history.json', '../data/vlmra-egp-history.json', '/data/vlmra-egp-history.json'];
-        for (const p of paths) {
-          try {
-            const ctrl = new AbortController();
-            const tm = setTimeout(() => ctrl.abort(), 8000);
-            const res = await fetch(p, { signal: ctrl.signal, cache: 'no-store' });
-            clearTimeout(tm);
-            if (!res.ok) continue;
-            const j = await res.json();
-            if (j?.symbol === 'VLMRA' && j?.currency === 'EGP' && Array.isArray(j.bars) && j.bars.length >= 15) {
-              const bArr = [...j.bars];
-              const live = state.holdings.find(x => x.sym === 'VLMRA');
-              const lastIso = new Date(+bArr[bArr.length - 1].t).toISOString().slice(0, 10);
-              const sd = egxSessionInfo().sessionDate;
-              if (live && live.price > 0 && sd > lastIso) {
-                bArr.push({ t: Date.parse(sd + 'T08:00:00Z'), o: live.prev || live.price, h: live.price, l: live.price, c: live.price, v: 0 });
-              }
-              const yahooLike = {
-                chart: {
-                  result: [{
-                    meta: { currency: 'EGP', regularMarketPrice: bArr[bArr.length - 1].c },
-                    timestamp: bArr.map(b => Math.floor(+b.t / 1000)),
-                    indicators: { quote: [{ open: bArr.map(b => +b.o), high: bArr.map(b => +b.h), low: bArr.map(b => +b.l), close: bArr.map(b => +b.c), volume: bArr.map(b => +b.v || 0) }] }
-                  }]
-                }
-              };
-              techCache[ck] = { ts: Date.now(), data: yahooLike };
-              return yahooLike;
-            }
-          } catch (_) {}
         }
       }
       throw new Error('تعذر الاتصال بمصدر الأسعار');
@@ -1851,9 +2252,19 @@
       $('techCustomSym').value = '';
       runTechnicalAnalysis();
     });
-    ['decEntry', 'decStop', 'decT1', 'decT2', 'decCap', 'decRiskPct', 'decFeePct'].forEach(id => {
-      $(id).addEventListener('input', calcDecision);
+    ['decEntry', 'decStop', 'decT1', 'decT2', 'decCap', 'decRiskPct', 'decFeePct', 'decWinProb', 'decCustomSym'].forEach(id => {
+      if ($(id)) $(id).addEventListener('input', calcDecision);
     });
+    if ($('btnAutoDecTech')) $('btnAutoDecTech').addEventListener('click', autoFillDecFromTech);
+    if ($('btnDecUseCash')) $('btnDecUseCash').addEventListener('click', () => {
+      $('decCap').value = Math.floor(state.capital.cash || 0);
+      calcDecision();
+    });
+    if ($('btnDecAutoProb')) $('btnDecAutoProb').addEventListener('click', () => {
+      $('decWinProb').value = '';
+      calcDecision();
+    });
+    if ($('btnExecDecTrade')) $('btnExecDecTrade').addEventListener('click', executeDecisionTrade);
     function syncCapitalInputs(showNotice = false) {
       state.capital.ops = +$('capOps').value || 0;
       state.capital.monthly = +$('capMonthly').value || 0;

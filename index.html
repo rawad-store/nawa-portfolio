@@ -116,6 +116,9 @@
             <span id="liveSpin">↻</span>
             <span>تحديث الأسعار الحية</span>
           </button>
+          <button id="btnAutoToggle" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
+            🔄 تلقائي: مفعّل
+          </button>
           <button id="btnPrivacy" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
             👁 إخفاء الأرقام
           </button>
@@ -136,6 +139,7 @@
       <button type="button" data-tab="overview" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">نظرة عامة والرسوم</button>
       <button type="button" data-tab="holdings" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">الأسهم والصفقات (8)</button>
       <button type="button" data-tab="tech" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">التحليل الفني والسجل</button>
+      <button type="button" data-tab="flows" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">حركة المستثمرين</button>
       <button type="button" data-tab="decision" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">حاسبة القرار والمخاطر</button>
       <button type="button" data-tab="capital" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">رأس المال والتطهير</button>
     </nav>
@@ -277,6 +281,75 @@
       </div>
     </section>
 
+    <!-- TAB: INVESTOR FLOWS (EGX / MUBASHER) -->
+    <section id="tab-flows" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">حركة المستثمرين في البورصة المصرية (بالمليون جنيه)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--muted)">
+              تُجلب تلقائياً بعد إغلاق الجلسة (14:35 بتوقيت القاهرة) من البورصة المصرية / مباشر، مع تحليل اتجاه السيولة الذكية والمؤسسات
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnFetchFlows" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+              ↻ جلب حركة اليوم تلقائياً
+            </button>
+            <button id="btnToggleFlowPaste" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
+              📋 لصق من مباشر / إدخال يدوي
+            </button>
+          </div>
+        </div>
+
+        <div id="flowSmartVerdict" class="grid grid-cols-1 md:grid-cols-4 gap-3"></div>
+
+        <div id="flowPasteBox" class="hidden card-soft p-4 space-y-3">
+          <div class="text-xs font-bold">لصق ملخص مباشر أو البورصة اليومي (أو تعديل رابط المصدر):</div>
+          <div class="flex flex-wrap gap-2">
+            <input id="flowSourceUrl" type="url" class="inp ltr flex-1" placeholder="https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx" />
+            <input id="flowDateInp" type="date" class="inp ltr w-40" />
+          </div>
+          <textarea id="flowPasteText" rows="3" class="inp" placeholder="الصق نص خبر مباشر مثل: اتجهت تعاملات الأجانب نحو الشراء بصافي 145.2 مليون جنيه بينما سجل المصريون صافي بيع 98 مليون..."></textarea>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+            <div><label class="block mb-1" style="color:var(--muted)">صافي مصريين (م)</label><input id="flEg" type="number" step="0.1" class="inp ltr" placeholder="0" /></div>
+            <div><label class="block mb-1" style="color:var(--muted)">صافي عرب (م)</label><input id="flAr" type="number" step="0.1" class="inp ltr" placeholder="0" /></div>
+            <div><label class="block mb-1" style="color:var(--muted)">صافي أجانب (م)</label><input id="flFo" type="number" step="0.1" class="inp ltr" placeholder="0" /></div>
+            <div><label class="block mb-1" style="color:var(--muted)">صافي مؤسسات (م)</label><input id="flInst" type="number" step="0.1" class="inp ltr" placeholder="0" /></div>
+            <div><label class="block mb-1" style="color:var(--muted)">صافي أفراد (م)</label><input id="flInd" type="number" step="0.1" class="inp ltr" placeholder="0" /></div>
+            <div class="flex items-end"><button id="btnSaveFlowManual" type="button" class="w-full py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">حفظ الجلسة</button></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="card-soft p-4 lg:col-span-6">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">صافي التدفقات حسب الفئة (مليون ج.م)</h3>
+              <span id="flowLatestDate" class="text-xs ltr" style="color:var(--muted)">—</span>
+            </div>
+            <div class="relative h-64">
+              <canvas id="chartFlows"></canvas>
+            </div>
+          </div>
+          <div class="card-soft p-4 lg:col-span-6 overflow-x-auto">
+            <h3 class="text-sm font-bold mb-2">سجل جلسات حركة المستثمرين</h3>
+            <table class="w-full text-right text-xs">
+              <thead>
+                <tr class="border-b" style="border-color:var(--border);color:var(--muted)">
+                  <th class="p-2">التاريخ</th>
+                  <th class="p-2">مصريون</th>
+                  <th class="p-2">عرب</th>
+                  <th class="p-2">أجانب</th>
+                  <th class="p-2">مؤسسات</th>
+                  <th class="p-2">المصدر</th>
+                </tr>
+              </thead>
+              <tbody id="flowsHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 4: DECISION & RISK LAB -->
     <section id="tab-decision" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -414,6 +487,7 @@
       theme: 'dark',
       privacy: false,
       allocMode: 'stocks',
+      autoRefresh: true,
       proxy: 'https://yahoo-proxy.tarek500500.workers.dev/',
       limitPct: 30,
       capital: {
@@ -426,6 +500,9 @@
       },
       lastLiveTime: null,
       tradeLog: [],
+      flowsUrl: 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
+      flowsLastAutoDate: '',
+      flows: [],
       holdings: [
         { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.37, prev: 11.37 },
         { sym: 'SWDY', name: 'السويدي إليكتريك', qty: 1296, sector: 'صناعات كهربائية', cost: 81.67093364197531, price: 114.59, prev: 114.59 },
@@ -442,6 +519,7 @@
     let chartAlloc = null;
     let chartPnl = null;
     let chartTech = null;
+    let chartFlows = null;
     const techCache = {};
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -457,10 +535,30 @@
         if (!raw) return cloneSeed();
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.holdings)) return cloneSeed();
-        return Object.assign(cloneSeed(), parsed, {
+        const merged = Object.assign(cloneSeed(), parsed, {
           capital: Object.assign({}, SEED_STATE.capital, parsed.capital || {}),
-          tradeLog: Array.isArray(parsed.tradeLog) ? parsed.tradeLog : []
+          tradeLog: Array.isArray(parsed.tradeLog) ? parsed.tradeLog : [],
+          flows: Array.isArray(parsed.flows) ? parsed.flows : []
         });
+        if (!merged.flows.length) {
+          try {
+            const nw = JSON.parse(localStorage.getItem('u_flows_v1') || '{}');
+            if (nw && Array.isArray(nw.rows)) {
+              const netOf = l => !l ? null : (l.n != null ? l.n : (l.b != null && l.s != null ? l.b - l.s : null));
+              const natNet = (v, n) => { const t = netOf(v[n + 'T']); if (t != null) return t; const i = netOf(v[n + 'I']), o = netOf(v[n + 'O']); return i == null && o == null ? null : (i || 0) + (o || 0); };
+              merged.flows = nw.rows.slice(-30).map(r => ({
+                date: r.d,
+                eg: natNet(r.v || {}, 'eg') ?? 0,
+                ar: natNet(r.v || {}, 'ar') ?? 0,
+                fo: natNet(r.v || {}, 'fo') ?? 0,
+                inst: ['egO', 'arO', 'foO'].map(k => netOf((r.v || {})[k])).reduce((a, b) => a + (b || 0), 0),
+                ind: ['egI', 'arI', 'foI'].map(k => netOf((r.v || {})[k])).reduce((a, b) => a + (b || 0), 0),
+                source: 'مزامنة نواة'
+              }));
+            }
+          } catch (_) {}
+        }
+        return merged;
       } catch (_) {
         return cloneSeed();
       }
@@ -489,9 +587,26 @@
       t._timer = setTimeout(() => t.classList.add('hidden'), 3500);
     }
 
+    let techLoadedOnce = false;
     function switchTab(tabKey) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tabKey));
+      if (tabKey === 'tech' && !techLoadedOnce) {
+        techLoadedOnce = true;
+        runTechnicalAnalysis();
+      }
+      if (tabKey === 'flows' && !state.flows.length && navigator.onLine !== false) {
+        fetchInvestorFlows(true);
+      }
+    }
+    function openStockAnalysis(sym) {
+      if (!sym) return;
+      const clean = String(sym).trim().toUpperCase();
+      $('techCustomSym').value = state.holdings.some(h => h.sym === clean) ? '' : clean;
+      if (state.holdings.some(h => h.sym === clean)) $('techStockSelect').value = clean;
+      techLoadedOnce = true;
+      switchTab('tech');
+      runTechnicalAnalysis();
     }
 
     function computeTotals() {
@@ -522,6 +637,207 @@
       return { enriched, marketVal, costBasis, deposits, invested, cash, totalBalance, unrealized, unrealizedPct, totalProfit, totalRoi };
     }
 
+
+    // ============ INVESTOR FLOWS (EGX / MUBASHER) ============
+    const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+    function normArNum(x) {
+      if (x == null || x === '') return null;
+      const n = parseFloat(String(x).replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d)).replace(/[,\s٬]/g, ''));
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseFlowsFromText(raw) {
+      let s = String(raw || '')
+        .replace(/[ًٌٍَُِّْـ]/g, '')
+        .replace(/[إأآ]/g, 'ا')
+        .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d))
+        .replace(/٬/g, '')
+        .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+      let eg = null, ar = null, fo = null, inst = null, ind = null;
+
+      // Extract date if present
+      let date = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      const dm = s.match(/(20\d{2})-(\d{2})-(\d{2})/) || s.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/);
+      if (dm) {
+        date = dm[0].includes('-') && dm[1].length === 4 ? dm[0] : `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`;
+      }
+
+      const unitMul = u => u === 'مليار' ? 1000 : u === 'الف' ? 0.001 : 1;
+      const sentences = s.split(/\n|[؛;،]|\.(?!\d)|\bبينما\b|\bفيما\b|\bفي حين\b/);
+      sentences.forEach(c => {
+        const isEg = /مصري/.test(c), isAr = /عرب/.test(c), isFo = /اجانب|اجنب/.test(c);
+        const isInst = /مؤسس/.test(c), isInd = /فرد|افراد/.test(c);
+        const mNet = c.match(/صافي\s*(شراء|مشتريات|بيع|مبيعات)\s*(?:قدره|بنحو|بقيمة)?\s*(-?\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
+        if (mNet) {
+          const val = parseFloat(mNet[2]) * unitMul(mNet[3]) * (/بيع|مبيعات/.test(mNet[1]) ? -1 : 1);
+          if (isEg && !isAr && !isFo) eg = (eg || 0) + val;
+          else if (isAr && !isEg && !isFo) ar = (ar || 0) + val;
+          else if (isFo && !isEg && !isAr) fo = (fo || 0) + val;
+          if (isInst && !isInd) inst = (inst || 0) + val;
+          else if (isInd && !isInst) ind = (ind || 0) + val;
+          return;
+        }
+        // Table row: category + sell + buy + net
+        const mRow = c.trim().match(/^(مصريين|مصريون|عرب|اجانب)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/);
+        if (mRow) {
+          let net = parseFloat(mRow[4]);
+          if (Math.abs(net) > 1e6) net /= 1e6; // EGP to millions
+          if (mRow[1][0] === 'م') eg = net;
+          else if (mRow[1][0] === 'ع') ar = net;
+          else fo = net;
+        }
+      });
+
+      // Normalize if values look like full EGP (> 1,000,000)
+      [eg, ar, fo, inst, ind] = [eg, ar, fo, inst, ind].map(v => v != null && Math.abs(v) > 1e6 ? +(v / 1e6).toFixed(2) : v);
+      const hits = [eg, ar, fo, inst, ind].filter(v => v != null).length;
+      return { date, eg, ar, fo, inst, ind, hits };
+    }
+
+    async function fetchTextViaProxy(url) {
+      const enc = encodeURIComponent(url);
+      const px = (state.proxy || '').trim().replace(/\/+$/, '');
+      const tries = [];
+      if (px) tries.push(`${px}/?url=${enc}`);
+      tries.push(
+        `https://api.allorigins.win/raw?url=${enc}`,
+        `https://corsproxy.io/?${enc}`,
+        `https://api.codetabs.com/v1/proxy?quest=${enc}`,
+        url
+      );
+      for (const u of tries) {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 11000);
+        try {
+          const r = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(tm);
+          if (r.ok) {
+            const txt = await r.text();
+            if (txt && txt.trim().length > 80) return txt;
+          }
+        } catch (_) {
+          clearTimeout(tm);
+        }
+      }
+      throw new Error('تعذر جلب صفحة حركة المستثمرين');
+    }
+
+    function upsertFlowRow(row) {
+      const idx = state.flows.findIndex(r => r.date === row.date);
+      if (idx >= 0) state.flows[idx] = Object.assign({}, state.flows[idx], row);
+      else state.flows.push(row);
+      state.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      state.flows = state.flows.slice(-60);
+      saveState();
+      renderFlowsTab();
+    }
+
+    async function fetchInvestorFlows(silent = false) {
+      const targets = [
+        state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
+        'https://www.mubasher.info/markets/EGX'
+      ];
+      if (!silent) showToast('جارٍ جلب إحصائيات حركة المستثمرين...');
+      for (const u of targets) {
+        try {
+          const raw = await fetchTextViaProxy(u);
+          let txt = raw;
+          if (/<\/?(html|body|table|tr)/i.test(raw)) {
+            const doc = new DOMParser().parseFromString(raw, 'text/html');
+            doc.querySelectorAll('script,style,noscript').forEach(n => n.remove());
+            doc.querySelectorAll('tr').forEach(tr => {
+              tr.textContent = '\n' + [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' ') + '\n';
+            });
+            txt = doc.body ? doc.body.textContent : raw;
+          }
+          const parsed = parseFlowsFromText(txt);
+          if (parsed.hits >= 2) {
+            upsertFlowRow({
+              date: parsed.date,
+              eg: parsed.eg ?? 0,
+              ar: parsed.ar ?? 0,
+              fo: parsed.fo ?? 0,
+              inst: parsed.inst,
+              ind: parsed.ind,
+              source: u.includes('mubasher') ? 'مباشر' : 'البورصة المصرية'
+            });
+            state.flowsLastAutoDate = parsed.date;
+            saveState();
+            if (!silent) showToast('✔ تم تحديث حركة المستثمرين بنجاح');
+            return;
+          }
+        } catch (_) {}
+      }
+      if (!silent) showToast('لم تتوفر بيانات آلية الآن — يمكنك لصق ملخص مباشر أو الإدخال اليدوي', true);
+    }
+
+    function renderFlowsTab() {
+      if ($('flowSourceUrl')) $('flowSourceUrl').value = state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx';
+      if ($('flowDateInp') && !$('flowDateInp').value) {
+        $('flowDateInp').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      }
+      const latest = state.flows.length ? state.flows[state.flows.length - 1] : null;
+      $('flowLatestDate').textContent = latest ? `${latest.date} • ${latest.source || 'محفوظ'}` : 'لا توجد جلسة مسجلة بعد';
+
+      if (!latest) {
+        $('flowSmartVerdict').innerHTML = `
+          <div class="card-soft p-3.5 md:col-span-4 text-xs sm:text-sm" style="color:var(--muted)">
+            لا توجد بيانات حركة مستثمرين مسجلة بعد. اضغط <b>«جلب حركة اليوم تلقائياً»</b> أو الصق ملخص مباشر بعد إغلاق الجلسة (14:30 بتوقيت القاهرة) لتحليل اتجاه الأجانب والعرب والمؤسسات.
+          </div>`;
+      } else {
+        const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 1)} م`;
+        const smartScore = (latest.fo || 0) * 1.2 + (latest.inst != null ? latest.inst : 0) * 1.3 + (latest.ar || 0) * 0.5;
+        const signal = smartScore > 40 ? 'تجميع مؤسسي / أجنبي إيجابي' : smartScore < -40 ? 'ضغط بيعي مؤسسي / أجنبي' : 'تدوير متوازن وترقب';
+        const sigCls = smartScore > 40 ? 'text-emerald-400' : smartScore < -40 ? 'text-rose-400' : 'text-amber-400';
+        $('flowSmartVerdict').innerHTML = `
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة الذكية</div><b class="text-sm ${sigCls}">${signal}</b></div>
+        `;
+      }
+
+      if (typeof Chart !== 'undefined' && $('chartFlows')) {
+        const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
+        const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
+        const vals = latest ? [latest.eg || 0, latest.ar || 0, latest.fo || 0, latest.inst || 0, latest.ind || 0] : [0, 0, 0, 0, 0];
+        if (chartFlows) chartFlows.destroy();
+        chartFlows = new Chart($('chartFlows'), {
+          type: 'bar',
+          data: {
+            labels: ['مصريون', 'عرب', 'أجانب', 'مؤسسات', 'أفراد'],
+            datasets: [{
+              label: 'صافي التدفق (مليون ج.م)',
+              data: vals,
+              backgroundColor: vals.map(v => v >= 0 ? 'rgba(34,197,94,0.78)' : 'rgba(244,63,94,0.78)'),
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textCol, font: { family: 'Cairo' } }, grid: { display: false } },
+              y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
+            }
+          }
+        });
+      }
+
+      $('flowsHistoryBody').innerHTML = [...state.flows].reverse().map(r => {
+        const cell = v => v == null ? '—' : `<span class="ltr font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v >= 0 ? '+' : ''}${fmtNum(v, 1)}</span>`;
+        return `<tr class="border-b" style="border-color:var(--border)">
+          <td class="p-2 ltr">${esc(r.date)}</td>
+          <td class="p-2">${cell(r.eg)}</td>
+          <td class="p-2">${cell(r.ar)}</td>
+          <td class="p-2">${cell(r.fo)}</td>
+          <td class="p-2">${cell(r.inst)}</td>
+          <td class="p-2">${esc(r.source || 'يدوي')}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6" class="p-4 text-center" style="color:var(--muted)">السجل فارغ حالياً</td></tr>`;
+    }
+
     function updateSessionPill() {
       try {
         const parts = new Intl.DateTimeFormat('en-US', {
@@ -549,6 +865,7 @@
       document.body.classList.toggle('privacy-blur', !!state.privacy);
       $('btnTheme').textContent = state.theme === 'light' ? '🌙 وضع ليلي' : '☀ وضع نهاري';
       $('btnPrivacy').textContent = state.privacy ? '🙈 إظهار الأرقام' : '👁 إخفاء الأرقام';
+      if ($('btnAutoToggle')) $('btnAutoToggle').textContent = state.autoRefresh ? '🔄 تلقائي: مفعّل' : '⏸ تلقائي: متوقف';
 
       const totals = computeTotals();
       renderOverview(totals);
@@ -556,7 +873,12 @@
       populateSelects(totals);
       renderTradeLog();
       renderCapitalTab(totals);
+      renderFlowsTab();
       updateSessionPill();
+      if (state.lastLiveTime && $('liveStatusText')) {
+        $('liveStatusText').textContent = `آخر تحديث تلقائي للأسعار: ${new Date(state.lastLiveTime).toLocaleString('ar-EG')} (${totals.enriched.length} أسهم).`;
+      }
+      if ($('decOutput')) calcDecision();
     }
 
     function renderOverview(totals) {
@@ -595,9 +917,9 @@
       const worst = sortedByPct[sortedByPct.length - 1];
       const topW = sortedByWeight[0];
       $('highlightsGrid').innerHTML = [
-        best ? `<div class="card p-4"><div class="text-xs" style="color:var(--muted)">أفضل سهم أداءً</div><div class="flex items-center justify-between mt-1"><b class="text-base">${best.sym}</b><b class="text-emerald-400 ltr">+${best.pnlPct.toFixed(2)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">+${fmtNum(best.pnl)} ج.م</div></div>` : '',
-        worst ? `<div class="card p-4"><div class="text-xs" style="color:var(--muted)">أكثر سهم ضغطاً</div><div class="flex items-center justify-between mt-1"><b class="text-base">${worst.sym}</b><b class="${worst.pnlPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} ltr">${worst.pnlPct >= 0 ? '+' : ''}${worst.pnlPct.toFixed(2)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">${fmtNum(worst.pnl)} ج.م</div></div>` : '',
-        topW ? `<div class="card p-4"><div class="text-xs" style="color:var(--muted)">أكبر وزن في المحفظة</div><div class="flex items-center justify-between mt-1"><b class="text-base">${topW.sym}</b><b class="text-teal-400 ltr">${topW.weight.toFixed(1)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">${fmtNum(topW.mv)} ج.م</div></div>` : ''
+        best ? `<div data-open-sym="${esc(best.sym)}" class="card p-4 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">أفضل سهم أداءً (اضغط للتحليل)</div><div class="flex items-center justify-between mt-1"><b class="text-base">${esc(best.sym)}</b><b class="text-emerald-400 ltr">+${best.pnlPct.toFixed(2)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">+${fmtNum(best.pnl)} ج.م</div></div>` : '',
+        worst ? `<div data-open-sym="${esc(worst.sym)}" class="card p-4 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">أكثر سهم ضغطاً (اضغط للتحليل)</div><div class="flex items-center justify-between mt-1"><b class="text-base">${esc(worst.sym)}</b><b class="${worst.pnlPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} ltr">${worst.pnlPct >= 0 ? '+' : ''}${worst.pnlPct.toFixed(2)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">${fmtNum(worst.pnl)} ج.م</div></div>` : '',
+        topW ? `<div data-open-sym="${esc(topW.sym)}" class="card p-4 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">أكبر وزن في المحفظة (اضغط للتحليل)</div><div class="flex items-center justify-between mt-1"><b class="text-base">${esc(topW.sym)}</b><b class="text-teal-400 ltr">${topW.weight.toFixed(1)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">${fmtNum(topW.mv)} ج.م</div></div>` : ''
       ].join('');
 
       $('btnAllocStocks').classList.toggle('active', state.allocMode !== 'sectors');
@@ -638,6 +960,11 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: (_, els) => {
+            if (els && els.length && state.allocMode !== 'sectors') {
+              openStockAnalysis(allocLabels[els[0].index]);
+            }
+          },
           plugins: {
             legend: { position: 'bottom', labels: { color: textCol, font: { family: 'Cairo' } } }
           }
@@ -659,10 +986,13 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: (_, els) => {
+            if (els && els.length) openStockAnalysis(barLabels[els[0].index]);
+          },
           plugins: { legend: { display: false } },
           scales: {
             x: { ticks: { color: textCol }, grid: { display: false } },
-            y: { ticks: { color: textCol }, grid: { color: gridCol } }
+            y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
           }
         }
       });
@@ -695,7 +1025,7 @@
           ? `<div class="text-[11px] ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}%</div>`
           : '';
         return `<tr class="border-b hover:bg-white/5 transition" style="border-color: var(--border)">
-          <td class="p-3">
+          <td class="p-3 cursor-pointer hover:text-teal-400 transition" data-tech="${esc(h.sym)}" title="اضغط لفتح التحليل الفني">
             <div class="font-bold">${esc(h.sym)}</div>
             <div class="text-xs" style="color: var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
           </td>
@@ -777,7 +1107,7 @@
       const sym = custom || $('techStockSelect').value || 'AMOC';
       $('techResult').innerHTML = `<div class="text-teal-400 font-bold">جارٍ سحب الشموع التاريخية لـ ${sym}...</div>`;
       try {
-        const json = await fetchYahooChart(sym, '6mo', '1d');
+        const json = await fetchYahooChart(sym, '1y', '1d');
         const r = json?.chart?.result?.[0];
         const q = r?.indicators?.quote?.[0];
         if (!r || !q || !Array.isArray(q.close)) throw new Error('لا توجد بيانات كافية');
@@ -832,6 +1162,13 @@
               <div class="card p-2.5"><div style="color:var(--muted)">الدعم (20 يوم)</div><b class="ltr text-sm text-emerald-400">${fmtNum(support)}</b></div>
               <div class="card p-2.5"><div style="color:var(--muted)">المقاومة (20 يوم)</div><b class="ltr text-sm text-amber-400">${fmtNum(resistance)}</b></div>
               <div class="card p-2.5"><div style="color:var(--muted)">وقف مقترح</div><b class="ltr text-sm text-rose-400">${fmtNum(sugStop)}</b></div>
+              ${(() => {
+                const divs = r?.events?.dividends ? Object.values(r.events.dividends) : [];
+                if (!divs.length) return '';
+                const totalDiv1Y = divs.reduce((a, b) => a + (+b.amount || 0), 0);
+                const yld = last > 0 ? (totalDiv1Y / last) * 100 : 0;
+                return `<div class="card p-2.5 col-span-2 sm:col-span-3 flex items-center justify-between"><span style="color:var(--muted)">توزيعات آخر 12 شهر (${divs.length} دفعة)</span><b class="ltr text-emerald-400">${fmtNum(totalDiv1Y)} ج.م (${yld.toFixed(2)}%)</b></div>`;
+              })()}
             </div>
             <div class="relative h-56 card p-2.5"><canvas id="chartTech"></canvas></div>
             <button id="btnSendToDecision" type="button" class="w-full py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
@@ -894,6 +1231,7 @@
           </div>
           <div class="text-left">
             <div class="ltr font-bold">${fmtNum(t.qty * t.price)} ج.م</div>
+            ${t.realizedPnl != null ? `<div class="text-[11px] ltr font-bold ${t.realizedPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">صافي: ${t.realizedPnl >= 0 ? '+' : ''}${fmtNum(t.realizedPnl)}</div>` : ''}
             <div class="text-[11px]" style="color:var(--muted)">${new Date(t.time).toLocaleString('ar-EG')}</div>
           </div>
         </div>
@@ -960,7 +1298,7 @@
       const tk = sym.endsWith('.CA') ? sym : `${sym}.CA`;
       const ck = `${tk}_${range}_${interval}`;
       if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
-      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false`;
+      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false&events=div`;
       const enc = encodeURIComponent(target);
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
       const urls = [];
@@ -988,7 +1326,7 @@
       throw new Error('تعذر الاتصال بمصدر الأسعار');
     }
 
-    async function fetchLivePrices() {
+    async function fetchLivePrices(silent = false) {
       $('liveSpin').classList.add('animate-spin');
       $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية...';
       let ok = 0;
@@ -1013,10 +1351,10 @@
         saveState();
         renderAll();
         $('liveStatusText').textContent = `تم تحديث ${ok} من ${state.holdings.length} أسهم بنجاح (${new Date().toLocaleTimeString('ar-EG')}).`;
-        showToast(`✔ تم تحديث ${ok} أسعار حية`);
+        if (!silent) showToast(`✔ تم تحديث ${ok} أسعار حية`);
       } else {
         $('liveStatusText').textContent = 'تعذر الوصول للأسعار الحية الآن — تم الإبقاء على الأسعار المحفوظة.';
-        showToast('تعذر جلب الأسعار الحية؛ تم استخدام المحفوظة', true);
+        if (!silent) showToast('تعذر جلب الأسعار الحية؛ تم استخدام المحفوظة', true);
       }
     }
 
@@ -1052,7 +1390,7 @@
       state.privacy = !state.privacy;
       saveState(); renderAll();
     });
-    $('btnFetchLive').addEventListener('click', fetchLivePrices);
+    $('btnFetchLive').addEventListener('click', () => fetchLivePrices(false));
     $('holdSearch').addEventListener('input', () => renderHoldingsTable(computeTotals()));
     $('holdSector').addEventListener('change', () => renderHoldingsTable(computeTotals()));
     $('holdSort').addEventListener('change', () => renderHoldingsTable(computeTotals()));
@@ -1172,31 +1510,24 @@
         const q = Math.max(1, +$('trQty').value || 0);
         const p = Math.max(0.01, +$('trPrice').value || 0);
         if (!h) return;
+        let realizedPnl = null;
         if (side === 'buy') {
           const newCost = ((h.qty * h.cost) + (q * p)) / (h.qty + q);
           h.qty += q; h.cost = newCost; h.price = p;
           state.capital.cash = Math.max(0, (+state.capital.cash || 0) - q * p);
         } else {
           if (q > h.qty) return showToast('الكمية المباعة أكبر من المملوكة', true);
+          realizedPnl = (p - h.cost) * q;
           h.qty -= q; h.price = p;
           state.capital.cash = (+state.capital.cash || 0) + q * p;
+          if (h.qty === 0) state.holdings = state.holdings.filter(x => x.sym !== h.sym);
         }
-        state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, time: new Date().toISOString() });
+        state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, realizedPnl, time: new Date().toISOString() });
         saveState(); closeModal(); renderAll(); showToast('✔ تم تسجيل الصفقة وتحديث المحفظة');
       };
     });
 
-    $('btnSaveCapital').addEventListener('click', () => {
-      state.capital.ops = +$('capOps').value || 0;
-      state.capital.monthly = +$('capMonthly').value || 0;
-      state.capital.fees = +$('capFees').value || 0;
-      state.capital.purif = +$('capPurif').value || 0;
-      state.capital.cash = +$('capCash').value || 0;
-      state.capital.divs = +$('capDivs').value || 0;
-      state.limitPct = Math.max(5, Math.min(100, +$('capLimit').value || 30));
-      state.proxy = $('capProxy').value.trim();
-      saveState(); renderAll(); showToast('✔ تم حفظ بيانات رأس المال');
-    });
+    $('btnSaveCapital').addEventListener('click', () => syncCapitalInputs(true));
 
     $('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -1251,17 +1582,112 @@
     // Register PWA Service Worker on HTTP/HTTPS hosts
     try {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) { refreshing = true; location.reload(); }
+        });
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
     } catch (_) {}
 
-    // Init + PWA shortcut deep-link (?tab=...)
+    // Reactive listeners across all tabs
+    $('highlightsGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-open-sym]');
+      if (card) openStockAnalysis(card.dataset.openSym);
+    });
+    $('techStockSelect').addEventListener('change', () => {
+      $('techCustomSym').value = '';
+      runTechnicalAnalysis();
+    });
+    ['decEntry', 'decStop', 'decT1', 'decT2', 'decCap', 'decRiskPct', 'decFeePct'].forEach(id => {
+      $(id).addEventListener('input', calcDecision);
+    });
+    function syncCapitalInputs(showNotice = false) {
+      state.capital.ops = +$('capOps').value || 0;
+      state.capital.monthly = +$('capMonthly').value || 0;
+      state.capital.fees = +$('capFees').value || 0;
+      state.capital.purif = +$('capPurif').value || 0;
+      state.capital.cash = +$('capCash').value || 0;
+      state.capital.divs = +$('capDivs').value || 0;
+      state.limitPct = Math.max(5, Math.min(100, +$('capLimit').value || 30));
+      state.proxy = $('capProxy').value.trim();
+      saveState();
+      const totals = computeTotals();
+      renderOverview(totals);
+      renderHoldingsTable(totals);
+      const zakatDue = Math.max(0, totals.totalBalance * 0.025);
+      $('zakatBox').innerHTML = `
+        <div class="flex justify-between"><span>إجمالي الإيداعات:</span><b class="ltr sensitive-num">${fmtNum(totals.deposits)} ج.م</b></div>
+        <div class="flex justify-between"><span>إجمالي المستثمر (مع الرسوم والتطهير):</span><b class="ltr sensitive-num">${fmtNum(totals.invested)} ج.م</b></div>
+        <div class="flex justify-between"><span>الزكاة التقديرية السنوية (2.5% على إجمالي الرصيد):</span><b class="ltr text-teal-400 sensitive-num">${fmtNum(zakatDue)} ج.م</b></div>
+      `;
+      calcDecision();
+      if (showNotice) showToast('✔ تم حفظ وتحديث بيانات رأس المال');
+    }
+    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capDivs', 'capLimit', 'capProxy'].forEach(id => {
+      $(id).addEventListener('input', () => syncCapitalInputs(false));
+    });
+    $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
+    $('btnToggleFlowPaste').addEventListener('click', () => $('flowPasteBox').classList.toggle('hidden'));
+    $('flowPasteText').addEventListener('input', () => {
+      const p = parseFlowsFromText($('flowPasteText').value);
+      if (p.hits > 0) {
+        if (p.eg != null) $('flEg').value = p.eg;
+        if (p.ar != null) $('flAr').value = p.ar;
+        if (p.fo != null) $('flFo').value = p.fo;
+        if (p.inst != null) $('flInst').value = p.inst;
+        if (p.ind != null) $('flInd').value = p.ind;
+        if (p.date) $('flowDateInp').value = p.date;
+      }
+    });
+    $('btnSaveFlowManual').addEventListener('click', () => {
+      state.flowsUrl = $('flowSourceUrl').value.trim() || state.flowsUrl;
+      const d = $('flowDateInp').value || new Date().toISOString().slice(0, 10);
+      upsertFlowRow({
+        date: d,
+        eg: parseFloat($('flEg').value) || 0,
+        ar: parseFloat($('flAr').value) || 0,
+        fo: parseFloat($('flFo').value) || 0,
+        inst: $('flInst').value !== '' ? parseFloat($('flInst').value) : null,
+        ind: $('flInd').value !== '' ? parseFloat($('flInd').value) : null,
+        source: $('flowPasteText').value.trim() ? 'مباشر / ملصق' : 'إدخال يدوي'
+      });
+      $('flowPasteBox').classList.add('hidden');
+      showToast('✔ تم حفظ جلسة حركة المستثمرين');
+    });
+    // Auto-fetch EGX investor flows once daily after 14:35 Cairo time (Sun-Thu)
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      const get = t => (parts.find(p => p.type === t) || {}).value || '';
+      const mins = (+get('hour')) * 60 + (+get('minute'));
+      const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      if (((['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(get('weekday')) && mins >= 875 && state.flowsLastAutoDate !== todayStr) || !state.flows.length) && navigator.onLine !== false) {
+        setTimeout(() => fetchInvestorFlows(true), 1200);
+      }
+    } catch (_) {}
+
+        $('btnAutoToggle').addEventListener('click', () => {
+      state.autoRefresh = !state.autoRefresh;
+      saveState();
+      renderAll();
+      showToast(state.autoRefresh ? '✔ تم تفعيل التحديث التلقائي كل 60 ثانية' : '⏸ تم إيقاف التحديث التلقائي');
+    });
+
+    // Init + Auto Live Refresh + PWA shortcut deep-link (?tab=...)
     renderAll();
     calcDecision();
     try {
       const pTab = new URLSearchParams(location.search).get('tab');
       if (pTab && document.getElementById('tab-' + pTab)) switchTab(pTab);
     } catch (_) {}
+    if (state.autoRefresh && navigator.onLine !== false) {
+      setTimeout(() => fetchLivePrices(true), 400);
+    }
+    setInterval(() => {
+      if (state.autoRefresh && document.visibilityState === 'visible' && navigator.onLine !== false) {
+        fetchLivePrices(true);
+      }
+    }, 60000);
   </script>
 </body>
 </html>

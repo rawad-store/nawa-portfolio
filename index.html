@@ -204,6 +204,27 @@
         </div>
       </div>
 
+      <div id="ovInsightStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-bold">رحلة رأس المال ونمو القيمة</h2>
+            <span class="text-xs" style="color: var(--muted)">من الإيداع إلى السوقية</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartJourney"></canvas>
+          </div>
+        </div>
+        <div class="card p-4 sm:p-5 lg:col-span-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-bold">مساهمة كل سهم في أرباح المحفظة</h2>
+            <span class="text-xs" style="color: var(--muted)">اضغط للتحليل الفني</span>
+          </div>
+          <div id="ovContribList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
       <div id="highlightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
     </section>
 
@@ -542,6 +563,7 @@
     let chartPnl = null;
     let chartTech = null;
     let chartFlows = null;
+    let chartJourney = null;
     const techCache = {};
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -584,6 +606,14 @@
             }
           } catch (_) {}
         }
+        // Heal any corrupted non-EGP price from earlier Yahoo fallback
+        merged.holdings.forEach(h => {
+          const seed = SEED_STATE.holdings.find(s => s.sym === h.sym);
+          if (seed && h.price > 0 && h.price < seed.price * 0.35) {
+            h.price = seed.price;
+            h.prev = seed.prev;
+          }
+        });
         return merged;
       } catch (_) {
         return cloneSeed();
@@ -953,6 +983,37 @@
         topW ? `<div data-open-sym="${esc(topW.sym)}" class="card p-4 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">أكبر وزن في المحفظة (اضغط للتحليل)</div><div class="flex items-center justify-between mt-1"><b class="text-base">${esc(topW.sym)}</b><b class="text-teal-400 ltr">${topW.weight.toFixed(1)}%</b></div><div class="text-xs mt-1 sensitive-num ltr" style="color:var(--muted)">${fmtNum(topW.mv)} ج.م</div></div>` : ''
       ].join('');
 
+      const winners = totals.enriched.filter(h => h.pnl >= 0).length;
+      const losers = totals.enriched.length - winners;
+      const latestFlow = state.flows.length ? state.flows[state.flows.length - 1] : null;
+      const foVal = latestFlow ? (latestFlow.fo || 0) : 0;
+      const zakatEst = Math.max(0, totals.totalBalance * 0.025);
+      $('ovInsightStrip').innerHTML = `
+        <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">الأسهم الرابحة / الخاسرة</div><div class="text-base font-extrabold mt-1"><span class="text-emerald-400">${winners} رابحة</span> • <span class="text-rose-400">${losers} خاسرة</span></div></div>
+        <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">عائد التوزيعات على المستثمر</div><div class="text-base font-extrabold mt-1 ltr text-amber-400">${totals.invested > 0 ? ((state.capital.divs / totals.invested) * 100).toFixed(2) : '0.00'}%</div></div>
+        <div data-jump-tab="flows" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-base font-extrabold mt-1 ltr ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)} م</div></div>
+        <div data-jump-tab="capital" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-base font-extrabold mt-1 ltr text-teal-400 sensitive-num">${fmtNum(zakatEst)} ج.م</div></div>
+      `;
+      $('ovInsightStrip').querySelectorAll('[data-jump-tab]').forEach(el => {
+        el.onclick = () => switchTab(el.dataset.jumpTab);
+      });
+
+      const byAbsPnl = [...totals.enriched].sort((a, b) => b.pnl - a.pnl);
+      const maxAbs = Math.max(1, ...byAbsPnl.map(x => Math.abs(x.pnl)));
+      $('ovContribList').innerHTML = byAbsPnl.map(h => {
+        const w = Math.max(4, Math.min(100, (Math.abs(h.pnl) / maxAbs) * 100));
+        const pos = h.pnl >= 0;
+        return `<div data-open-sym="${esc(h.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-teal-500/50 transition">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <div><b class="text-sm">${esc(h.sym)}</b> <span style="color:var(--muted)">(${h.weight.toFixed(1)}% وزن)</span></div>
+            <b class="ltr ${pos ? 'text-emerald-400' : 'text-rose-400'} sensitive-num">${pos ? '+' : ''}${fmtNum(h.pnl)} ج.م (${pos ? '+' : ''}${h.pnlPct.toFixed(1)}%)</b>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)">
+            <div class="h-full rounded-full" style="width:${w.toFixed(1)}%;background:${pos ? '#22c55e' : '#f43f5e'}"></div>
+          </div>
+        </div>`;
+      }).join('');
+
       $('btnAllocStocks').classList.toggle('active', state.allocMode !== 'sectors');
       $('btnAllocSectors').classList.toggle('active', state.allocMode === 'sectors');
       renderCharts(totals);
@@ -1027,6 +1088,38 @@
           }
         }
       });
+      if (chartJourney) chartJourney.destroy();
+      if ($('chartJourney')) {
+        const jLabels = ['الإيداعات', 'المستثمر الكلي', 'تكلفة الأسهم', 'القيمة السوقية', 'التوزيعات'];
+        const jVals = [
+          Math.round(totals.deposits),
+          Math.round(totals.invested),
+          Math.round(totals.costBasis),
+          Math.round(totals.marketVal),
+          Math.round(state.capital.divs || 0)
+        ];
+        chartJourney = new Chart($('chartJourney'), {
+          type: 'bar',
+          data: {
+            labels: jLabels,
+            datasets: [{
+              label: 'جنيه مصري',
+              data: jVals,
+              backgroundColor: ['#64748b', '#818cf8', '#3b82f6', '#14b8a6', '#eab308'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textCol, font: { family: 'Cairo', size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: textCol, callback: v => '\u200E' + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
+            }
+          }
+        });
+      }
     }
 
     function renderHoldingsTable(totals) {
@@ -1357,21 +1450,53 @@
       throw new Error('تعذر الاتصال بمصدر الأسعار');
     }
 
+    async function fetchTvQuote(sym) {
+      const px = (state.proxy || '').trim().replace(/\/+$/, '');
+      if (!px) return null;
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const res = await fetch(`${px}/tv?s=${encodeURIComponent(sym)}`, { signal: ctrl.signal, cache: 'no-store' });
+        clearTimeout(tm);
+        if (!res.ok) return null;
+        const j = await res.json();
+        const d = j?.data?.[0]?.d;
+        if (Array.isArray(d) && d[0] > 0 && isFinite(+d[0])) {
+          return { price: +d[0], prev: (d[5] > 0 && isFinite(+d[5])) ? +d[5] : +d[0], source: 'TradingView' };
+        }
+      } catch (_) {
+        clearTimeout(tm);
+      }
+      return null;
+    }
+
     async function fetchLivePrices(silent = false) {
       $('liveSpin').classList.add('animate-spin');
-      $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية...';
-      let ok = 0;
+      $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية (TradingView)...';
+      let ok = 0, srcLabel = 'TradingView';
       await Promise.all(state.holdings.map(async h => {
         try {
+          // 1. Primary: TradingView EGX Scanner via worker (/tv?s=SYM)
+          const tv = await fetchTvQuote(h.sym);
+          if (tv && tv.price > 0) {
+            h.prev = tv.prev || h.price;
+            h.price = tv.price;
+            ok++;
+            return;
+          }
+          // 2. Fallback: Yahoo Finance ONLY if currency is EGP and within sane bounds (0.35x..2.8x)
           const json = await fetchYahooChart(h.sym, '5d', '1d');
           const res0 = json?.chart?.result?.[0];
           const meta = res0?.meta;
+          if (meta?.currency && meta.currency !== 'EGP') return;
           const closes = (res0?.indicators?.quote?.[0]?.close || []).filter(v => v != null && v > 0);
-          const px = meta?.regularMarketPrice || closes[closes.length - 1];
-          const prevDay = meta?.previousClose || (closes.length >= 2 ? closes[closes.length - 2] : meta?.chartPreviousClose);
-          if (px && px > 0) {
-            h.prev = prevDay || h.price;
-            h.price = +px;
+          const px = +(meta?.regularMarketPrice || closes[closes.length - 1] || 0);
+          const prevDay = +(meta?.previousClose || (closes.length >= 2 ? closes[closes.length - 2] : meta?.chartPreviousClose) || h.price);
+          const ref = h.price || h.cost || px;
+          if (px > 0 && ref > 0 && px >= ref * 0.35 && px <= ref * 2.8) {
+            h.prev = prevDay;
+            h.price = px;
+            srcLabel = 'Yahoo (EGP)';
             ok++;
           }
         } catch (_) {}
@@ -1622,6 +1747,10 @@
     } catch (_) {}
 
     // Reactive listeners across all tabs
+    $('ovContribList').addEventListener('click', e => {
+      const item = e.target.closest('[data-open-sym]');
+      if (item) openStockAnalysis(item.dataset.openSym);
+    });
     $('highlightsGrid').addEventListener('click', e => {
       const card = e.target.closest('[data-open-sym]');
       if (card) openStockAnalysis(card.dataset.openSym);

@@ -84,6 +84,8 @@
       background: var(--accent);
       color: #04121f;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -104,7 +106,7 @@
               </span>
             </div>
             <p class="text-xs sm:text-sm mt-1" style="color: var(--muted)">
-              متابعة حية للأسهم، تحليل فني فوري (RSI وEMA)، حاسبة المخاطر، وسجل الصفقات والتطهير
+              متابعة حية للأسهم، تحليل فني فوري (<span class="ltr">RSI / EMA</span>)، حاسبة المخاطر، وسجل الصفقات والتطهير
             </p>
           </div>
         </div>
@@ -130,7 +132,7 @@
     </header>
 
     <!-- Navigation Tabs -->
-    <nav class="card p-1.5 flex items-center gap-1.5 overflow-x-auto" aria-label="أقسام المنصة">
+    <nav class="card p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="أقسام المنصة">
       <button type="button" data-tab="overview" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">نظرة عامة والرسوم</button>
       <button type="button" data-tab="holdings" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">الأسهم والصفقات (8)</button>
       <button type="button" data-tab="tech" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">التحليل الفني والسجل</button>
@@ -240,6 +242,7 @@
             </tr>
           </thead>
           <tbody id="holdingsBody"></tbody>
+          <tfoot id="holdingsFoot"></tfoot>
         </table>
       </div>
     </section>
@@ -438,6 +441,11 @@
     let state = loadState();
     let chartAlloc = null;
     let chartPnl = null;
+    let chartTech = null;
+    const techCache = {};
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
 
     function cloneSeed() {
       return JSON.parse(JSON.stringify(SEED_STATE));
@@ -688,8 +696,8 @@
           : '';
         return `<tr class="border-b hover:bg-white/5 transition" style="border-color: var(--border)">
           <td class="p-3">
-            <div class="font-bold">${h.sym}</div>
-            <div class="text-xs" style="color: var(--muted)">${h.name} • ${h.sector}</div>
+            <div class="font-bold">${esc(h.sym)}</div>
+            <div class="text-xs" style="color: var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
           </td>
           <td class="p-3 ltr sensitive-num font-semibold">${h.qty.toLocaleString('en-US')}</td>
           <td class="p-3 ltr sensitive-num">${fmtNum(h.cost, 2)}</td>
@@ -702,12 +710,25 @@
           <td class="p-3 ltr font-semibold ${h.weight > state.limitPct ? 'text-amber-400' : ''}">${h.weight.toFixed(1)}%</td>
           <td class="p-3">
             <div class="flex items-center gap-1.5">
-              <button type="button" data-edit="${h.sym}" class="px-2.5 py-1 rounded-lg card-soft text-xs font-bold hover:border-teal-500/50">تعديل</button>
-              <button type="button" data-del="${h.sym}" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-400 hover:bg-rose-500/10">حذف</button>
+              <button type="button" data-tech="${esc(h.sym)}" title="تحليل فني" class="px-2 py-1 rounded-lg card-soft text-xs font-bold text-teal-400 hover:border-teal-500/50">تحليل</button>
+              <button type="button" data-edit="${esc(h.sym)}" class="px-2.5 py-1 rounded-lg card-soft text-xs font-bold hover:border-teal-500/50">تعديل</button>
+              <button type="button" data-del="${esc(h.sym)}" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-400 hover:bg-rose-500/10">حذف</button>
             </div>
           </td>
         </tr>`;
       }).join('') || `<tr><td colspan="8" class="p-6 text-center" style="color:var(--muted)">لا توجد أسهم مطابقة للبحث</td></tr>`;
+      const totSign = totals.unrealized >= 0 ? '+' : '';
+      const totCls = totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      $('holdingsFoot').innerHTML = list.length ? `<tr class="font-extrabold" style="background:var(--surface-2)">
+        <td class="p-3">الإجمالي (${totals.enriched.length} أسهم)</td>
+        <td class="p-3">—</td>
+        <td class="p-3 ltr sensitive-num">${fmtNum(totals.costBasis, 2)}</td>
+        <td class="p-3">—</td>
+        <td class="p-3 ltr sensitive-num">${fmtNum(totals.marketVal, 2)}</td>
+        <td class="p-3 ltr ${totCls} sensitive-num">${totSign}${fmtNum(totals.unrealized, 2)} (${totSign}${totals.unrealizedPct.toFixed(2)}%)</td>
+        <td class="p-3 ltr">100.0%</td>
+        <td class="p-3"></td>
+      </tr>` : '';
     }
 
     function populateSelects(totals) {
@@ -754,13 +775,9 @@
     async function runTechnicalAnalysis() {
       const custom = ($('techCustomSym').value || '').trim().toUpperCase();
       const sym = custom || $('techStockSelect').value || 'AMOC';
-      const proxy = (state.proxy || '').replace(/\/+$/, '');
-      if (!proxy) { showToast('يرجى ضبط رابط البروكسي أولاً', true); return; }
       $('techResult').innerHTML = `<div class="text-teal-400 font-bold">جارٍ سحب الشموع التاريخية لـ ${sym}...</div>`;
       try {
-        const res = await fetch(`${proxy}/?symbol=${encodeURIComponent(sym + '.CA')}&range=6mo&interval=1d`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
+        const json = await fetchYahooChart(sym, '6mo', '1d');
         const r = json?.chart?.result?.[0];
         const q = r?.indicators?.quote?.[0];
         if (!r || !q || !Array.isArray(q.close)) throw new Error('لا توجد بيانات كافية');
@@ -816,11 +833,38 @@
               <div class="card p-2.5"><div style="color:var(--muted)">المقاومة (20 يوم)</div><b class="ltr text-sm text-amber-400">${fmtNum(resistance)}</b></div>
               <div class="card p-2.5"><div style="color:var(--muted)">وقف مقترح</div><b class="ltr text-sm text-rose-400">${fmtNum(sugStop)}</b></div>
             </div>
+            <div class="relative h-56 card p-2.5"><canvas id="chartTech"></canvas></div>
             <button id="btnSendToDecision" type="button" class="w-full py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
               تعبئة هذه المستويات في حاسبة القرار والمخاطر ←
             </button>
           </div>
         `;
+        if (typeof Chart !== 'undefined' && $('chartTech')) {
+          const sliceN = Math.min(60, closes.length);
+          const subC = closes.slice(-sliceN);
+          const subE20 = emaSeries(closes, 20).slice(-sliceN);
+          const subE50 = emaSeries(closes, 50).slice(-sliceN);
+          const lbls = subC.map((_, i) => i + 1);
+          const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
+          if (chartTech) chartTech.destroy();
+          chartTech = new Chart($('chartTech'), {
+            type: 'line',
+            data: {
+              labels: lbls,
+              datasets: [
+                { label: 'الإغلاق', data: subC, borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,0.12)', fill: true, tension: 0.25, pointRadius: 0, borderWidth: 2 },
+                { label: 'EMA 20', data: subE20, borderColor: '#38bdf8', tension: 0.25, pointRadius: 0, borderWidth: 1.5 },
+                { label: 'EMA 50', data: subE50, borderColor: '#eab308', tension: 0.25, pointRadius: 0, borderWidth: 1.5 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: textCol, font: { family: 'Cairo', size: 11 } } } },
+              scales: { x: { display: false }, y: { ticks: { color: textCol }, grid: { color: 'rgba(148,163,184,0.12)' } } }
+            }
+          });
+        }
         $('btnSendToDecision').onclick = () => {
           if (state.holdings.some(h => h.sym === sym)) $('decStock').value = sym;
           $('decEntry').value = last.toFixed(2);
@@ -912,22 +956,52 @@
       `;
     }
 
+    async function fetchYahooChart(sym, range = '5d', interval = '1d') {
+      const tk = sym.endsWith('.CA') ? sym : `${sym}.CA`;
+      const ck = `${tk}_${range}_${interval}`;
+      if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
+      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=${interval}&includePrePost=false`;
+      const enc = encodeURIComponent(target);
+      const px = (state.proxy || '').trim().replace(/\/+$/, '');
+      const urls = [];
+      if (px) urls.push(`${px}/?url=${enc}`);
+      urls.push(
+        `https://api.allorigins.win/raw?url=${enc}`,
+        `https://corsproxy.io/?${enc}`,
+        `https://api.codetabs.com/v1/proxy?quest=${enc}`,
+        target
+      );
+      for (const u of urls) {
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 11000);
+        try {
+          const res = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(tm);
+          if (!res.ok) continue;
+          const txt = await res.text();
+          const json = JSON.parse(txt);
+          if (json?.chart?.result?.[0]) { techCache[ck] = { ts: Date.now(), data: json }; return json; }
+        } catch (_) {
+          clearTimeout(tm);
+        }
+      }
+      throw new Error('تعذر الاتصال بمصدر الأسعار');
+    }
+
     async function fetchLivePrices() {
-      const proxy = (state.proxy || '').replace(/\/+$/, '');
-      if (!proxy) { showToast('يرجى ضبط رابط البروكسي أولاً', true); return; }
       $('liveSpin').classList.add('animate-spin');
       $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية...';
       let ok = 0;
       await Promise.all(state.holdings.map(async h => {
         try {
-          const url = `${proxy}/?symbol=${encodeURIComponent(h.sym + '.CA')}&range=5d&interval=1d`;
-          const res = await fetch(url);
-          if (!res.ok) return;
-          const json = await res.json();
-          const meta = json?.chart?.result?.[0]?.meta;
-          const px = meta?.regularMarketPrice;
+          const json = await fetchYahooChart(h.sym, '5d', '1d');
+          const res0 = json?.chart?.result?.[0];
+          const meta = res0?.meta;
+          const closes = (res0?.indicators?.quote?.[0]?.close || []).filter(v => v != null && v > 0);
+          const px = meta?.regularMarketPrice || closes[closes.length - 1];
+          const prevDay = meta?.previousClose || (closes.length >= 2 ? closes[closes.length - 2] : meta?.chartPreviousClose);
           if (px && px > 0) {
-            h.prev = meta.chartPreviousClose || h.price;
+            h.prev = prevDay || h.price;
             h.price = +px;
             ok++;
           }
@@ -1002,8 +1076,17 @@
     $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
 
     $('holdingsBody').addEventListener('click', e => {
+      const techBtn = e.target.closest('[data-tech]');
       const editBtn = e.target.closest('[data-edit]');
       const delBtn = e.target.closest('[data-del]');
+      if (techBtn) {
+        const sym = techBtn.dataset.tech;
+        $('techCustomSym').value = '';
+        $('techStockSelect').value = sym;
+        switchTab('tech');
+        runTechnicalAnalysis();
+        return;
+      }
       if (editBtn) {
         const sym = editBtn.dataset.edit;
         const h = state.holdings.find(x => x.sym === sym);
@@ -1172,9 +1255,13 @@
       }
     } catch (_) {}
 
-    // Init
+    // Init + PWA shortcut deep-link (?tab=...)
     renderAll();
     calcDecision();
+    try {
+      const pTab = new URLSearchParams(location.search).get('tab');
+      if (pTab && document.getElementById('tab-' + pTab)) switchTab(pTab);
+    } catch (_) {}
   </script>
 </body>
 </html>

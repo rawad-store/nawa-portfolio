@@ -252,7 +252,7 @@
     </svg></button>
         <div class="min-w-0">
           <div id="compactTabTitle" class="text-sm font-extrabold truncate">الأسهم والصفقات</div>
-          <div id="compactWealthSub" class="text-[11px] ltr sensitive-num" style="color:var(--muted)">—</div>
+          <div id="compactWealthSub" class="text-[11px] sensitive-num" style="color:var(--muted)">—</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -543,13 +543,13 @@
         <button type="button" data-hfilter="over" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition">تركّز عالٍ</button>
       </div>
 
-      <div class="card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input id="holdSearch" type="text" placeholder="ابحث بالرمز أو اسم السهم..." class="inp max-w-xs" />
-          <select id="holdSector" class="inp max-w-[190px]">
+      <div class="card p-3.5 sm:p-4 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 flex-1">
+          <input id="holdSearch" type="text" placeholder="ابحث بالرمز أو اسم السهم..." class="inp col-span-2 sm:flex-1 sm:min-w-[180px]" />
+          <select id="holdSector" class="inp w-full sm:w-44">
             <option value="">كل القطاعات</option>
           </select>
-          <select id="holdSort" class="inp max-w-[190px]">
+          <select id="holdSort" class="inp w-full sm:w-48">
             <option value="valDesc">الأعلى قيمة سوقية</option>
             <option value="chgDesc">الأعلى صعوداً لحظياً %</option>
             <option value="chgAsc">الأكثر تراجعاً لحظياً %</option>
@@ -557,17 +557,17 @@
             <option value="pnlPctAsc">الأقل أداءً %</option>
             <option value="weightDesc">الأكبر وزناً %</option>
           </select>
-          <button id="btnResetHoldFilters" type="button" class="hidden px-2.5 py-2 rounded-xl text-xs font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">✕ مسح الفلتر</button>
+          <button id="btnResetHoldFilters" type="button" class="hidden col-span-2 sm:col-span-1 px-3 py-2 rounded-xl text-xs font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">✕ مسح الفلتر</button>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnOpenDcaSim" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+          <button id="btnOpenTrade" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition text-center">
+            ⚡ تسجيل صفقة
+          </button>
+          <button id="btnOpenAddStock" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-center">
+            + إضافة سهم
+          </button>
+          <button id="btnOpenDcaSim" type="button" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold card-soft text-amber-400 hover:border-amber-500/50 transition text-center">
             🧮 حاسبة تعديل المتوسط
-          </button>
-          <button id="btnOpenTrade" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
-            ⚡ تسجيل صفقة شراء / بيع
-          </button>
-          <button id="btnOpenAddStock" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
-            + إضافة سهم جديد
           </button>
         </div>
       </div>
@@ -604,10 +604,10 @@
             <h2 class="text-base font-bold">التحليل الفني الفوري للبورصة المصرية (سنة / 6 أشهر)</h2>
             <span class="text-xs ltr" style="color: var(--muted)">RSI(14) • EMA20 • EMA50 • ATR(14)</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="techStockSelect" class="inp max-w-xs"></select>
-            <input id="techCustomSym" type="text" placeholder="أو اكتب رمزاً مثل COMI" class="inp max-w-[160px] ltr uppercase" />
-            <button id="btnRunTech" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <select id="techStockSelect" class="inp col-span-2 sm:flex-1 sm:min-w-[200px]"></select>
+            <input id="techCustomSym" type="text" placeholder="رمز مثل COMI" class="inp w-full sm:w-36 ltr uppercase" />
+            <button id="btnRunTech" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
               تحليل السهم
             </button>
           </div>
@@ -640,28 +640,28 @@
               تُجلب تلقائياً بعد إغلاق الجلسة (14:40 بتوقيت القاهرة) من البورصة المصرية / حابي، مع تحليل اتجاه السيولة الذكية والمؤسسات
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnFetchFlows" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button id="btnFetchFlows" type="button" class="col-span-2 sm:col-span-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-center">
               ↻ جلب حركة اليوم تلقائياً
             </button>
-            <button id="btnToggleFlowPaste" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
-              📋 لصق من مباشر / إدخال يدوي
+            <button id="btnToggleFlowPaste" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition text-center">
+              📋 لصق / إدخال يدوي
             </button>
-            <button id="btnExportFlowsCsv" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition">
+            <button id="btnExportFlowsCsv" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition text-center">
               ⬇ تصدير CSV
             </button>
           </div>
         </div>
 
-        <div id="flowSmartVerdict" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="flowSmartVerdict" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3"></div>
         <div id="flowSmartMeter" class="grid grid-cols-1 lg:grid-cols-12 gap-3"></div>
         <div id="flow10Intel" class="card-soft p-4 space-y-3"></div>
 
         <div id="flowPasteBox" class="hidden card-soft p-4 space-y-3">
           <div class="text-xs font-bold">لصق ملخص مباشر أو البورصة اليومي (أو تعديل رابط المصدر):</div>
-          <div class="flex flex-wrap gap-2">
-            <input id="flowSourceUrl" type="url" class="inp ltr flex-1" placeholder="https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx" />
-            <input id="flowDateInp" type="date" class="inp ltr w-40" />
+          <div class="grid grid-cols-1 sm:flex gap-2">
+            <input id="flowSourceUrl" type="url" class="inp ltr sm:flex-1" placeholder="https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx" />
+            <input id="flowDateInp" type="date" class="inp ltr w-full sm:w-44" />
           </div>
           <textarea id="flowPasteText" rows="3" class="inp" placeholder="الصق نص خبر مباشر مثل: اتجهت تعاملات الأجانب نحو الشراء بصافي 145.2 مليون جنيه بينما سجل المصريون صافي بيع 98 مليون..."></textarea>
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
@@ -785,8 +785,8 @@
               <input id="decWinProb" type="number" step="1" min="5" max="95" class="inp ltr" placeholder="آلي" />
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-            <button id="btnCalcDec" type="button" class="w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-xs sm:text-sm">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+            <button id="btnCalcDec" type="button" class="col-span-2 sm:col-span-1 w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-xs sm:text-sm">
               تحليل الخطة
             </button>
             <button id="btnExecDecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition text-xs sm:text-sm">
@@ -813,7 +813,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="card p-5 space-y-3.5">
           <h2 class="text-base font-bold">هيكل رأس المال المستثمر والتدفقات</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
             <div>
               <label for="capOps" class="block text-xs mb-1" style="color: var(--muted)">إيداعات العمليات (ج.م)</label>
               <input id="capOps" type="number" step="0.01" class="inp ltr" />
@@ -842,12 +842,12 @@
               <label for="capLimit" class="block text-xs mb-1" style="color: var(--muted)">حد التركّز الآمن للسهم الواحد %</label>
               <input id="capLimit" type="number" step="1" min="5" max="100" class="inp ltr" />
             </div>
-            <div>
+            <div class="col-span-2 sm:col-span-1">
               <label for="capProxy" class="block text-xs mb-1" style="color: var(--muted)">رابط بروكسي البورصة الحية</label>
               <input id="capProxy" type="url" class="inp ltr" />
             </div>
           </div>
-          <button id="btnSaveCapital" type="button" class="px-4 py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+          <button id="btnSaveCapital" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
             حفظ وتحديث مؤشرات المحفظة
           </button>
         </div>
@@ -857,15 +857,15 @@
           <div id="zakatBox" class="card-soft p-4 space-y-2.5 text-sm"></div>
           <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border)">
             <div class="text-xs font-bold" style="color: var(--muted)">إدارة البيانات والنسخ الاحتياطي المحلي</div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btnExportJson" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">⬇ تصدير نسخة JSON</button>
-              <button id="btnExportCsv" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">⬇ تصدير جدول CSV</button>
-              <button id="btnCopySummary" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📋 نسخ ملخص المحفظة</button>
-              <label class="px-3.5 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition cursor-pointer">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button id="btnExportJson" type="button" class="px-3 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">⬇ تصدير JSON</button>
+              <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">⬇ تصدير CSV</button>
+              <button id="btnCopySummary" type="button" class="px-3 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">📋 نسخ الملخص</button>
+              <label class="px-3 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition cursor-pointer text-center">
                 ⬆ استيراد JSON
                 <input id="inpImportJson" type="file" accept=".json" class="hidden" />
               </label>
-              <button id="btnResetSeed" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600/20 text-rose-400 border border-rose-500/30 hover:bg-rose-600/30 transition">
+              <button id="btnResetSeed" type="button" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600/20 text-rose-400 border border-rose-500/30 hover:bg-rose-600/30 transition text-center">
                 ↺ استعادة البيانات الأصلية
               </button>
             </div>
@@ -884,9 +884,9 @@
               <button id="btnLockNow" type="button" class="py-2 px-3 rounded-xl text-xs font-bold card-soft text-amber-400 hover:border-amber-500/50 transition">🔒 قفل الآن</button>
               <button id="btnDisableLock" type="button" class="py-2 px-3 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition">🔓 إيقاف القفل</button>
             </div>
-            <div class="flex items-center justify-between gap-3 pt-1">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
               <label for="secAutoLockSelect" class="text-xs" style="color: var(--muted)">القفل التلقائي عند الخروج للخلفية:</label>
-              <select id="secAutoLockSelect" class="inp w-auto text-xs py-1.5 px-2.5">
+              <select id="secAutoLockSelect" class="inp w-full sm:w-auto text-xs py-2 sm:py-1.5 px-2.5">
                 <option value="0">فوري عند الخروج</option>
                 <option value="60000">بعد دقيقة واحدة</option>
                 <option value="180000" selected>بعد 3 دقائق</option>
@@ -1758,7 +1758,7 @@
 
     function renderPulseBar(totals) {
       const uPos = totals.unrealized >= 0;
-      const wHtml = `<span>${fmtNum(totals.totalBalance, 0)} ج.م</span> <span class="${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
+      const wHtml = `<span class="ltr">${fmtNum(totals.totalBalance, 0)}</span> ج.م <span class="ltr font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
       if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
       if ($('compactWealthSub')) $('compactWealthSub').innerHTML = wHtml;
       const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
@@ -1860,13 +1860,13 @@
 
       const uSign = totals.unrealized >= 0 ? '+' : '';
       $('kpiUnrealized').textContent = `${uSign}${fmtNum(totals.unrealized)} ج.م`;
-      $('kpiUnrealized').className = `text-2xl font-black mt-1.5 ltr sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiUnrealized').className = `text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       $('kpiUnrealizedPct').textContent = `${uSign}${totals.unrealizedPct.toFixed(2)}% من التكلفة`;
       $('kpiUnrealizedPct').className = `text-xs mt-1 font-bold ltr ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
       const tSign = totals.totalProfit >= 0 ? '+' : '';
       $('kpiTotalProfit').textContent = `${tSign}${fmtNum(totals.totalProfit)} ج.م`;
-      $('kpiTotalProfit').className = `text-2xl font-black mt-1.5 ltr sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiTotalProfit').className = `text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       $('kpiTotalRoi').textContent = `${tSign}${totals.totalRoi.toFixed(2)}% على رأس المال المستثمر`;
       $('kpiTotalRoi').className = `text-xs mt-1 font-bold ltr ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
@@ -2070,12 +2070,12 @@
             </div>
           </div>
 
-          <div class="pt-3 border-t flex flex-wrap items-center gap-2" style="border-color:var(--border)">
-            <span class="text-[11px] font-bold ml-1" style="color:var(--muted)">إجراءات سريعة:</span>
-            <button type="button" data-ov-act="trade" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">⚡ تسجيل صفقة</button>
-            <button type="button" data-ov-act="tech" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📈 التحليل الفني</button>
-            <button type="button" data-ov-act="decision" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">🧠 حاسبة القرار</button>
-            <button type="button" data-ov-act="copy" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">📋 نسخ ملخص المحفظة</button>
+          <div class="pt-3 border-t grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" style="border-color:var(--border)">
+            <span class="col-span-2 sm:col-span-1 text-[11px] font-bold ml-1" style="color:var(--muted)">إجراءات سريعة:</span>
+            <button type="button" data-ov-act="trade" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition text-center">⚡ تسجيل صفقة</button>
+            <button type="button" data-ov-act="tech" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">📈 التحليل الفني</button>
+            <button type="button" data-ov-act="decision" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">🧠 حاسبة القرار</button>
+            <button type="button" data-ov-act="copy" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">📋 نسخ الملخص</button>
           </div>
         `;
         $('ovExecutiveHero').querySelectorAll('[data-ov-act]').forEach(btn => {
@@ -2401,25 +2401,25 @@
         const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
         const dSign = totals.dayPnl >= 0 ? '+' : '';
         $('holdingsQuickStrip').innerHTML = `
-          <div class="card p-3">
+          <div class="card p-3 space-y-1">
             <div class="text-[11px]" style="color:var(--muted)">القيمة السوقية</div>
-            <b class="text-base ltr sensitive-num">${fmtNum(totals.marketVal)} ج.م</b>
-            <div class="text-[11px] font-bold ltr ${dCls} mt-0.5">اليوم: ${dSign}${fmtNum(totals.dayPnl, 0)} (${dSign}${totals.dayPnlPct.toFixed(2)}%)</div>
+            <div class="text-base font-extrabold sensitive-num"><span class="ltr">${fmtNum(totals.marketVal)}</span> <span class="text-xs font-semibold" style="color:var(--muted)">ج.م</span></div>
+            <div class="text-[11px] font-bold ${dCls}">اليوم: <span class="ltr">${dSign}${fmtNum(totals.dayPnl, 0)} (${dSign}${totals.dayPnlPct.toFixed(2)}%)</span></div>
           </div>
-          <div class="card p-3">
+          <div class="card p-3 space-y-1">
             <div class="text-[11px]" style="color:var(--muted)">إجمالي التكلفة</div>
-            <b class="text-base ltr sensitive-num">${fmtNum(totals.costBasis)} ج.م</b>
-            <div class="text-[11px] mt-0.5" style="color:var(--muted)"><span class="text-emerald-400 font-bold">${winCnt} رابحة</span> • <span class="text-rose-400 font-bold">${lossCnt} خاسرة</span></div>
+            <div class="text-base font-extrabold sensitive-num"><span class="ltr">${fmtNum(totals.costBasis)}</span> <span class="text-xs font-semibold" style="color:var(--muted)">ج.م</span></div>
+            <div class="text-[11px]" style="color:var(--muted)"><span class="text-emerald-400 font-bold">${winCnt} رابحة</span> • <span class="text-rose-400 font-bold">${lossCnt} خاسرة</span></div>
           </div>
-          <div class="card p-3">
+          <div class="card p-3 space-y-1">
             <div class="text-[11px]" style="color:var(--muted)">الربح غير المحقق</div>
-            <b class="text-base ltr sensitive-num ${uCls}">${uSign}${fmtNum(totals.unrealized)} ج.م</b>
-            <div class="text-[11px] font-bold ltr ${uCls} mt-0.5">${uSign}${totals.unrealizedPct.toFixed(2)}% من التكلفة</div>
+            <div class="text-base font-extrabold sensitive-num ${uCls}"><span class="ltr">${uSign}${fmtNum(totals.unrealized)}</span> <span class="text-xs font-semibold">ج.م</span></div>
+            <div class="text-[11px] font-bold ${uCls}"><span class="ltr">${uSign}${totals.unrealizedPct.toFixed(2)}%</span> من التكلفة</div>
           </div>
-          <div class="card p-3">
+          <div class="card p-3 space-y-1">
             <div class="text-[11px]" style="color:var(--muted)">الكاش المتاح للصفقات</div>
-            <b class="text-base ltr sensitive-num text-teal-400">${fmtNum(totals.cash)} ج.م</b>
-            <div class="text-[11px] ltr mt-0.5" style="color:var(--muted)">السيولة: ${totals.cashRatio.toFixed(1)}%</div>
+            <div class="text-base font-extrabold sensitive-num text-teal-400"><span class="ltr">${fmtNum(totals.cash)}</span> <span class="text-xs font-semibold">ج.م</span></div>
+            <div class="text-[11px]" style="color:var(--muted)">السيولة: <span class="ltr font-bold">${totals.cashRatio.toFixed(1)}%</span></div>
           </div>
         `;
       }
@@ -3150,7 +3150,7 @@
             <span class="font-bold text-teal-400">سلم الأسعار وخطة تأمين الصفقة</span>
             <span class="ltr text-[11px]" style="color:var(--muted)">1R = ${(entry - stop).toFixed(2)} ج.م</span>
           </div>
-          <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div class="rounded-xl p-2 bg-rose-500/10 border border-rose-500/25">
               <div class="text-[10px] text-rose-400">الوقف</div>
               <b class="ltr">${stop.toFixed(2)}</b>
@@ -3732,18 +3732,18 @@
         `• الربح الكلي: ${t.totalProfit >= 0 ? '+' : ''}${fmtNum(t.totalProfit)} ج.م (${t.totalRoi.toFixed(2)}%)`,
         `• الكاش المتاح: ${fmtNum(t.cash)} ج.م`
       ].join('\n');
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(lines);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = lines; document.body.appendChild(ta); ta.select();
-          document.execCommand('copy'); ta.remove();
-        }
-        showToast('✔ تم نسخ ملخص المحفظة إلى الحافظة');
-      } catch (_) {
-        showToast('تعذر النسخ تلقائياً', true);
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(lines); copied = true; } catch (_) {}
       }
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = lines; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+      showToast(copied ? '✔ تم نسخ ملخص المحفظة إلى الحافظة' : 'تعذر النسخ تلقائياً', !copied);
     });
     $('btnExportCsv').addEventListener('click', () => {
       const totals = computeTotals();
@@ -3861,13 +3861,19 @@
         `الكمية المعتمدة: ${p.shares.toLocaleString('en-US')} سهم (${fmtNum(p.posVal, 0)} ج.م)`,
         `الدخول: ${p.entry.toFixed(2)} | الوقف: ${p.stop.toFixed(2)} | هدف 1: ${p.t1.toFixed(2)} | هدف 2: ${p.t2.toFixed(2)}`
       ].join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(() => showToast('✔ تم نسخ خطة الصفقة')).catch(() => showToast('تعذر النسخ', true));
-      } else {
+      const fallbackCopy = () => {
         const ta = document.createElement('textarea');
-        ta.value = txt; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); showToast('✔ تم نسخ خطة الصفقة'); } catch (_) {}
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
         ta.remove();
+        showToast(ok ? '✔ تم نسخ خطة الصفقة' : 'تعذر النسخ', !ok);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('✔ تم نسخ خطة الصفقة')).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
       }
     });
 

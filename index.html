@@ -796,6 +796,39 @@
         </div>
 
         <div id="recCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- Deep Quantitative Layer: Capital Allocator & Rotation Engine + Score vs Headroom Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 pt-2 border-t" style="border-color: var(--border)">
+          <div id="recAllocPanel" class="lg:col-span-7 card-soft p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold">⚖️ مُوزّع السيولة الذكي وخطة الشرائح</h3>
+                <p class="text-[11px]" style="color: var(--muted)">توزيع نسبي مرجّح بمربع الجودة (<span class="ltr">Score²</span>) مع الالتزام الصارم بسقف التركّز وصافي العمولة</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="recDeployAmt" type="number" step="500" min="0" class="inp ltr w-28 sm:w-32 text-xs py-1.5" aria-label="مبلغ السيولة للتوزيع بالجنيه" placeholder="المبلغ ج.م" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+              <button type="button" data-alloc-preset="zakatFree" class="px-2.5 py-1 rounded-lg card hover:border-emerald-500/50 font-bold text-emerald-400 transition">الحر بعد الزكاة</button>
+              <button type="button" data-alloc-preset="ext" class="px-2.5 py-1 rounded-lg card hover:border-teal-500/50 font-bold text-teal-400 transition">السيولة المتاحة</button>
+              <button type="button" data-alloc-preset="trim" class="px-2.5 py-1 rounded-lg card hover:border-amber-500/50 font-bold text-amber-400 transition">فائض تقليص التركّز</button>
+              <button type="button" data-alloc-preset="cash" class="px-2.5 py-1 rounded-lg card hover:border-teal-500/50 font-bold transition">كاش التطبيق</button>
+              <button type="button" data-alloc-preset="25000" class="px-2.5 py-1 rounded-lg card hover:border-teal-500/50 font-bold ltr transition">25,000</button>
+            </div>
+            <div id="recAllocBody" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-5 card-soft p-3.5 sm:p-4 flex flex-col justify-between space-y-2">
+            <div>
+              <h3 class="text-sm font-extrabold">📊 خريطة الجودة مقابل سعة التركّز</h3>
+              <p class="text-[11px]" style="color: var(--muted)">اضغط على أي سهم لتحميل خطته فوراً في حاسبة القرار</p>
+            </div>
+            <div class="relative h-64">
+              <canvas id="chartRecCompare"></canvas>
+            </div>
+          </div>
+        </div>
         <div class="text-[11px] pt-1 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border); color: var(--muted)">
           <span>* الترتيب أداة مساعدة لإدارة المخاطر وتحديد الأولويات مبنية على بيانات محفظتك والسوق المسجلة وليست نصيحة مالية ملزمة.</span>
           <span id="recMethodologyHint" class="ltr text-[10.5px]">25% أداء فعلي • 20% لحظي • 25% فني • 15% تدفقات • 15% تركّز</span>
@@ -1173,7 +1206,7 @@
     };
 
     let state = loadState();
-    let chartAlloc = null, chartDecision = null, chartCapitalMix = null;
+    let chartAlloc = null, chartDecision = null, chartCapitalMix = null, chartRecCompare = null;
     let chartPnl = null;
     let chartTech = null;
     let chartFlows = null;
@@ -3282,7 +3315,9 @@
           else sLive = 36;
         }
         if (alertDistPct != null) {
-          if (alertDistPct >= 0 && alertDistPct <= 6.5) sLive = Math.min(100, sLive + 14);
+          if (alertDistPct >= 0 && alertDistPct <= 6.0) sLive = Math.min(100, sLive + 14);
+          else if (alertDistPct > 6.0 && alertDistPct <= 8.0) sLive = Math.min(100, sLive + 7);
+          else if (alertDistPct > 8.0) sLive = Math.max(30, sLive - 6);
           else if (alertDistPct < 0 && alertDistPct >= -4) sLive = Math.min(100, sLive + 8);
         }
 
@@ -3357,9 +3392,9 @@
           category = 'hold';
           badge = `تجاوز تركّز (${h.weight.toFixed(1)}% > ${limitPct}%)`;
           badgeCls = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-        } else if (totalScore >= 73 && h.pnlPct >= -20) {
+        } else if (totalScore >= 76 && h.pnlPct >= -15 && (alertDistPct == null || alertDistPct <= 8.5)) {
           category = 'buy';
-          badge = 'أفضل شراء لحظي';
+          badge = (fo3 < -150 || inst3 < -150) ? 'أفضل شراء لحظي (انتقائي)' : 'أفضل شراء لحظي';
           badgeCls = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35';
         } else if (totalScore >= 61 && h.pnlPct >= -22) {
           category = 'staged';
@@ -3412,6 +3447,18 @@
       });
 
       items.sort((a, b) => b.totalScore - a.totalScore || b.headroomPct - a.headroomPct);
+      // Cap top immediate-buy label to the top 2 eligible candidates; demote lower ranks to staged accumulation
+      let buySeen = 0;
+      items.forEach(it => {
+        if (it.category === 'buy') {
+          buySeen++;
+          if (buySeen > 2) {
+            it.category = 'staged';
+            it.badge = 'تعزيز متدرج عند الدعم';
+            it.badgeCls = 'bg-teal-500/15 text-teal-400 border-teal-500/30';
+          }
+        }
+      });
       return { items, totals, cumFo10, fo3, inst3, lastTurn, wCfg };
     }
 
@@ -3540,6 +3587,189 @@
           </div>
         `;
       }).join('');
+      renderRecDeepLayer();
+    }
+
+    function computeOptimalDeployment(budget, mode = 'balanced') {
+      const { items, totals } = scorePortfolioForIntradayBuy(mode);
+      const cleanBudget = Math.max(0, Number(budget) || 0);
+      const feePct = Math.max(0, Math.min(5, parseFloat(typeof $ === 'function' && $('decFeePct') ? $('decFeePct').value : '0.35') || 0.35));
+      const buyFeeRate = feePct / 200;
+      const limitFrac = Math.min(0.95, Math.max(0.05, (Number(state.limitPct) || 30) / 100));
+
+      // Exact EGP freed if overweight stocks are trimmed back to limitPct
+      const trimCandidates = items.filter(x => x.weight > (Number(state.limitPct) || 30));
+      const trimExcessEgp = trimCandidates.reduce((sum, x) => sum + Math.max(0, x.mv - totals.marketVal * limitFrac), 0);
+
+      const eligible = items.filter(x => x.headroomPct > 0 && (x.category === 'buy' || x.category === 'staged')).slice(0, 4);
+      if (cleanBudget <= 0 || !eligible.length) {
+        return { rows: [], deployed: 0, residual: cleanBudget, trimCandidates, trimExcessEgp, items, feePct };
+      }
+
+      const extAdd = Math.max(0, cleanBudget - totals.cash);
+      const postPortMv = totals.marketVal + cleanBudget;
+      const maxAllowedPerStock = postPortMv * limitFrac;
+
+      const weightSum = eligible.reduce((s, x) => s + (x.totalScore * x.totalScore), 0) || 1;
+      let remaining = cleanBudget;
+      const rows = eligible.map(it => {
+        const targetShare = (it.totalScore * it.totalScore) / weightSum;
+        const capByConc = Math.max(0, maxAllowedPerStock - it.mv);
+        const rawAlloc = Math.min(cleanBudget * targetShare, capByConc, remaining);
+        const unitCost = it.entry * (1 + buyFeeRate);
+        const shares = unitCost > 0 ? Math.floor(rawAlloc / unitCost) : 0;
+        const actualSpend = shares * unitCost;
+        remaining = Math.max(0, remaining - actualSpend);
+        const tr1 = Math.ceil(shares * 0.5);
+        const tr2 = Math.max(0, shares - tr1);
+        const postWt = postPortMv > 0 ? ((it.mv + shares * it.entry) / postPortMv) * 100 : it.weight;
+        return {
+          sym: it.sym,
+          name: it.name,
+          score: it.totalScore,
+          entry: it.entry,
+          stop: it.stop,
+          t1: it.t1,
+          t2: it.t2,
+          rr: it.rr,
+          shares,
+          tr1,
+          tr2,
+          spend: actualSpend,
+          postWt,
+          extAdd
+        };
+      });
+
+      const addedEquityVal = rows.reduce((s, r) => s + r.shares * r.entry, 0);
+      const exactPostMv = totals.marketVal + addedEquityVal;
+      rows.forEach(r => {
+        const curH = items.find(x => x.sym === r.sym);
+        const baseMv = curH ? curH.mv : 0;
+        r.postWt = exactPostMv > 0 ? ((baseMv + r.shares * r.entry) / exactPostMv) * 100 : r.postWt;
+      });
+      const deployed = rows.reduce((s, r) => s + r.spend, 0);
+      const residual = Math.max(0, cleanBudget - deployed);
+      return { rows, deployed, residual, trimCandidates, trimExcessEgp, items, feePct, exactPostMv };
+    }
+
+    function renderRecDeepLayer() {
+      const body = $('recAllocBody');
+      if (!body) return;
+      const mode = state.recMode || 'balanced';
+      const inp = $('recDeployAmt');
+      const pre = computeOptimalDeployment(0, mode);
+      if (inp && !inp.dataset.initialized) {
+        const zakatEstInit = Math.max(0, computeTotals().totalBalance * 0.025);
+        const freeZakatInit = Math.max(0, Math.floor((+(state.capital.extCash || 0)) - zakatEstInit));
+        const defaultAmt = freeZakatInit || Math.floor(state.capital.extCash || 0) || Math.round(pre.trimExcessEgp) || Math.floor(state.capital.cash || 0);
+        inp.value = defaultAmt;
+        inp.dataset.initialized = '1';
+      }
+      const budget = Math.max(0, parseFloat(inp ? inp.value : '0') || 0);
+      const plan = computeOptimalDeployment(budget, mode);
+      const activeRows = plan.rows.filter(r => r.shares > 0);
+      const trimNote = plan.trimCandidates.length
+        ? `<div class="rounded-xl px-2.5 py-2 border border-amber-500/30 bg-amber-500/10 text-[11px]">
+            ♻ <b>فرصة تدوير تركّز:</b> تقليص ${plan.trimCandidates.map(c => `<b class="ltr">${esc(c.sym)}</b> (${c.weight.toFixed(1)}% ← ${state.limitPct}%)`).join('، ')} يحرّر <b class="ltr text-amber-400">~${fmtNum(plan.trimExcessEgp, 0)} ج.م</b> لإعادة ضخها في المرشحين الأعلى جودة دون زيادة المخاطرة الكلية.
+          </div>`
+        : `<div class="rounded-xl px-2.5 py-2 border border-emerald-500/25 bg-emerald-500/10 text-[11px] text-emerald-400">✔ جميع مراكز المحفظة حالياً ضمن سقف التركّز المحدد (${state.limitPct}%).</div>`;
+
+      const rowsHtml = activeRows.length
+        ? activeRows.map(r => `
+            <div class="card p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <b class="ltr text-xs">${esc(r.sym)}</b>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold ltr">${r.score}/100</span>
+                  <span class="text-[10px]" style="color:var(--muted)">الوزن بعد الضخ: <b class="ltr">${r.postWt.toFixed(1)}%</b></span>
+                </div>
+                <div class="text-[10.5px] mt-0.5" style="color:var(--muted)">
+                  شريحة 1 فوري: <b class="ltr">${r.tr1.toLocaleString('en-US')}</b> • شريحة 2 عند الدعم: <b class="ltr">${r.tr2.toLocaleString('en-US')}</b> سهم
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-left ltr">
+                  <div class="font-extrabold text-teal-400">${fmtNum(r.spend, 0)} ج.م</div>
+                  <div class="text-[10px]" style="color:var(--muted)">${r.shares.toLocaleString('en-US')} سهم • R:R ${r.rr.toFixed(2)}</div>
+                </div>
+                <button type="button" data-alloc-load="${esc(r.sym)}" data-alloc-amt="${Math.round(r.spend)}" class="px-2 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] font-bold transition">تحميل</button>
+              </div>
+            </div>`).join('')
+        : `<div class="card p-3 text-center text-[11px]" style="color:var(--muted)">أدخل مبلغاً أكبر من سعر سهم واحد لعرض خطة التوزيع والشرائح (أو اضغط «السيولة المتاحة» / «فائض تقليص التركّز»).</div>`;
+
+      body.innerHTML = `
+        ${rowsHtml}
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]" style="color:var(--muted)">
+          <span>الموزّع فعلياً (شامل عمولة شراء ${(plan.feePct / 2).toFixed(3)}%): <b class="ltr text-teal-400">${fmtNum(plan.deployed, 2)} ج.م</b></span>
+          <span>المتبقي غير الموزّع: <b class="ltr">${fmtNum(plan.residual, 2)} ج.م</b></span>
+        </div>
+        ${trimNote}
+      `;
+
+      // Render Comparative Quality Score vs Concentration Headroom Chart
+      if (typeof Chart !== 'undefined' && $('chartRecCompare')) {
+        const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
+        const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
+        const labels = plan.items.map(x => x.sym);
+        const scores = plan.items.map(x => x.totalScore);
+        const barColors = plan.items.map(x =>
+          x.headroomPct <= 0 ? 'rgba(244,63,94,0.82)'
+          : x.category === 'buy' ? 'rgba(16,185,129,0.88)'
+          : x.category === 'staged' ? 'rgba(20,184,166,0.82)'
+          : 'rgba(245,158,11,0.78)'
+        );
+        if (chartRecCompare) chartRecCompare.destroy();
+        chartRecCompare = new Chart($('chartRecCompare'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'درجة الجودة (/100)',
+              data: scores,
+              backgroundColor: barColors,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (!els || !els.length) return;
+              const picked = plan.items[els[0].index];
+              if (!picked) return;
+              if ($('decCustomSym')) $('decCustomSym').value = '';
+              if ($('decStock')) $('decStock').value = picked.sym;
+              if ($('decEntry')) $('decEntry').value = picked.entry.toFixed(2);
+              if ($('decStop')) $('decStop').value = picked.stop.toFixed(2);
+              if ($('decT1')) $('decT1').value = picked.t1.toFixed(2);
+              if ($('decT2')) $('decT2').value = picked.t2.toFixed(2);
+              if ($('decCap') && picked.suggestedBudget > 0) $('decCap').value = picked.suggestedBudget;
+              renderDecisionBuyRadar();
+              calcDecision();
+              if ($('decCalculatorAnchor')) $('decCalculatorAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                rtl: true,
+                textDirection: 'rtl',
+                callbacks: {
+                  label: ctx => {
+                    const it = plan.items[ctx.dataIndex];
+                    return ` ${ctx.parsed.x}/100 — سعة تركّز: ${it.headroomPct >= 0 ? '+' : ''}${it.headroomPct.toFixed(1)}% (${it.badge})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { min: 0, max: 100, ticks: { color: textCol, font: { size: 10 } }, grid: { color: gridCol } },
+              y: { ticks: { color: textCol, font: { family: 'Inter', size: 11, weight: '700' } }, grid: { display: false } }
+            }
+          }
+        });
+      }
     }
 
     async function scanAllPortfolioTechnicals() {
@@ -4472,6 +4702,47 @@
       state.recFilter = b.dataset.recFilter;
       saveState();
       renderDecisionBuyRadar();
+    });
+    if ($('recDeployAmt')) $('recDeployAmt').addEventListener('input', () => renderRecDeepLayer());
+    document.querySelectorAll('[data-alloc-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.allocPreset;
+        const pre = computeOptimalDeployment(0, state.recMode || 'balanced');
+        let val = 25000;
+        if (k === 'zakatFree') val = Math.max(0, Math.floor((+(state.capital.extCash || 0)) - computeTotals().totalBalance * 0.025));
+        else if (k === 'ext') val = Math.floor(state.capital.extCash || 0);
+        else if (k === 'trim') val = Math.round(pre.trimExcessEgp);
+        else if (k === 'cash') val = Math.floor(state.capital.cash || 0);
+        else val = Number(k) || 25000;
+        if ($('recDeployAmt')) {
+          $('recDeployAmt').value = val;
+          $('recDeployAmt').dataset.initialized = '1';
+        }
+        renderRecDeepLayer();
+      });
+    });
+    if ($('recAllocBody')) $('recAllocBody').addEventListener('click', e => {
+      const b = e.target.closest('[data-alloc-load]');
+      if (!b) return;
+      const sym = b.dataset.allocLoad;
+      const amt = Number(b.dataset.allocAmt) || 0;
+      const { items } = scorePortfolioForIntradayBuy(state.recMode || 'balanced');
+      const it = items.find(x => x.sym === sym);
+      if (!it) return;
+      if ($('decCustomSym')) $('decCustomSym').value = '';
+      if ($('decStock')) $('decStock').value = sym;
+      if ($('decEntry')) $('decEntry').value = it.entry.toFixed(2);
+      if ($('decStop')) $('decStop').value = it.stop.toFixed(2);
+      if ($('decT1')) $('decT1').value = it.t1.toFixed(2);
+      if ($('decT2')) $('decT2').value = it.t2.toFixed(2);
+      if ($('decCap') && amt > 0) {
+        $('decCap').value = amt;
+        $('decCap').dataset.userEdited = '1';
+      }
+      renderDecisionBuyRadar();
+      calcDecision();
+      if ($('decCalculatorAnchor')) $('decCalculatorAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`✔ تم تحميل حصة ${sym} (${fmtNum(amt, 0)} ج.م) في الحاسبة`);
     });
     if ($('btnScanAllPortfolioTech')) $('btnScanAllPortfolioTech').addEventListener('click', scanAllPortfolioTechnicals);
     if ($('btnCopyTopRecs')) $('btnCopyTopRecs').addEventListener('click', () => {

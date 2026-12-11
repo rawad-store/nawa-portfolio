@@ -775,16 +775,19 @@
               <input id="decT2" type="number" step="0.01" class="inp ltr" value="29.90" />
             </div>
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="decCap" class="text-xs" style="color: var(--muted)">السيولة المخصصة</label>
-                <button id="btnDecUseCash" type="button" class="text-[10px] font-bold text-teal-400 hover:underline">استخدام الكاش</button>
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <label for="decCap" class="text-[11px] sm:text-xs whitespace-nowrap" style="color: var(--muted)">السيولة (ج.م)</label>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="btnDecUseBe" type="button" title="ضبط السيولة على مبلغ التعادل الذكي للسهم" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-indigo-400 hover:border-indigo-500/50">تعادل</button>
+                  <button id="btnDecUseCash" type="button" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50">استخدام الكاش</button>
+                </div>
               </div>
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
             </div>
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
-                <label for="decRiskPct" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">المخاطرة %</label>
-                <div class="flex items-center gap-1 text-[10px]">
+                <label for="decRiskPct" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">أقصى مخاطرة %</label>
+                <div class="hidden sm:flex items-center gap-1 text-[10px]">
                   <button type="button" data-risk-preset="0.75" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">0.75%</button>
                   <button type="button" data-risk-preset="1.5" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">1.5%</button>
                   <button type="button" data-risk-preset="2.5" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">2.5%</button>
@@ -803,6 +806,11 @@
               </div>
               <input id="decWinProb" type="number" step="1" min="5" max="95" class="inp ltr" placeholder="آلي" />
             </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 sm:hidden text-[11px]">
+            <button type="button" data-risk-preset="0.75" class="py-1.5 rounded-lg card-soft font-bold">مخاطرة <span class="ltr">0.75%</span></button>
+            <button type="button" data-risk-preset="1.5" class="py-1.5 rounded-lg card-soft font-bold">مخاطرة <span class="ltr">1.5%</span></button>
+            <button type="button" data-risk-preset="2.5" class="py-1.5 rounded-lg card-soft font-bold">مخاطرة <span class="ltr">2.5%</span></button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
             <button id="btnCalcDec" type="button" class="col-span-2 sm:col-span-1 w-full py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition text-xs sm:text-sm">
@@ -1215,6 +1223,12 @@
         }, 40);
       }
       if (tabKey === 'decision') {
+        const symNow = getActiveDecSym();
+        const hNow = state.holdings.find(x => x.sym === symNow);
+        if (hNow && hNow.price < hNow.cost && $('decCap') && !$('decCap').dataset.userEdited) {
+          const dcaPlan = computeSmartDcaPlan(hNow, computeTotals());
+          if (dcaPlan.smartAmt > 0) $('decCap').value = dcaPlan.smartAmt;
+        }
         calcDecision();
         if (chartDecision) setTimeout(() => chartDecision.resize(), 40);
       }
@@ -2422,22 +2436,33 @@
       const flows10 = (state.flows || []).slice(-10);
       const netSmart10 = flows10.reduce((a, b) => a + (+b.fo || 0) + (+b.inst || 0), 0);
       const flowPositive = netSmart10 >= 0;
+      const tech = (typeof decTechCtx !== 'undefined' && decTechCtx[h.sym]) ? decTechCtx[h.sym] : null;
+      const buyFee = 0.00175; // 0.175% EGX buy brokerage + stamp
+      const rtFee = 0.0035;   // 0.35% round-trip breakeven adjustment
 
-      const oldBePct = h.price > 0 && h.cost > h.price ? ((h.cost / h.price - 1) * 100) : 0;
-      const halfBeAmt = oldBePct > 0 ? Math.round((h.qty * h.price) / 100) * 100 : 0;
-      // Target bounce: realistic 12-18% rebound if smart money is positive, or conservative 22% if cautious
-      const targetBouncePct = oldBePct > 0
-        ? Math.min(oldBePct * 0.55, flowPositive ? 15 : 22)
+      const oldBePct = h.price > 0 && (h.cost * (1 + rtFee)) > h.price
+        ? (((h.cost * (1 + rtFee)) / h.price - 1) * 100)
         : 0;
+      const halfBeAmt = oldBePct > 0 ? Math.round((h.qty * h.price * (1 + buyFee)) / 100) * 100 : 0;
+
+      // Multi-factor target bounce: tighter if oversold/uptrend + positive smart money; wider/conservative if downtrend/cautious flows
+      let baseTarget = flowPositive ? 15 : 22;
+      if (tech) {
+        if (tech.ema20 >= tech.ema50 && tech.rsi <= 55) baseTarget -= 2;
+        else if (tech.ema20 < tech.ema50 && tech.rsi > 45) baseTarget += 3;
+        if (tech.rsi < 32) baseTarget -= 2;
+      }
+      const targetBouncePct = oldBePct > 0 ? Math.min(oldBePct * 0.55, Math.max(10, baseTarget)) : 0;
       const targetR = targetBouncePct / 100;
       const rawBeAmt = (oldBePct > 0 && targetR > 0.01 && h.cost > h.price * (1 + targetR))
-        ? h.qty * ((h.cost - h.price * (1 + targetR)) / targetR)
+        ? h.qty * ((h.cost - h.price * (1 + targetR)) / targetR) * (1 + buyFee)
         : 0;
 
-      // Cap by concentration limit (and at least 1 share if valid)
-      const cappedSmart = maxSafeAdd > h.price ? Math.min(rawBeAmt || halfBeAmt, maxSafeAdd) : Math.min(rawBeAmt || halfBeAmt, portMv * 0.15);
+      const cappedSmart = maxSafeAdd > h.price
+        ? Math.min(rawBeAmt || halfBeAmt, maxSafeAdd)
+        : Math.min(rawBeAmt || halfBeAmt, portMv * 0.15);
       const smartAmt = oldBePct > 0
-        ? Math.max(Math.ceil(h.price), Math.round(cappedSmart / 100) * 100)
+        ? Math.max(Math.ceil(h.price * (1 + buyFee)), Math.round(cappedSmart / 100) * 100)
         : Math.max(0, Math.min(Math.round(maxSafeAdd / 100) * 100, Math.floor(state.capital.cash || 0)));
 
       return {
@@ -2447,6 +2472,9 @@
         targetBouncePct,
         netSmart10,
         flowPositive,
+        tech,
+        buyFee,
+        rtFee,
         oldBePct
       };
     }
@@ -2475,10 +2503,13 @@
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-          <button id="btnDcaSmart" type="button" class="py-1.5 px-2 rounded-lg font-bold bg-teal-500/15 text-teal-400 border border-teal-500/30 hover:bg-teal-500/25 transition truncate">✨ المقترح الذكي</button>
-          <button id="btnDcaHalf" type="button" class="py-1.5 px-2 rounded-lg font-bold card-soft hover:border-indigo-500/50 transition truncate">🎯 نصف التعادل</button>
-          <button id="btnDcaSafeMax" type="button" class="py-1.5 px-2 rounded-lg font-bold card-soft hover:border-amber-500/50 transition truncate">⚖️ سقف التركّز</button>
+        <div class="space-y-1">
+          <div class="grid grid-cols-3 gap-1.5 text-[10.5px] sm:text-[11px]">
+            <button id="btnDcaSmart" type="button" class="py-1.5 px-1.5 rounded-lg font-bold bg-teal-500/15 text-teal-400 border border-teal-500/30 hover:bg-teal-500/25 transition whitespace-nowrap">✨ المقترح</button>
+            <button id="btnDcaHalf" type="button" class="py-1.5 px-1.5 rounded-lg font-bold card-soft hover:border-indigo-500/50 transition whitespace-nowrap">🎯 النصف</button>
+            <button id="btnDcaSafeMax" type="button" class="py-1.5 px-1.5 rounded-lg font-bold card-soft hover:border-amber-500/50 transition whitespace-nowrap">🛡 حد ${state.limitPct}%</button>
+          </div>
+          <div class="text-[10px] leading-snug" style="color:var(--muted)">«المقترح» هو التوازن الموصى به؛ و«حد ${state.limitPct}%» يوضح أقصى سقف نظري قبل تضخم وزن السهم فقط.</div>
         </div>
         <div id="dcaPreview" class="card-soft p-3.5 text-xs space-y-2"></div>
         <div class="flex gap-2">
@@ -2494,13 +2525,19 @@
         const plan = computeSmartDcaPlan(h, curTotals);
         if (autoFillSmart) $('dcaBudget').value = plan.smartAmt;
         const budget = Math.max(0, +$('dcaBudget').value || 0);
-        const addShares = h.price > 0 ? Math.floor(budget / h.price) : 0;
-        const actualSpend = addShares * h.price;
+        const unitCostWithFee = h.price * (1 + plan.buyFee);
+        const addShares = unitCostWithFee > 0 ? Math.floor(budget / unitCostWithFee) : 0;
+        const actualSpend = addShares * unitCostWithFee;
         const newQty = h.qty + addShares;
         const newCost = newQty > 0 ? ((h.qty * h.cost) + actualSpend) / newQty : h.cost;
-        const oldBe = h.price > 0 && h.cost > h.price ? ((h.cost / h.price - 1) * 100) : 0;
-        const newBe = h.price > 0 && newCost > h.price ? ((newCost / h.price - 1) * 100) : 0;
+        const oldBe = plan.oldBePct;
+        const newBe = h.price > 0 && (newCost * (1 + plan.rtFee)) > h.price
+          ? (((newCost * (1 + plan.rtFee)) / h.price - 1) * 100)
+          : 0;
+        const beSaved = Math.max(0, oldBe - newBe);
         const costDrop = h.cost > 0 ? ((h.cost - newCost) / h.cost) * 100 : 0;
+        const tr1 = Math.ceil(addShares * 0.5);
+        const tr2 = Math.max(0, addShares - tr1);
         const curWeight = curTotals.marketVal > 0 ? ((h.qty * h.price) / curTotals.marketVal) * 100 : 0;
         const newWeight = (curTotals.marketVal + actualSpend) > 0 ? (((h.qty * h.price) + actualSpend) / (curTotals.marketVal + actualSpend)) * 100 : 0;
         const cashNote = actualSpend > state.capital.cash
@@ -2508,19 +2545,33 @@
           : `<div class="text-[11px] text-emerald-400">✔ الكاش المتاح (${fmtNum(state.capital.cash, 0)} ج.م) يغطي الصفقة بالكامل.</div>`;
         $('dcaPreview').innerHTML = `
           <div class="flex justify-between gap-2"><span>الكمية الحالية / المتوسط الحالي:</span><b class="ltr whitespace-nowrap">${h.qty.toLocaleString('en-US')} @ ${h.cost.toFixed(2)}</b></div>
-          <div class="flex justify-between gap-2"><span>الأسهم المضافة بالسعر الحالي (${h.price.toFixed(2)}):</span><b class="ltr text-teal-400 whitespace-nowrap">+${addShares.toLocaleString('en-US')} سهم (${fmtNum(actualSpend)} ج.م)</b></div>
+          <div class="flex justify-between gap-2"><span class="whitespace-nowrap">الأسهم المضافة (<span class="ltr">@${h.price.toFixed(2)}</span>):</span><b class="ltr text-teal-400 text-[11px] sm:text-xs text-left">+${addShares.toLocaleString('en-US')} سهم <span class="opacity-85">(${fmtNum(actualSpend)} ج.م)</span></b></div>
           <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>المتوسط الجديد المتوقع:</span><b class="ltr text-emerald-400 whitespace-nowrap">${newCost.toFixed(2)} ج.م (${costDrop >= 0 ? '-' : '+'}${Math.abs(costDrop).toFixed(1)}%)</b></div>
-          <div class="flex justify-between gap-2"><span>الصعود المطلوب للتعادل:</span><b class="ltr whitespace-nowrap">${oldBe > 0 ? `<span class="text-rose-400">+${oldBe.toFixed(1)}%</span> ← <span class="text-emerald-400">+${newBe.toFixed(1)}%</span>` : '<span class="text-emerald-400">فوق التعادل بالفعل</span>'}</b></div>
+          <div class="flex justify-between gap-2"><span>صافي التعادل (شامل 0.35% عمولة):</span><b class="ltr whitespace-nowrap">${oldBe > 0 ? `<span class="text-rose-400">+${oldBe.toFixed(1)}%</span> ← <span class="text-emerald-400">+${newBe.toFixed(1)}%</span>` : '<span class="text-emerald-400">فوق التعادل بالفعل</span>'}</b></div>
+          ${beSaved > 0.1 ? `<div class="flex justify-between gap-2 text-[11px]"><span>توفير فجوة الارتداد للتعادل:</span><b class="text-teal-400 whitespace-nowrap"><span class="ltr">−${beSaved.toFixed(1)}%</span> صعود أقل</b></div>` : ''}
+          ${addShares >= 2 ? `<div class="flex justify-between gap-2 text-[11px]" style="color:var(--muted)"><span>تقسيم التنفيذ (شريحتان):</span><b class="whitespace-nowrap"><span class="ltr">${tr1.toLocaleString('en-US')}</span> فوري + <span class="ltr">${tr2.toLocaleString('en-US')}</span> دعم (سهم)</b></div>` : ''}
           <div class="flex justify-between gap-2"><span>الوزن في المحفظة (الحد ${state.limitPct}%):</span><b class="ltr ${newWeight > state.limitPct ? 'text-amber-400' : 'text-teal-400'} whitespace-nowrap">${curWeight.toFixed(1)}% ← ${newWeight.toFixed(1)}%</b></div>
           <div class="space-y-1 pt-1">
             <div class="flex justify-between text-[10px]" style="color:var(--muted)"><span>تأثير التعديل على الوزن</span><span class="ltr">${Math.min(100, (newWeight / Math.max(1, state.limitPct)) * 100).toFixed(0)}% من السقف</span></div>
             <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full ${newWeight > state.limitPct ? 'bg-amber-400' : 'bg-teal-400'}" style="width:${Math.min(100, (newWeight / Math.max(1, state.limitPct)) * 100).toFixed(1)}%"></div></div>
           </div>
           <div class="pt-1.5 border-t space-y-1" style="border-color:var(--border)">
-            <div class="text-[11px]" style="color:var(--muted)">توصية التحليل: <b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b> — المقترح الآلي <b class="ltr text-teal-400">${fmtNum(plan.smartAmt, 0)} ج.م</b></div>
+            <div class="text-[11px] leading-relaxed" style="color:var(--muted)">توصية التحليل: <b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b>${plan.tech ? (plan.tech.ema20 < plan.tech.ema50 ? ' • اتجاه هابط (يفضّل الانتظار عند الدعم)' : ' • اتجاه صاعد داعم') : ''} — المقترح الآلي <b class="ltr text-teal-400 whitespace-nowrap">${fmtNum(plan.smartAmt, 0)} ج.م</b>${plan.targetBouncePct > 0 ? ` (يستهدف تعادل <b class="ltr">+${plan.targetBouncePct.toFixed(0)}%</b>)` : ''}</div>
             ${cashNote}
           </div>
         `;
+        const setDcaActive = (activeId) => {
+          const activeCls = 'py-1.5 px-2 rounded-lg font-bold bg-teal-500/20 text-teal-400 border border-teal-500/40 transition truncate';
+          const idleCls = 'py-1.5 px-2 rounded-lg font-bold card-soft hover:border-teal-500/40 transition truncate';
+          ['btnDcaSmart', 'btnDcaHalf', 'btnDcaSafeMax'].forEach(id => {
+            if ($(id)) $(id).className = id === activeId ? activeCls : idleCls;
+          });
+        };
+        const curVal = Math.round(+$('dcaBudget').value || 0);
+        if (curVal === Math.round(plan.smartAmt)) setDcaActive('btnDcaSmart');
+        else if (curVal === Math.round(plan.halfBeAmt)) setDcaActive('btnDcaHalf');
+        else if (curVal === Math.round(plan.maxSafeAmt)) setDcaActive('btnDcaSafeMax');
+        else setDcaActive('');
         $('btnDcaSmart').onclick = () => { $('dcaBudget').value = plan.smartAmt; updateDca(false); };
         $('btnDcaHalf').onclick = () => { $('dcaBudget').value = plan.halfBeAmt; updateDca(false); };
         $('btnDcaSafeMax').onclick = () => { $('dcaBudget').value = plan.maxSafeAmt; updateDca(false); };
@@ -3044,6 +3095,11 @@
         $('decStop').value = stop.toFixed(2);
         $('decT1').value = (last + 2.0 * risk).toFixed(2);
         $('decT2').value = (last + 3.5 * risk).toFixed(2);
+        const hMatch = state.holdings.find(x => x.sym === sym);
+        if (hMatch && hMatch.price < hMatch.cost && $('decCap')) {
+          const dcaPlan = computeSmartDcaPlan(hMatch, computeTotals());
+          if (dcaPlan.smartAmt > 0) $('decCap').value = dcaPlan.smartAmt;
+        }
         updateDecTechBanner(sym);
         calcDecision();
         showToast(`✔ تم سحب مستويات ${sym} بالـ ATR(${atr.toFixed(2)})`);
@@ -3113,14 +3169,19 @@
 
       const rrT1Net = t1GainPerShare / riskPerShare;
       const rrBlendedNet = blendedGainPerShare / riskPerShare;
-      const t1NetPct = ((t1 - entry) / entry) * 100 - feePct;
-      const t2NetPct = ((t2 - entry) / entry) * 100 - feePct;
-      const bePrice = entry * (1 + feePct / 100);
+      const halfFeeFrac = feePct / 200;
+      const netEntryCost = entry * (1 + halfFeeFrac);
+      const t1NetPct = netEntryCost > 0 ? (((t1 * (1 - halfFeeFrac) - netEntryCost) / netEntryCost) * 100) : 0;
+      const t2NetPct = netEntryCost > 0 ? (((t2 * (1 - halfFeeFrac) - netEntryCost) / netEntryCost) * 100) : 0;
+      const bePrice = entry * (1 + halfFeeFrac) / Math.max(0.5, 1 - halfFeeFrac);
       const beWinRate = rrBlendedNet > 0 ? (1 / (1 + rrBlendedNet)) * 100 : 100;
 
       const tech = decTechCtx[sym] || null;
-      const latestFlow = state.flows && state.flows.length ? state.flows[state.flows.length - 1] : null;
-      const smartScore = latestFlow ? ((+latestFlow.fo || 0) + (+latestFlow.inst || 0)) : 0;
+      const flows10 = (state.flows || []).slice(-10);
+      const latestFlow = flows10.length ? flows10[flows10.length - 1] : null;
+      const daySmart = latestFlow ? ((+latestFlow.fo || 0) + (+latestFlow.inst || 0)) : 0;
+      const avg10Smart = flows10.length ? (flows10.reduce((a, b) => a + (+b.fo || 0) + (+b.inst || 0), 0) / flows10.length) : 0;
+      const smartScore = 0.4 * daySmart + 0.6 * avg10Smart;
       const existing = state.holdings.find(h => h.sym === sym) || null;
       const existingVal = existing ? (existing.qty * existing.price) : 0;
       const sectorName = existing ? existing.sector : 'أخرى';
@@ -3152,7 +3213,7 @@
 
       const maxRiskBudget = equity * (riskPct / 100);
       const sharesRisk = Math.floor(maxRiskBudget / riskPerShare);
-      const sharesCash = Math.floor(cap / entry);
+      const sharesCash = Math.floor(cap / netEntryCost);
       const sharesKelly = halfKellyPct > 0 ? Math.floor((equity * (halfKellyPct / 100)) / entry) : 0;
 
       const maxAllowedStockVal = equity * (state.limitPct / 100);
@@ -3165,13 +3226,13 @@
         { k: 'السيولة المخصصة', n: sharesCash },
         { k: 'حد التركّز (' + state.limitPct + '%)', n: sharesConc }
       ];
-      if (tech) candidates.push({ k: 'تكافؤ التقلب (ATR)', n: sharesVol });
+      if (tech) candidates.push({ k: 'تذبذب السهم (ATR)', n: sharesVol });
       if (halfKellyPct > 0 && sharesKelly > 0) candidates.push({ k: 'نصف كيلي (Kelly)', n: sharesKelly });
 
       let optimalShares = Math.min(...candidates.map(c => c.n));
       if (expectancyR <= 0) optimalShares = 0;
       const binding = expectancyR <= 0
-        ? 'توقع رياضي سلبي (EV ≤ 0)'
+        ? 'العائد لا يبرر المخاطرة (EV ≤ 0)'
         : (candidates.slice().sort((a, b) => a.n - b.n)[0]?.k || 'ميزانية المخاطرة');
 
       const posVal = optimalShares * entry;
@@ -3199,6 +3260,10 @@
         warnings.push(`الوزن المجمع للسهم (${newStockWeight.toFixed(1)}%) يتجاوز حد التركّز (${state.limitPct}%)`);
       } else if (newStockWeight > state.limitPct * 0.8) {
         sConc = 17;
+      }
+      if (newSecWeight > 45) {
+        sConc = Math.max(0, sConc - 6);
+        warnings.push(`تركّز قطاع «${esc(sectorName)}» سيرتفع إلى ${newSecWeight.toFixed(1)}% (فوق 45%)`);
       }
       let sFlow = smartScore > 40 ? 15 : smartScore > 0 ? 11 : smartScore < -40 ? 4 : 8;
       if (smartScore < -40) warnings.push('تدفقات المؤسسات والأجانب سلبية حالياً');
@@ -3256,44 +3321,53 @@
         });
       }
 
+      const whyTxt = expectancyR <= 0
+        ? 'العائد المتوقع لا يغطي المخاطرة — يُنصح بتحسين سعر الدخول أو رفع الأهداف.'
+        : (aiScore >= 78
+          ? `صفقة متوازنة: كل 1 ج.م مخاطرة يستهدف ${rrBlendedNet.toFixed(1)} ج.م ربحاً، والمخاطرة محدودة عند ${riskPct}%.`
+          : (aiScore >= 60
+            ? `صفقة مقبولة بكمية منضبطة؛ التزم بالوقف (${stop.toFixed(2)}) وقسّم الدخول على دفعتين.`
+            : 'الجودة الكلية ضعيفة حالياً — انتظر إشارة فنية أو سيولة أوضح قبل التنفيذ.'));
+
       $('decOutput').innerHTML = `
         <div class="rounded-2xl border p-4 ${verdictCls}">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <div class="text-xs opacity-80">توصية محرك الذكاء الاصطناعي (${esc(sym || 'صفقة')})</div>
+              <div class="text-xs opacity-80">توصية المستشار الكمي (${esc(sym || 'صفقة')})</div>
               <div class="text-lg font-extrabold mt-0.5">${verdict}</div>
+              <div class="text-[11px] opacity-90 mt-1">${whyTxt}</div>
             </div>
-            <div class="text-center px-3.5 py-1.5 rounded-xl bg-black/20">
+            <div class="text-center px-3.5 py-1.5 rounded-xl bg-black/20 shrink-0">
               <div class="text-[10px] opacity-80">درجة الجودة</div>
               <div class="text-2xl font-black ltr">${aiScore}<span class="text-xs opacity-70">/100</span></div>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-[11px]">
-            <div>العائد/التوقع: <b class="ltr">${Math.round(sRR)}/35</b></div>
-            <div>الفني والـATR: <b class="ltr">${Math.round(sTech)}/25</b></div>
-            <div>توازن المحفظة: <b class="ltr">${Math.round(sConc)}/25</b></div>
-            <div>السيولة الذكية: <b class="ltr">${Math.round(sFlow)}/15</b></div>
+            <div>العائد والمخاطرة: <b class="ltr">${Math.round(sRR)}/35</b></div>
+            <div>الاتجاه والتذبذب: <b class="ltr">${Math.round(sTech)}/25</b></div>
+            <div>توازن الوزن: <b class="ltr">${Math.round(sConc)}/25</b></div>
+            <div>سيولة المؤسسات: <b class="ltr">${Math.round(sFlow)}/15</b></div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="card-soft p-3">
-            <div class="text-[11px]" style="color:var(--muted)">الكمية المعتمدة</div>
+            <div class="text-[11px]" style="color:var(--muted)">الكمية الموصى بها</div>
             <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${optimalShares.toLocaleString('en-US')} سهم</div>
-            <div class="text-[10px] mt-0.5 text-teal-400">القيد: ${esc(binding)}</div>
+            <div class="text-[10px] mt-0.5 text-teal-400">المحدد: ${esc(binding)}</div>
           </div>
           <div class="card-soft p-3">
-            <div class="text-[11px]" style="color:var(--muted)">قيمة المركز</div>
+            <div class="text-[11px]" style="color:var(--muted)">تكلفة الصفقة</div>
             <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${fmtNum(posVal)} ج.م</div>
-            <div class="text-[10px] mt-0.5" style="color:var(--muted)">الوزن: <b class="ltr">${newStockWeight.toFixed(1)}%</b> • القطاع: <b class="ltr">${newSecWeight.toFixed(1)}%</b></div>
+            <div class="text-[10px] mt-0.5" style="color:var(--muted)">الوزن بعد الشراء: <b class="ltr">${newStockWeight.toFixed(1)}%</b></div>
           </div>
           <div class="card-soft p-3">
-            <div class="text-[11px]" style="color:var(--muted)">العائد/المخاطرة المرجّح</div>
+            <div class="text-[11px]" style="color:var(--muted)">الربح مقابل المخاطرة</div>
             <div class="text-base sm:text-lg font-extrabold ltr mt-1 ${rrBlendedNet >= 2 ? 'text-emerald-400' : rrBlendedNet >= 1 ? 'text-amber-400' : 'text-rose-400'}">${rrBlendedNet.toFixed(2)} : 1</div>
-            <div class="text-[10px] mt-0.5" style="color:var(--muted)">تعادل Win: <b class="ltr">${beWinRate.toFixed(0)}%</b></div>
+            <div class="text-[10px] mt-0.5" style="color:var(--muted)">نجاح للتعادل: <b class="ltr">${beWinRate.toFixed(0)}%</b></div>
           </div>
           <div class="card-soft p-3">
-            <div class="text-[11px]" style="color:var(--muted)">القيمة المتوقعة (EV)</div>
+            <div class="text-[11px]" style="color:var(--muted)">متوسط العائد المتوقع</div>
             <div class="text-base sm:text-lg font-extrabold ltr mt-1 ${expectancyR > 0 ? 'text-emerald-400' : 'text-rose-400'}">${expectancyR >= 0 ? '+' : ''}${expectancyR.toFixed(2)} R</div>
             <div class="text-[10px] mt-0.5" style="color:var(--muted)">احتمال النجاح: <b class="ltr">${winProbPct}%</b></div>
           </div>
@@ -3303,16 +3377,16 @@
           <div class="card-soft p-3.5 space-y-1.5 text-xs">
             <div class="font-bold text-teal-400">مقارنة نماذج تحجيم المركز</div>
             <div class="flex justify-between"><span>قاعدة المخاطرة (${riskPct}%):</span><b class="ltr">${sharesRisk.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>نصف معيار كيلي (Half-Kelly ${halfKellyPct.toFixed(1)}%):</span><b class="ltr">${sharesKelly.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>حد التركّز الآمن (${state.limitPct}%):</span><b class="ltr">${sharesConc.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>الوزن المتوازن (نصف كيلي ${halfKellyPct.toFixed(1)}%):</span><b class="ltr">${sharesKelly.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>أقصى كمية ضمن حد ${state.limitPct}%:</span><b class="ltr">${sharesConc.toLocaleString('en-US')} سهم</b></div>
             ${tech ? `<div class="flex justify-between"><span>تكافؤ التذبذب (ATR Parity):</span><b class="ltr">${sharesVol.toLocaleString('en-US')} سهم</b></div>` : ''}
             <div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>أقصى خسارة عند الوقف:</span><b class="text-rose-400 ltr">−${fmtNum(maxLossVal)} ج.م</b></div>
           </div>
 
           <div class="card-soft p-3.5 space-y-1.5 text-xs">
             <div class="font-bold text-indigo-400">خطة التنفيذ المتدرجة والمتوسط</div>
-            <div class="flex justify-between"><span>شريحة 1 (50% فوري @ ${entry.toFixed(2)}):</span><b class="ltr">${tranche1.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>شريحة 2 (50% دعم @ ${entry2.toFixed(2)}):</span><b class="ltr">${tranche2.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>الدفعة الأولى (50% الآن @ ${entry.toFixed(2)}):</span><b class="ltr">${tranche1.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>الدفعة الثانية (50% عند الدعم @ ${entry2.toFixed(2)}):</span><b class="ltr">${tranche2.toLocaleString('en-US')} سهم</b></div>
             <div class="flex justify-between"><span>سعر التعادل الصافي (بعد العمولات):</span><b class="ltr">${bePrice.toFixed(2)} ج.م</b></div>
             <div class="flex justify-between"><span>صافي ربح T1 / T2:</span><b class="ltr text-emerald-400">+${t1NetPct.toFixed(1)}% / +${t2NetPct.toFixed(1)}%</b></div>
             ${existing && optimalShares > 0 ? `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط تكلفتك بعد التعزيز:</span><b class="ltr text-sky-400">${existing.cost.toFixed(2)} ← ${newAvgCost.toFixed(2)}</b></div>` : `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط الدخول المتدرج:</span><b class="ltr">${blendedEntry.toFixed(2)} ج.م</b></div>`}
@@ -3828,6 +3902,10 @@
         $('decStop').value = (h.price * 0.92).toFixed(2);
         $('decT1').value = (h.price * 1.12).toFixed(2);
         $('decT2').value = (h.price * 1.24).toFixed(2);
+        if (h.price < h.cost && $('decCap')) {
+          const dcaPlan = computeSmartDcaPlan(h, computeTotals());
+          if (dcaPlan.smartAmt > 0) $('decCap').value = dcaPlan.smartAmt;
+        }
         calcDecision();
       }
     });
@@ -4062,6 +4140,18 @@
       if ($(id)) $(id).addEventListener('input', calcDecision);
     });
     if ($('btnAutoDecTech')) $('btnAutoDecTech').addEventListener('click', autoFillDecFromTech);
+    if ($('decCap')) $('decCap').addEventListener('input', () => { $('decCap').dataset.userEdited = '1'; });
+    if ($('btnDecUseBe')) $('btnDecUseBe').addEventListener('click', () => {
+      const symNow = getActiveDecSym();
+      const hNow = state.holdings.find(x => x.sym === symNow);
+      if (!hNow) return showToast('اختر سهماً من محفظتك أولاً لحساب التعادل', true);
+      if (hNow.price >= hNow.cost) return showToast(`${hNow.sym} فوق متوسط التكلفة بالفعل`, false);
+      const dcaPlan = computeSmartDcaPlan(hNow, computeTotals());
+      $('decCap').value = dcaPlan.smartAmt;
+      delete $('decCap').dataset.userEdited;
+      calcDecision();
+      showToast(`✔ تم ضبط السيولة على مبلغ التعادل الذكي (${fmtNum(dcaPlan.smartAmt, 0)} ج.م)`);
+    });
     if ($('btnDecUseCash')) $('btnDecUseCash').addEventListener('click', () => {
       $('decCap').value = Math.floor(state.capital.cash || 0);
       calcDecision();

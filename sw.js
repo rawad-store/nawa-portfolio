@@ -1,5 +1,5 @@
 /* بصيرة PWA — Service Worker (Network-first for app shell, Cache-first for pinned CDNs, resilient offline fallback) */
-const CACHE_NAME = 'basira-egx-shell-v30';
+const CACHE_NAME = 'basira-egx-shell-v31';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
 const CDN_URLS = [
@@ -52,7 +52,7 @@ self.addEventListener('fetch', event => {
       caches.match(req).then(cached => cached || fetch(req).then(res => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy));
+          caches.open(CACHE_NAME).then(async c => { await c.put(req, copy); await trimCache(c); });
         }
         return res;
       }).catch(() => cached))
@@ -91,6 +91,6 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then(cached => cached || caches.match(new URL('./index.html', BASE_URL).href)))
+      .catch(() => caches.match(req).then(cached => cached || new Response('', { status: 503, statusText: 'Offline' })))
   );
 });

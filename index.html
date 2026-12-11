@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#040812" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -240,6 +241,9 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -867,6 +871,10 @@
               <input id="capCash" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
+              <label for="capExtCash" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">سيولة نقدية متاحة للزكاة (ج.م)</label>
+              <input id="capExtCash" type="number" step="0.01" class="inp ltr" />
+            </div>
+            <div>
               <label for="capDivs" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">توزيعات أرباح محققة (ج.م)</label>
               <input id="capDivs" type="number" step="0.01" class="inp ltr" />
             </div>
@@ -1035,6 +1043,13 @@
       </div>
 
       <button id="btnForgotPin" type="button" class="text-[11px] hover:underline pt-1" style="color: var(--muted)">نسيت رقم المرور؟</button>
+      <div id="lockResetConfirm" class="hidden w-full card-soft p-3 rounded-xl text-xs space-y-2 text-right border border-rose-500/30">
+        <p class="leading-relaxed text-rose-300 font-semibold">لأمان محفظتك، يتطلب فك القفل بدون رقم المرور مسح البيانات المحلية المحفوظة وإعادة التهيئة.</p>
+        <div class="flex gap-2">
+          <button id="btnConfirmWipeReset" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition">مسح وإعادة ضبط</button>
+          <button id="btnCancelWipeReset" type="button" class="flex-1 py-2 rounded-lg card-soft font-bold transition">إلغاء</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1056,6 +1071,7 @@
         fees: 2000,
         purif: 26728.58,
         cash: 37.67,
+        extCash: 68530,
         divs: 56988.16
       },
       lastLiveTime: null,
@@ -1072,17 +1088,18 @@
         { date: "2026-12-06", eg: 35.636, ar: -49.131, fo: 13.494, inst: 6.097, ind: -6.097, egI: 1.139, egO: 34.497, arI: -7.334, arO: -41.796, foI: 0.098, foO: 13.396, egx30: 50810, turnoverB: 6.068, source: "جريدة حابي" },
         { date: "2026-12-07", eg: -108.08, ar: 13.665, fo: 94.415, inst: 86.054, ind: -86.054, egI: -81.032, egO: -27.047, arI: -0.96, arO: 14.624, foI: -4.062, foO: 98.477, egx30: 51325, turnoverB: 7.794, source: "جريدة حابي" },
         { date: "2026-12-08", eg: -16.136, ar: 20.483, fo: -4.347, inst: 29.392, ind: -29.392, egI: -41.074, egO: 24.938, arI: 21.051, arO: -0.568, foI: -9.369, foO: 5.022, egx30: 51230, turnoverB: 6.717, source: "جريدة حابي / البورصة" },
-        { date: "2026-12-09", eg: -189.481, ar: -12.35, fo: 201.832, inst: -17.886, ind: 17.886, egI: 23.284, egO: -212.766, arI: -7.408, arO: -4.941, foI: 2.01, foO: 199.821, egx30: 50947, turnoverB: 5.528, source: "جريدة حابي / البورصة" }
+        { date: "2026-12-09", eg: -189.481, ar: -12.35, fo: 201.832, inst: -17.886, ind: 17.886, egI: 23.284, egO: -212.766, arI: -7.408, arO: -4.941, foI: 2.01, foO: 199.821, egx30: 50947, turnoverB: 5.528, source: "جريدة حابي / البورصة" },
+        { date: "2026-12-10", eg: 438.9, ar: 10.8, fo: -449.7, inst: -252.92, ind: 252.92, egI: 0, egO: 0, arI: 0, arO: 0, foI: 0, foO: 0, egx30: 50725, turnoverB: 5.67, source: "البورصة المصرية / المال" }
       ],
       holdings: [
-        { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.37, prev: 11.37 },
-        { sym: 'SWDY', name: 'السويدي إليكتريك', qty: 1296, sector: 'صناعات كهربائية', cost: 81.67093364197531, price: 114.59, prev: 114.59 },
-        { sym: 'MICH', name: 'مصر لصناعة الكيماويات', qty: 2155, sector: 'كيماويات', cost: 30.066529002320188, price: 43.21, prev: 43.21 },
-        { sym: 'POUL', name: 'القاهرة للدواجن', qty: 3457, sector: 'أغذية', cost: 10.39592999710732, price: 6.53, prev: 6.53 },
-        { sym: 'OLFI', name: 'عبور لاند', qty: 1426, sector: 'أغذية', cost: 22.67420056100982, price: 19.70, prev: 19.70 },
-        { sym: 'ETEL', name: 'المصرية للاتصالات', qty: 586, sector: 'اتصالات', cost: 129.73375272580205, price: 137.99, prev: 137.99 },
-        { sym: 'ORWE', name: 'النساجون الشرقيون', qty: 2778, sector: 'غزل ونسيج', cost: 22.355561555075592, price: 23.35, prev: 23.35 },
-        { sym: 'VLMRA', name: 'فالمور القابضة', qty: 851, sector: 'قابضة (أسمدة وطاقة)', cost: 29.961997649823736, price: 24.03, prev: 24.03 }
+        { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.29, prev: 11.29, note: 'متابعة تقرير المركزي للمحاسبات (26 نوفمبر) والهوامش', alert: 10.50 },
+        { sym: 'SWDY', name: 'السويدي إليكتريك', qty: 1296, sector: 'صناعات كهربائية', cost: 81.67093364197531, price: 114.00, prev: 114.00, note: 'مراقبة التدفقات النقدية وتكلفة التمويل', alert: 108.00 },
+        { sym: 'MICH', name: 'مصر لصناعة الكيماويات', qty: 2155, sector: 'كيماويات', cost: 30.066529002320188, price: 44.00, prev: 44.00, note: 'محضر الجمعية العادية (2 ديسمبر) – مراجعة التوزيعات', alert: 40.00 },
+        { sym: 'POUL', name: 'القاهرة للدواجن', qty: 3457, sector: 'أغذية', cost: 10.39592999710732, price: 6.61, prev: 6.61, note: 'تعديلات النظام الأساسي (المواد 3، 6، 7) بعد جمعية 30 نوفمبر', alert: 6.20 },
+        { sym: 'OLFI', name: 'عبور لاند', qty: 1426, sector: 'أغذية', cost: 22.67420056100982, price: 19.49, prev: 19.49, note: 'تأثر الطلب الاستهلاكي بارتفاع التضخم السنوي إلى 14.3%', alert: 18.50 },
+        { sym: 'ETEL', name: 'المصرية للاتصالات', qty: 586, sector: 'اتصالات', cost: 129.73375272580205, price: 135.02, prev: 135.02, note: 'إنزال كابل شرم الشيخ البحري – متابعة اتفاقيات السعات', alert: 128.00 },
+        { sym: 'ORWE', name: 'النساجون الشرقيون', qty: 2778, sector: 'غزل ونسيج', cost: 22.355561555075592, price: 23.49, prev: 23.49, note: 'تقييم استدامة الأرباح التشغيلية بعيداً عن بيع الأصول', alert: 22.00 },
+        { sym: 'VLMRA', name: 'فالمور القابضة', qty: 851, sector: 'قابضة (أسمدة وطاقة)', cost: 29.961997649823736, price: 24.48, prev: 24.48, note: 'بيع أسهم خزينة بالكويت (26 نوفمبر) + انتظار تسعير الغاز', alert: 23.00 }
       ]
     };
 
@@ -1102,6 +1119,12 @@
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? '');
+      const safe = (/^[=+\-@\t\r]/.test(s) && !/^-\d+(\.\d+)?$/.test(s)) ? ("'" + s) : s;
+      return '"' + safe.replace(/"/g, '""') + '"';
     }
 
     function cloneSeed() {
@@ -1169,7 +1192,11 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
+        return true;
+      } catch (err) {
+        if (typeof showToast === 'function') showToast('⚠ تعذر الحفظ: مساحة التخزين المحلية ممتلئة', true);
+        return false;
+      }
     }
 
     function $(id) {
@@ -1926,10 +1953,16 @@
       $('kpiInvestedSub').innerHTML = `إجمالي المستثمر: <span class="sensitive-num">${fmtNum(totals.invested)} ج.م</span>`;
 
       const overLimit = totals.enriched.filter(h => h.weight > state.limitPct);
-      if (overLimit.length) {
-        $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}% (اضغط للمراجعة)`;
+      const top2 = [...totals.enriched].sort((a, b) => b.weight - a.weight).slice(0, 2);
+      const top2Weight = top2.reduce((s, h) => s + h.weight, 0);
+      const top2Alert = top2.length === 2 && top2Weight >= 50;
+      if (overLimit.length || top2Alert) {
+        const parts = [];
+        if (overLimit.length) parts.push(`${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}%`);
+        if (top2Alert) parts.push(`أكبر سهمين (${top2.map(h => h.sym).join(' + ')}) يمثلان ${top2Weight.toFixed(1)}% من المحفظة`);
+        $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${parts.join(' • ')} (اضغط للمراجعة)`;
         $('concentrationAlert').onclick = () => {
-          holdQuickFilter = 'over';
+          holdQuickFilter = overLimit.length ? 'over' : 'all';
           if ($('holdSector')) $('holdSector').value = '';
           if ($('holdSearch')) $('holdSearch').value = '';
           renderHoldingsTable(computeTotals());
@@ -2728,8 +2761,12 @@
           : `<div class="text-[10px] text-emerald-400/80 ltr">+${h.pnlPct.toFixed(1)}% أمان</div>`;
         return `<tr class="border-b hover:bg-white/5 transition" style="border-color: var(--border)">
           <td class="p-3 cursor-pointer hover:text-teal-400 transition" data-tech="${esc(h.sym)}" title="اضغط لفتح التحليل الفني">
-            <div class="font-bold">${esc(h.sym)}</div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold">${esc(h.sym)}</span>
+              ${h.alert > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${h.price <= h.alert ? 'bg-amber-500/20 text-amber-300' : 'card-soft'}" style="${h.price <= h.alert ? '' : 'color:var(--muted)'}">🔔 ${fmtNum(h.alert, 2)}</span>` : ''}
+            </div>
             <div class="text-xs" style="color: var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
+            ${h.note ? `<div class="text-[11px] text-teal-400/90 mt-0.5 line-clamp-1" title="${esc(h.note)}">📌 ${esc(h.note)}</div>` : ''}
           </td>
           <td class="p-3 ltr sensitive-num font-semibold">${h.qty.toLocaleString('en-US')}</td>
           <td class="p-3 ltr sensitive-num">
@@ -2802,6 +2839,8 @@
                     ${dayImpact}
                   </div>
                   <div class="text-xs truncate" style="color:var(--muted)">${esc(h.name)} • ${esc(h.sector)}</div>
+                  ${h.note ? `<div class="text-[11px] text-teal-400/90 truncate mt-0.5">📌 ${esc(h.note)}</div>` : ''}
+                  ${h.alert > 0 ? `<div class="text-[10px] ${h.price <= h.alert ? 'text-amber-300 font-bold' : ''}" style="${h.price <= h.alert ? '' : 'color:var(--muted)'}">🔔 تنبيه: ${fmtNum(h.alert, 2)} ج.م</div>` : ''}
                 </div>
               </div>
               <div class="text-left shrink-0 whitespace-nowrap">
@@ -3598,12 +3637,16 @@
     function renderZakat(totals) {
       const zakatDue = Math.max(0, totals.totalBalance * 0.025);
       const zakatMonthly = zakatDue / 12;
+      const extCash = Math.max(0, +state.capital.extCash || 0);
+      const freeAfterZakat = extCash - zakatDue;
       $('zakatBox').innerHTML = `
         <div class="flex justify-between gap-2"><span>إجمالي الإيداعات:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.deposits)} ج.م</b></div>
         <div class="flex justify-between gap-2"><span>إجمالي المستثمر (مع الرسوم والتطهير):</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.invested)} ج.م</b></div>
         <div class="flex justify-between gap-2"><span>التطهير المدفوع المسجل:</span><b class="ltr text-amber-400 sensitive-num whitespace-nowrap">${fmtNum(state.capital.purif)} ج.م</b></div>
         <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>الزكاة التقديرية السنوية (2.5%):</span><b class="ltr text-teal-400 sensitive-num whitespace-nowrap">${fmtNum(zakatDue)} ج.م</b></div>
         <div class="flex justify-between gap-2 text-xs" style="color:var(--muted)"><span>الاحتياطي الشهري المقترح للزكاة:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(zakatMonthly)} ج.م / شهر</b></div>
+        <div class="flex justify-between gap-2 border-t pt-2 text-xs" style="border-color:var(--border)"><span>السيولة النقدية المتاحة للزكاة:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(extCash)} ج.م</b></div>
+        <div class="flex justify-between gap-2 text-xs"><span>الكاش الحر بعد خصم زكاة الأسهم:</span><b class="ltr sensitive-num whitespace-nowrap ${freeAfterZakat >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(freeAfterZakat)} ج.م</b></div>
       `;
       if (typeof Chart !== 'undefined' && $('chartCapitalMix')) {
         const capLabels = ['إيداعات العمليات', 'الدخل الشهري', 'التوزيعات المحققة', 'الرسوم والتطهير', 'الزكاة السنوية'];
@@ -3641,6 +3684,7 @@
       $('capFees').value = state.capital.fees;
       $('capPurif').value = state.capital.purif;
       $('capCash').value = state.capital.cash;
+      if ($('capExtCash')) $('capExtCash').value = state.capital.extCash ?? 0;
       $('capDivs').value = state.capital.divs;
       $('capLimit').value = state.limitPct;
       $('capProxy').value = state.proxy;
@@ -3934,7 +3978,7 @@
       if (!state.tradeLog.length) return showToast('لا توجد صفقات لتصديرها', true);
       const rows = [['Time', 'Side', 'Symbol', 'Qty', 'Price', 'Total', 'RealizedPnL']];
       state.tradeLog.forEach(t => rows.push([t.time, t.side, t.sym, t.qty, t.price, (t.qty * t.price).toFixed(2), t.realizedPnl != null ? t.realizedPnl.toFixed(2) : '']));
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       const a = document.createElement('a');
       a.href = url;
@@ -3978,7 +4022,6 @@
         renderHoldingsTable(computeTotals());
       }
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
     function handleHoldingsAction(e) {
       const techBtn = e.target.closest('[data-tech]');
@@ -4003,12 +4046,16 @@
           <div><label class="block text-xs mb-1">الكمية</label><input id="edQty" type="number" class="inp ltr" value="${h.qty}" /></div>
           <div><label class="block text-xs mb-1">متوسط التكلفة</label><input id="edCost" type="number" step="0.0001" class="inp ltr" value="${h.cost}" /></div>
           <div><label class="block text-xs mb-1">السعر الحالي (يدوي)</label><input id="edPrice" type="number" step="0.01" class="inp ltr" value="${h.price}" /></div>
+          <div><label class="block text-xs mb-1">سعر التنبيه (ج.م)</label><input id="edAlert" type="number" step="0.01" class="inp ltr" value="${h.alert || ''}" placeholder="مثال: 128.00" /></div>
+          <div><label class="block text-xs mb-1">ملاحظة / محفز السهم</label><input id="edNote" type="text" class="inp" value="${esc(h.note || '')}" placeholder="أهم خبر أو محفز للمتابعة..." /></div>
           <button id="btnSaveEdit" type="button" class="w-full py-2 rounded-xl font-bold bg-teal-600 text-white">حفظ التعديل</button>
         `);
         $('btnSaveEdit').onclick = () => {
           h.qty = Math.max(0, +$('edQty').value || 0);
           h.cost = Math.max(0, +$('edCost').value || 0);
           h.price = Math.max(0, +$('edPrice').value || 0);
+          h.alert = Math.max(0, +$('edAlert').value || 0);
+          h.note = ($('edNote').value || '').trim();
           saveState(); closeModal(); renderAll(); showToast(`✔ تم تحديث ${h.sym}`);
         };
       } else if (delBtn) {
@@ -4111,7 +4158,7 @@
       const totals = computeTotals();
       const rows = [['Symbol', 'Name', 'Sector', 'Qty', 'AvgCost', 'Price', 'MarketValue', 'PnL', 'WeightPct']];
       totals.enriched.forEach(h => rows.push([h.sym, h.name, h.sector, h.qty, h.cost.toFixed(4), h.price.toFixed(2), h.mv.toFixed(2), h.pnl.toFixed(2), h.weight.toFixed(2)]));
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\n');
       const a = document.createElement('a');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       a.href = url;
@@ -4257,6 +4304,7 @@
       state.capital.fees = +$('capFees').value || 0;
       state.capital.purif = +$('capPurif').value || 0;
       state.capital.cash = +$('capCash').value || 0;
+      if ($('capExtCash')) state.capital.extCash = Math.max(0, +$('capExtCash').value || 0);
       state.capital.divs = +$('capDivs').value || 0;
       state.limitPct = Math.max(5, Math.min(100, +$('capLimit').value || 30));
       state.proxy = $('capProxy').value.trim();
@@ -4269,7 +4317,7 @@
       calcDecision();
       if (showNotice) showToast('✔ تم حفظ وتحديث بيانات رأس المال');
     }
-    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capDivs', 'capLimit', 'capProxy'].forEach(id => {
+    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capExtCash', 'capDivs', 'capLimit', 'capProxy'].forEach(id => {
       $(id).addEventListener('input', () => syncCapitalInputs(false));
     });
     $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
@@ -4637,13 +4685,23 @@
     });
     if ($('btnBioUnlock')) $('btnBioUnlock').addEventListener('click', () => attemptBiometricUnlock(false));
     if ($('btnForgotPin')) $('btnForgotPin').addEventListener('click', () => {
+      if ($('lockResetConfirm')) $('lockResetConfirm').classList.toggle('hidden');
+    });
+    if ($('btnCancelWipeReset')) $('btnCancelWipeReset').addEventListener('click', () => {
+      if ($('lockResetConfirm')) $('lockResetConfirm').classList.add('hidden');
+    });
+    if ($('btnConfirmWipeReset')) $('btnConfirmWipeReset').addEventListener('click', () => {
       $('lockErrorMsg').textContent = '';
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      state = cloneSeed();
       secState = Object.assign(secState, { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null });
       saveSecState();
+      if ($('lockResetConfirm')) $('lockResetConfirm').classList.add('hidden');
       updateSecurityUI();
       hideLockScreen();
+      renderAll();
       switchTab('capital');
-      showToast('تمت إعادة ضبط القفل — يمكنك تعيين رقم مرور جديد الآن');
+      showToast('تم مسح البيانات المحلية وإعادة ضبط القفل');
     });
     document.addEventListener('keydown', e => {
       if ($('lockOverlay') && !$('lockOverlay').classList.contains('hidden')) {

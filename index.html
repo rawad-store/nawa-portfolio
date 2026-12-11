@@ -86,14 +86,17 @@
       transform: translateY(-2px);
     }
     .icon-badge {
-      width: 2.1rem;
-      height: 2.1rem;
-      border-radius: 0.65rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 0.55rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.95rem;
+      font-size: 0.82rem;
       flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .icon-badge { width: 2.1rem; height: 2.1rem; border-radius: 0.65rem; font-size: 0.95rem; }
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(6px); }
@@ -114,22 +117,36 @@
       .inp { font-size: 16px; padding: 0.6rem 0.8rem; }
     }
     .mobile-nav {
-      background: rgba(11, 21, 40, 0.9);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(9, 17, 33, 0.88);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
       border-top: 1px solid var(--border);
-      padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
     body.light-mode .mobile-nav {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
     }
     .m-tab-btn {
+      position: relative;
       color: var(--muted);
-      transition: color 0.15s ease, transform 0.15s ease;
+      min-height: 46px;
+      transition: color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
     }
     .m-tab-btn.active {
       color: var(--accent);
-      background: rgba(20, 184, 166, 0.14);
+      background: rgba(20, 184, 166, 0.13);
+    }
+    .m-tab-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 26%;
+      right: 26%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--accent);
     }
     .m-tab-btn:active {
       transform: scale(0.94);
@@ -367,54 +384,56 @@
         <span class="text-xs font-bold tracking-wide" style="color: var(--muted)">مؤشرات الثروة والأداء</span>
         <span class="text-[11px]" style="color: var(--muted)">تقييم لحظي بالجنيه المصري</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        <div class="card kpi-card kpi-accent-teal p-4 sm:p-5">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <div class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-teal p-3.5 sm:p-5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">إجمالي رصيد التطبيق (أسهم + كاش)</span>
+            <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">إجمالي رصيد التطبيق (أسهم + كاش)</span>
             <span class="icon-badge bg-teal-500/15 text-teal-400">💎</span>
           </div>
-          <div id="kpiTotalBalance" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num">—</div>
-          <div id="kpiCashSub" class="text-xs mt-1.5" style="color: var(--muted)">—</div>
+          <div id="kpiTotalBalance" class="text-2xl sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
+          <div id="kpiCashSub" class="text-[11px] sm:text-xs mt-1 sm:mt-1.5" style="color: var(--muted)">—</div>
         </div>
-        <div class="card kpi-card kpi-accent-blue p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">القيمة السوقية للأسهم</span>
+        <div class="card kpi-card kpi-accent-blue p-3 sm:p-5">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">القيمة السوقية</span>
             <span class="icon-badge bg-blue-500/15 text-blue-400">🏛️</span>
           </div>
-          <div id="kpiMarketVal" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num">—</div>
-          <div id="kpiHoldCountSub" class="text-xs mt-1.5" style="color: var(--muted)">—</div>
+          <div id="kpiMarketVal" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
+          <div id="kpiHoldCountSub" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 truncate" style="color: var(--muted)">—</div>
         </div>
-        <div class="card kpi-card kpi-accent-slate p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">تكلفة الأسهم (Cost Basis)</span>
+        <div class="card kpi-card kpi-accent-slate p-3 sm:p-5">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">تكلفة الأسهم</span>
             <span class="icon-badge bg-slate-500/15 text-slate-300">🧾</span>
           </div>
-          <div id="kpiCostBasis" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num">—</div>
-          <div class="text-xs mt-1.5" style="color: var(--muted)">متوسط التكلفة × الكمية المملوكة</div>
+          <div id="kpiCostBasis" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
+          <div class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 truncate" style="color: var(--muted)">متوسط التكلفة × الكمية</div>
         </div>
-        <div class="card kpi-card kpi-accent-emerald p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">الربح غير المحقق (الأسهم)</span>
+        <div class="card kpi-card kpi-accent-emerald p-3 sm:p-5">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح غير المحقق</span>
             <span class="icon-badge bg-emerald-500/15 text-emerald-400">📈</span>
           </div>
-          <div id="kpiUnrealized" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num">—</div>
-          <div id="kpiUnrealizedPct" class="text-xs mt-1.5 font-bold ltr">—</div>
+          <div id="kpiUnrealized" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
+          <div id="kpiUnrealizedPct" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate">—</div>
         </div>
-        <div class="card kpi-card kpi-accent-indigo p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">الربح الكلي مقابل المستثمر</span>
+        <div class="card kpi-card kpi-accent-indigo p-3 sm:p-5">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح الكلي</span>
             <span class="icon-badge bg-indigo-500/15 text-indigo-400">🚀</span>
           </div>
-          <div id="kpiTotalProfit" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num">—</div>
-          <div id="kpiTotalRoi" class="text-xs mt-1.5 font-bold ltr">—</div>
+          <div id="kpiTotalProfit" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
+          <div id="kpiTotalRoi" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate">—</div>
         </div>
-        <div class="card kpi-card kpi-accent-gold p-4 sm:p-5">
+        <div class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-gold p-3.5 sm:p-5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold" style="color: var(--muted)">توزيعات الأرباح المحققة</span>
+            <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">توزيعات الأرباح المحققة</span>
             <span class="icon-badge bg-amber-500/15 text-amber-400">🪙</span>
           </div>
-          <div id="kpiDividends" class="text-2xl sm:text-[1.65rem] font-black mt-2 ltr text-amber-400 sensitive-num">—</div>
-          <div id="kpiInvestedSub" class="text-xs mt-1.5" style="color: var(--muted)">—</div>
+          <div class="flex sm:block items-baseline justify-between gap-2 mt-1 sm:mt-2">
+            <div id="kpiDividends" class="text-lg sm:text-[1.65rem] font-black ltr text-amber-400 sensitive-num">—</div>
+            <div id="kpiInvestedSub" class="text-[11px] sm:text-xs sm:mt-1.5" style="color: var(--muted)">—</div>
+          </div>
         </div>
       </div>
 
@@ -425,9 +444,9 @@
               <h2 class="text-sm sm:text-base font-bold">توزيع الوزن النسبي</h2>
               <p class="text-[11px]" style="color: var(--muted)">اضغط على أي سهم للتحليل الفني أو قطاع للفلترة</p>
             </div>
-            <div class="flex items-center gap-1 card-soft p-1 rounded-xl text-xs font-bold">
-              <button id="btnAllocStocks" type="button" class="seg-btn active px-2.5 py-1 rounded-lg transition">حسب الأسهم</button>
-              <button id="btnAllocSectors" type="button" class="seg-btn px-2.5 py-1 rounded-lg transition">حسب القطاعات</button>
+            <div class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 card-soft p-1 rounded-xl text-xs font-bold">
+              <button id="btnAllocStocks" type="button" class="seg-btn active px-2.5 py-1.5 sm:py-1 rounded-lg transition text-center">حسب الأسهم</button>
+              <button id="btnAllocSectors" type="button" class="seg-btn px-2.5 py-1.5 sm:py-1 rounded-lg transition text-center">حسب القطاعات</button>
             </div>
           </div>
           <div class="relative h-72">
@@ -437,8 +456,8 @@
         <div class="card p-4 sm:p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="text-sm sm:text-base font-bold">الربح / الخسارة غير المحققة لكل سهم</h2>
-              <p class="text-[11px]" style="color: var(--muted)">اضغط على العمود لفتح التحليل الفني للسهم</p>
+              <h2 id="chartPnlTitle" class="text-sm sm:text-base font-bold">الربح / الخسارة غير المحققة لكل سهم</h2>
+              <p id="chartPnlSub" class="text-[11px]" style="color: var(--muted)">اضغط على العمود لفتح التحليل الفني للسهم</p>
             </div>
             <span class="text-xs" style="color: var(--muted)">بالجنيه المصري</span>
           </div>
@@ -599,7 +618,7 @@
     <!-- TAB 3: TECHNICAL ANALYSIS & TRADE LOG -->
     <section id="tab-tech" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="card p-5 lg:col-span-7 space-y-4">
+        <div class="card p-3.5 sm:p-5 lg:col-span-7 space-y-3.5 sm:space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-bold">التحليل الفني الفوري للبورصة المصرية (سنة / 6 أشهر)</h2>
             <span class="text-xs ltr" style="color: var(--muted)">RSI(14) • EMA20 • EMA50 • ATR(14)</span>
@@ -616,7 +635,7 @@
           </div>
         </div>
 
-        <div class="card p-5 lg:col-span-5 space-y-3">
+        <div class="card p-3.5 sm:p-5 lg:col-span-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-base font-bold">سجل الصفقات المنفذة</h2>
             <div class="flex items-center gap-3">
@@ -715,7 +734,7 @@
     <!-- TAB 5: DECISION & RISK LAB -->
     <section id="tab-decision" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="card p-5 lg:col-span-5 space-y-3.5">
+        <div class="card p-3.5 sm:p-5 lg:col-span-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 class="text-base font-bold">مُختبر القرار الكمي وإدارة المخاطر (AI)</h2>
@@ -725,7 +744,7 @@
               ⚡ تعبئة ذكية بالـ ATR
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="decStock" class="block text-xs mb-1" style="color: var(--muted)">سهم من محفظتك</label>
               <select id="decStock" class="inp"></select>
@@ -764,7 +783,7 @@
             </div>
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
-                <label for="decRiskPct" class="text-xs" style="color: var(--muted)">أقصى مخاطرة %</label>
+                <label for="decRiskPct" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">المخاطرة %</label>
                 <div class="flex items-center gap-1 text-[10px]">
                   <button type="button" data-risk-preset="0.75" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">0.75%</button>
                   <button type="button" data-risk-preset="1.5" class="px-1.5 py-0.5 rounded card-soft hover:border-teal-500/50 ltr">1.5%</button>
@@ -774,7 +793,7 @@
               <input id="decRiskPct" type="number" step="0.1" min="0.1" max="10" class="inp ltr" value="1.5" />
             </div>
             <div>
-              <label for="decFeePct" class="block text-xs mb-1" style="color: var(--muted)">عمولة ودمغة ذهاباً وإياباً %</label>
+              <label for="decFeePct" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">العمولة والدمغة %</label>
               <input id="decFeePct" type="number" step="0.05" min="0" max="5" class="inp ltr" value="0.35" />
             </div>
             <div>
@@ -811,35 +830,35 @@
     <!-- TAB 6: CAPITAL, PURIFICATION & BACKUP -->
     <section id="tab-capital" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card p-5 space-y-3.5">
+        <div class="card p-3.5 sm:p-5 space-y-3.5">
           <h2 class="text-base font-bold">هيكل رأس المال المستثمر والتدفقات</h2>
           <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
             <div>
-              <label for="capOps" class="block text-xs mb-1" style="color: var(--muted)">إيداعات العمليات (ج.م)</label>
+              <label for="capOps" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">إيداعات العمليات (ج.م)</label>
               <input id="capOps" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capMonthly" class="block text-xs mb-1" style="color: var(--muted)">مدخولات الدخل الشهري (ج.م)</label>
+              <label for="capMonthly" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">مدخولات الدخل الشهري (ج.م)</label>
               <input id="capMonthly" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capFees" class="block text-xs mb-1" style="color: var(--muted)">رسوم الاشتراك (ج.م)</label>
+              <label for="capFees" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">رسوم الاشتراك (ج.م)</label>
               <input id="capFees" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capPurif" class="block text-xs mb-1" style="color: var(--muted)">تطهير مدفوع (ج.م)</label>
+              <label for="capPurif" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">تطهير مدفوع (ج.م)</label>
               <input id="capPurif" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capCash" class="block text-xs mb-1" style="color: var(--muted)">كاش داخل التطبيق (ج.م)</label>
+              <label for="capCash" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">كاش داخل التطبيق (ج.م)</label>
               <input id="capCash" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capDivs" class="block text-xs mb-1" style="color: var(--muted)">توزيعات أرباح محققة (ج.م)</label>
+              <label for="capDivs" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">توزيعات أرباح محققة (ج.م)</label>
               <input id="capDivs" type="number" step="0.01" class="inp ltr" />
             </div>
             <div>
-              <label for="capLimit" class="block text-xs mb-1" style="color: var(--muted)">حد التركّز الآمن للسهم الواحد %</label>
+              <label for="capLimit" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">حد التركّز الآمن للسهم الواحد %</label>
               <input id="capLimit" type="number" step="1" min="5" max="100" class="inp ltr" />
             </div>
             <div class="col-span-2 sm:col-span-1">
@@ -852,7 +871,7 @@
           </button>
         </div>
 
-        <div class="card p-5 space-y-4">
+        <div class="card p-3.5 sm:p-5 space-y-4">
           <h2 class="text-base font-bold">حاسبة الزكاة والتطهير والنسخ الاحتياطي</h2>
           <div id="zakatBox" class="card-soft p-4 space-y-2.5 text-sm"></div>
           <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border)">
@@ -1152,7 +1171,7 @@
 
     function switchTab(tabKey) {
       document.querySelectorAll('.tab-btn, .m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
-      if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth < 768) window.scrollTo(0, 0);
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tabKey));
       const isOv = tabKey === 'overview';
       if ($('mainHeader')) $('mainHeader').classList.toggle('hidden', !isOv);
@@ -1818,6 +1837,9 @@
         el.onclick = () => {
           const t = el.dataset.pulseTab;
           if (t === 'holdings-chg') {
+            holdQuickFilter = 'all';
+            if ($('holdSector')) $('holdSector').value = '';
+            if ($('holdSearch')) $('holdSearch').value = '';
             if ($('holdSort')) $('holdSort').value = 'chgDesc';
             renderHoldingsTable(computeTotals());
             switchTab('holdings');
@@ -1860,15 +1882,15 @@
 
       const uSign = totals.unrealized >= 0 ? '+' : '';
       $('kpiUnrealized').textContent = `${uSign}${fmtNum(totals.unrealized)} ج.م`;
-      $('kpiUnrealized').className = `text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiUnrealized').className = `text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       $('kpiUnrealizedPct').textContent = `${uSign}${totals.unrealizedPct.toFixed(2)}% من التكلفة`;
-      $('kpiUnrealizedPct').className = `text-xs mt-1 font-bold ltr ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiUnrealizedPct').className = `text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
       const tSign = totals.totalProfit >= 0 ? '+' : '';
       $('kpiTotalProfit').textContent = `${tSign}${fmtNum(totals.totalProfit)} ج.م`;
-      $('kpiTotalProfit').className = `text-2xl sm:text-[1.65rem] font-black mt-2 ltr sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiTotalProfit').className = `text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       $('kpiTotalRoi').textContent = `${tSign}${totals.totalRoi.toFixed(2)}% على رأس المال المستثمر`;
-      $('kpiTotalRoi').className = `text-xs mt-1 font-bold ltr ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiTotalRoi').className = `text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
       $('kpiDividends').textContent = fmtNum(state.capital.divs) + ' ج.م';
       $('kpiInvestedSub').innerHTML = `إجمالي المستثمر: <span class="sensitive-num">${fmtNum(totals.invested)} ج.م</span>`;
@@ -1878,6 +1900,8 @@
         $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}% (اضغط للمراجعة)`;
         $('concentrationAlert').onclick = () => {
           holdQuickFilter = 'over';
+          if ($('holdSector')) $('holdSector').value = '';
+          if ($('holdSearch')) $('holdSearch').value = '';
           renderHoldingsTable(computeTotals());
           switchTab('holdings');
         };
@@ -1984,13 +2008,13 @@
       if (overStocks.length) {
         const topO = overStocks[0];
         const excessEgp = Math.max(0, topO.mv - (totals.marketVal * (state.limitPct / 100)));
-        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="ltr">≤${state.limitPct}%</span> يحرر <span class="ltr font-bold text-teal-400">~${fmtNum(excessEgp, 0)} ج.م</span> لإعادة التوازن.`);
+        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="ltr">≤${state.limitPct}%</span> يحرر <span class="ltr font-bold text-teal-400 whitespace-nowrap">~${fmtNum(excessEgp, 0)} ج.م</span> لإعادة التوازن.`);
       } else {
         recs.push(`أوزان الأسهم متزنة جميعها ضمن سقف التركّز المحدد (<span class="ltr">${state.limitPct}%</span>).`);
       }
       if (cr < 2) {
         const targetCash = totals.totalBalance * 0.05;
-        recs.push(`نسبة الكاش منخفضة (<span class="ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <span class="ltr font-bold text-amber-400">~${fmtNum(targetCash, 0)} ج.م</span> لفرص التعديل.`);
+        recs.push(`نسبة الكاش منخفضة (<span class="ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <span class="ltr font-bold text-amber-400 whitespace-nowrap">~${fmtNum(targetCash, 0)} ج.م</span> لفرص التعديل.`);
       } else if (cr > 30) {
         recs.push(`السيولة مرتفعة (<span class="ltr">${cr.toFixed(1)}%</span>) — يمكنك دراسة ضخ جزء منها في الأسهم القيادية عند الدعوم.`);
       } else {
@@ -2015,13 +2039,13 @@
                 <span class="text-sm font-extrabold ltr ${dPos ? 'text-emerald-400' : 'text-rose-400'}">(${dPos ? '+' : ''}${totals.dayPnlPct.toFixed(2)}%)</span>
               </div>
               <div class="grid grid-cols-2 gap-2 text-xs">
-                ${dayBest ? `<div data-open-sym="${esc(dayBest.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-emerald-500/40 transition">
+                ${dayBest ? `<div data-open-sym="${esc(dayBest.sym)}" class="card-soft p-2.5 cursor-pointer border-emerald-500/20 hover:border-emerald-500/50 transition">
                   <div class="text-[11px]" style="color:var(--muted)">أفضل تحرك اليوم</div>
-                  <div class="flex items-center justify-between mt-0.5"><b>${esc(dayBest.sym)}</b><b class="ltr ${dayBest.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayBest.chgPct >= 0 ? '+' : ''}${dayBest.chgPct.toFixed(2)}%</b></div>
+                  <div class="flex items-center justify-between gap-1 mt-1"><b class="ltr">${esc(dayBest.sym)}</b><b class="ltr ${dayBest.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayBest.chgPct >= 0 ? '+' : ''}${dayBest.chgPct.toFixed(2)}%</b></div>
                 </div>` : ''}
-                ${dayWorst ? `<div data-open-sym="${esc(dayWorst.sym)}" class="card-soft p-2.5 cursor-pointer hover:border-rose-500/40 transition">
+                ${dayWorst ? `<div data-open-sym="${esc(dayWorst.sym)}" class="card-soft p-2.5 cursor-pointer border-rose-500/20 hover:border-rose-500/50 transition">
                   <div class="text-[11px]" style="color:var(--muted)">أكثر ضغط اليوم</div>
-                  <div class="flex items-center justify-between mt-0.5"><b>${esc(dayWorst.sym)}</b><b class="ltr ${dayWorst.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayWorst.chgPct >= 0 ? '+' : ''}${dayWorst.chgPct.toFixed(2)}%</b></div>
+                  <div class="flex items-center justify-between gap-1 mt-1"><b class="ltr">${esc(dayWorst.sym)}</b><b class="ltr ${dayWorst.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayWorst.chgPct >= 0 ? '+' : ''}${dayWorst.chgPct.toFixed(2)}%</b></div>
                 </div>` : ''}
               </div>
             </div>
@@ -2036,7 +2060,7 @@
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center">
                       <span class="text-lg font-black ltr">${healthScore}</span>
-                      <span class="text-[9px]" style="color:var(--muted)">/ 100</span>
+                      <span class="text-[9px] ltr" style="color:var(--muted)">/ 100</span>
                     </div>
                   </div>
                   <div>
@@ -2046,20 +2070,20 @@
                   </div>
                 </div>
                 <div class="flex-1 grid grid-cols-2 gap-2 text-[11px]">
-                  <div class="space-y-1">
-                    <div class="flex justify-between"><span>التوازن والتركّز</span><b class="ltr">${divScore}/25</b></div>
+                  <div class="rounded-xl p-2 sm:p-2.5 border space-y-1.5" style="border-color:var(--border);background:rgba(148,163,184,0.04)">
+                    <div class="flex items-center justify-between gap-1"><span class="truncate">التوازن والتركّز</span><b class="ltr shrink-0">${divScore}/25</b></div>
                     <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-teal-400" style="width:${(divScore/25)*100}%"></div></div>
                   </div>
-                  <div class="space-y-1">
-                    <div class="flex justify-between"><span>كفاءة العائد</span><b class="ltr">${profScore}/25</b></div>
+                  <div class="rounded-xl p-2 sm:p-2.5 border space-y-1.5" style="border-color:var(--border);background:rgba(148,163,184,0.04)">
+                    <div class="flex items-center justify-between gap-1"><span class="truncate">كفاءة العائد</span><b class="ltr shrink-0">${profScore}/25</b></div>
                     <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-emerald-400" style="width:${(profScore/25)*100}%"></div></div>
                   </div>
-                  <div class="space-y-1">
-                    <div class="flex justify-between"><span>مرونة السيولة</span><b class="ltr">${cashScore}/25</b></div>
+                  <div class="rounded-xl p-2 sm:p-2.5 border space-y-1.5" style="border-color:var(--border);background:rgba(148,163,184,0.04)">
+                    <div class="flex items-center justify-between gap-1"><span class="truncate">مرونة السيولة</span><b class="ltr shrink-0">${cashScore}/25</b></div>
                     <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-amber-400" style="width:${(cashScore/25)*100}%"></div></div>
                   </div>
-                  <div class="space-y-1">
-                    <div class="flex justify-between"><span>توافق التدفقات</span><b class="ltr">${flowScore}/25</b></div>
+                  <div class="rounded-xl p-2 sm:p-2.5 border space-y-1.5" style="border-color:var(--border);background:rgba(148,163,184,0.04)">
+                    <div class="flex items-center justify-between gap-1"><span class="truncate">توافق التدفقات</span><b class="ltr shrink-0">${flowScore}/25</b></div>
                     <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-indigo-400" style="width:${(flowScore/25)*100}%"></div></div>
                   </div>
                 </div>
@@ -2155,6 +2179,8 @@
         }).join('');
         $('ovSectorMatrix').querySelectorAll('[data-filter-sector]').forEach(el => {
           el.onclick = () => {
+            holdQuickFilter = 'all';
+            if ($('holdSearch')) $('holdSearch').value = '';
             if ($('holdSector')) $('holdSector').value = el.dataset.filterSector;
             renderHoldingsTable(computeTotals());
             switchTab('holdings');
@@ -2191,26 +2217,56 @@
       const gridCol = state.theme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
       const palette = ['#14b8a6', '#3b82f6', '#eab308', '#8b5cf6', '#f97316', '#ec4899', '#06b6d4', '#84cc16'];
 
-      let allocLabels, allocData;
-      if (state.allocMode === 'sectors') {
+      let allocLabels, allocData, barLabels, pnls;
+      const isSectorMode = state.allocMode === 'sectors';
+      if (isSectorMode) {
         const secMap = {};
+        const secPnlMap = {};
         totals.enriched.forEach(h => {
           const s = h.sector || 'أخرى';
           secMap[s] = (secMap[s] || 0) + h.mv;
+          secPnlMap[s] = (secPnlMap[s] || 0) + h.pnl;
         });
         allocLabels = Object.keys(secMap);
         allocData = allocLabels.map(k => +secMap[k].toFixed(2));
+        barLabels = [...allocLabels].sort((a, b) => (secPnlMap[b] || 0) - (secPnlMap[a] || 0));
+        pnls = barLabels.map(k => +(secPnlMap[k] || 0).toFixed(2));
       } else {
         allocLabels = totals.enriched.map(h => h.sym);
         allocData = totals.enriched.map(h => +h.mv.toFixed(2));
+        barLabels = totals.enriched.map(h => h.sym);
+        pnls = totals.enriched.map(h => +h.pnl.toFixed(2));
       }
+      if ($('chartPnlTitle')) $('chartPnlTitle').textContent = isSectorMode ? 'الربح / الخسارة غير المحققة لكل قطاع' : 'الربح / الخسارة غير المحققة لكل سهم';
+      if ($('chartPnlSub')) $('chartPnlSub').textContent = isSectorMode ? 'اضغط على العمود لفلترة أسهم القطاع' : 'اضغط على العمود لفتح التحليل الفني للسهم';
 
-      const barLabels = totals.enriched.map(h => h.sym);
-      const pnls = totals.enriched.map(h => +h.pnl.toFixed(2));
+      const centerAllocPlugin = {
+        id: 'centerAllocText',
+        afterDraw(chart) {
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data || !meta.data.length) return;
+          const { ctx } = chart;
+          const x = meta.data[0].x;
+          const y = meta.data[0].y;
+          const mvText = state.privacy ? '••••••' : (totals.marketVal >= 1e6 ? (totals.marketVal / 1e6).toFixed(2) + ' م' : Math.round(totals.marketVal).toLocaleString('en-US'));
+          const subText = isSectorMode ? `${allocLabels.length} قطاعات` : `${allocLabels.length} أسهم`;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = state.theme === 'light' ? '#0f172a' : '#f1f5f9';
+          ctx.font = '800 15px Inter, IBM Plex Sans Arabic, sans-serif';
+          ctx.fillText(mvText, x, y - 8);
+          ctx.fillStyle = state.theme === 'light' ? '#64748b' : '#94a3b8';
+          ctx.font = '600 11px IBM Plex Sans Arabic, sans-serif';
+          ctx.fillText(subText, x, y + 11);
+          ctx.restore();
+        }
+      };
 
       if (chartAlloc) chartAlloc.destroy();
       chartAlloc = new Chart($('chartAllocation'), {
         type: 'doughnut',
+        plugins: [centerAllocPlugin],
         data: {
           labels: allocLabels,
           datasets: [{ data: allocData, backgroundColor: palette, borderWidth: 0, borderRadius: 4, spacing: 2, hoverOffset: 8 }]
@@ -2225,7 +2281,9 @@
             if (state.allocMode !== 'sectors') {
               openStockAnalysis(picked);
             } else {
-              $('holdSector').value = picked;
+              holdQuickFilter = 'all';
+              if ($('holdSearch')) $('holdSearch').value = '';
+              if ($('holdSector')) $('holdSector').value = picked;
               renderHoldingsTable(computeTotals());
               switchTab('holdings');
             }
@@ -2270,20 +2328,32 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           onClick: (_, els) => {
-            if (els && els.length) openStockAnalysis(barLabels[els[0].index]);
+            if (!els || !els.length) return;
+            const picked = barLabels[els[0].index];
+            if (isSectorMode) {
+              holdQuickFilter = 'all';
+              if ($('holdSearch')) $('holdSearch').value = '';
+              if ($('holdSector')) $('holdSector').value = picked;
+              renderHoldingsTable(computeTotals());
+              switchTab('holdings');
+            } else {
+              openStockAnalysis(picked);
+            }
           },
           plugins: {
             legend: { display: false },
             tooltip: {
               rtl: true,
+              textDirection: 'rtl',
               callbacks: {
                 label: ctx => ` ${ctx.parsed.y >= 0 ? '+' : ''}${fmtNum(ctx.parsed.y)} ج.م`
               }
             }
           },
           scales: {
-            x: { ticks: { color: textCol }, grid: { display: false } },
+            x: { ticks: { color: textCol, font: { family: isSectorMode ? 'IBM Plex Sans Arabic' : 'Inter', size: isSectorMode ? 11 : 12 } }, grid: { display: false } },
             y: { ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } }
           }
         }
@@ -2424,7 +2494,7 @@
         `;
       }
 
-      const sectors = [...new Set(state.holdings.map(h => h.sector).filter(Boolean))];
+      const sectors = [...new Set(state.holdings.map(h => h.sector || 'أخرى'))];
       const selSec = $('holdSector').value;
       $('holdSector').innerHTML = `<option value="">كل القطاعات (${sectors.length})</option>` +
         sectors.map(s => `<option value="${esc(s)}" ${s === selSec ? 'selected' : ''}>${esc(s)}</option>`).join('');
@@ -2452,7 +2522,7 @@
         if (holdQuickFilter === 'dayUp' && h.chgPct <= 0.005) return false;
         if (holdQuickFilter === 'dayDn' && h.chgPct >= -0.005) return false;
         if (holdQuickFilter === 'over' && h.weight <= state.limitPct) return false;
-        if (selSec && h.sector !== selSec) return false;
+        if (selSec && (h.sector || 'أخرى') !== selSec) return false;
         if (q && !h.sym.toLowerCase().includes(q) && !h.name.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -3278,11 +3348,13 @@
 
     function renderZakat(totals) {
       const zakatDue = Math.max(0, totals.totalBalance * 0.025);
+      const zakatMonthly = zakatDue / 12;
       $('zakatBox').innerHTML = `
-        <div class="flex justify-between"><span>إجمالي الإيداعات:</span><b class="ltr sensitive-num">${fmtNum(totals.deposits)} ج.م</b></div>
-        <div class="flex justify-between"><span>إجمالي المستثمر (مع الرسوم والتطهير):</span><b class="ltr sensitive-num">${fmtNum(totals.invested)} ج.م</b></div>
-        <div class="flex justify-between"><span>التطهير المدفوع المسجل:</span><b class="ltr text-amber-400 sensitive-num">${fmtNum(state.capital.purif)} ج.م</b></div>
-        <div class="flex justify-between border-t pt-2" style="border-color:var(--border)"><span>الزكاة التقديرية السنوية (2.5% على إجمالي الرصيد):</span><b class="ltr text-teal-400 sensitive-num">${fmtNum(zakatDue)} ج.م</b></div>
+        <div class="flex justify-between gap-2"><span>إجمالي الإيداعات:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.deposits)} ج.م</b></div>
+        <div class="flex justify-between gap-2"><span>إجمالي المستثمر (مع الرسوم والتطهير):</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.invested)} ج.م</b></div>
+        <div class="flex justify-between gap-2"><span>التطهير المدفوع المسجل:</span><b class="ltr text-amber-400 sensitive-num whitespace-nowrap">${fmtNum(state.capital.purif)} ج.م</b></div>
+        <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>الزكاة التقديرية السنوية (2.5%):</span><b class="ltr text-teal-400 sensitive-num whitespace-nowrap">${fmtNum(zakatDue)} ج.م</b></div>
+        <div class="flex justify-between gap-2 text-xs" style="color:var(--muted)"><span>الاحتياطي الشهري المقترح للزكاة:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(zakatMonthly)} ج.م / شهر</b></div>
       `;
     }
 
@@ -3616,6 +3688,15 @@
 
     $('btnCloseModal').addEventListener('click', closeModal);
     $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('modalBackdrop').classList.contains('hidden')) closeModal();
+    });
+    if ($('holdSearch')) $('holdSearch').addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('holdSearch').value) {
+        $('holdSearch').value = '';
+        renderHoldingsTable(computeTotals());
+      }
+    });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
     function handleHoldingsAction(e) {

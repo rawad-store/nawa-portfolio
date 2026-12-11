@@ -774,15 +774,13 @@
               <label for="decT2" class="block text-xs mb-1" style="color: var(--muted)">الهدف الثاني (T2)</label>
               <input id="decT2" type="number" step="0.01" class="inp ltr" value="29.90" />
             </div>
-            <div>
+            <div class="min-w-0">
               <div class="flex items-center justify-between gap-1 mb-1">
-                <label for="decCap" class="text-[11px] sm:text-xs whitespace-nowrap" style="color: var(--muted)">السيولة (ج.م)</label>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button id="btnDecUseBe" type="button" title="ضبط السيولة على مبلغ التعادل الذكي للسهم" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-indigo-400 hover:border-indigo-500/50">تعادل</button>
-                  <button id="btnDecUseCash" type="button" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50">استخدام الكاش</button>
-                </div>
+                <label for="decCap" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">السيولة (ج.م)</label>
+                <button id="btnDecUseBe" type="button" title="ضبط السيولة على مبلغ التعادل الذكي للسهم" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-indigo-400 hover:border-indigo-500/50 shrink-0">تعادل</button>
               </div>
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
+              <button id="btnDecUseCash" type="button" class="mt-1 w-full py-1 rounded-lg card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50 text-center">استخدام الكاش</button>
             </div>
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
@@ -2454,19 +2452,20 @@
       }
       const targetBouncePct = oldBePct > 0 ? Math.min(oldBePct * 0.55, Math.max(10, baseTarget)) : 0;
       const targetR = targetBouncePct / 100;
-      const rawBeAmt = (oldBePct > 0 && targetR > 0.01 && h.cost > h.price * (1 + targetR))
-        ? h.qty * ((h.cost - h.price * (1 + targetR)) / targetR) * (1 + buyFee)
+      const effCost = h.cost * (1 + rtFee);
+      const rawBeAmt = (oldBePct > 0 && targetR > 0.01 && effCost > h.price * (1 + targetR))
+        ? h.qty * ((effCost - h.price * (1 + targetR)) / targetR) * (1 + buyFee)
         : 0;
 
-      const cappedSmart = maxSafeAdd > h.price
-        ? Math.min(rawBeAmt || halfBeAmt, maxSafeAdd)
-        : Math.min(rawBeAmt || halfBeAmt, portMv * 0.15);
-      const smartAmt = oldBePct > 0
+      const overConcCap = maxSafeAdd < h.price * (1 + buyFee);
+      const cappedSmart = overConcCap ? 0 : Math.min(rawBeAmt || halfBeAmt, maxSafeAdd);
+      const smartAmt = (oldBePct > 0 && !overConcCap)
         ? Math.max(Math.ceil(h.price * (1 + buyFee)), Math.round(cappedSmart / 100) * 100)
-        : Math.max(0, Math.min(Math.round(maxSafeAdd / 100) * 100, Math.floor(state.capital.cash || 0)));
+        : 0;
 
       return {
         smartAmt,
+        overConcCap,
         halfBeAmt: Math.max(0, halfBeAmt),
         maxSafeAmt: Math.max(0, Math.floor(maxSafeAdd / 100) * 100),
         targetBouncePct,
@@ -2492,7 +2491,10 @@
         <p class="text-xs" style="color:var(--muted)">يُقترح المبلغ تلقائياً بناءً على فجوة التعادل، وسقف التركّز (${state.limitPct}%)، وتدفقات السيولة الذكية.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs mb-1">السهم</label>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label class="text-xs">السهم</label>
+              <button id="btnDcaAutoTech" type="button" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition">⚡ تعبئة ذكية (ATR)</button>
+            </div>
             <select id="dcaSym" class="inp">${opts}</select>
           </div>
           <div>
@@ -2503,6 +2505,7 @@
             </div>
           </div>
         </div>
+        <div id="dcaTechBanner" class="card-soft px-3 py-2 text-[11px] flex items-center justify-between gap-2 flex-wrap"></div>
         <div class="space-y-1">
           <div class="grid grid-cols-3 gap-1.5 text-[10.5px] sm:text-[11px]">
             <button id="btnDcaSmart" type="button" class="py-1.5 px-1.5 rounded-lg font-bold bg-teal-500/15 text-teal-400 border border-teal-500/30 hover:bg-teal-500/25 transition whitespace-nowrap">✨ المقترح</button>
@@ -2556,7 +2559,7 @@
             <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full ${newWeight > state.limitPct ? 'bg-amber-400' : 'bg-teal-400'}" style="width:${Math.min(100, (newWeight / Math.max(1, state.limitPct)) * 100).toFixed(1)}%"></div></div>
           </div>
           <div class="pt-1.5 border-t space-y-1" style="border-color:var(--border)">
-            <div class="text-[11px] leading-relaxed" style="color:var(--muted)">توصية التحليل: <b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b>${plan.tech ? (plan.tech.ema20 < plan.tech.ema50 ? ' • اتجاه هابط (يفضّل الانتظار عند الدعم)' : ' • اتجاه صاعد داعم') : ''} — المقترح الآلي <b class="ltr text-teal-400 whitespace-nowrap">${fmtNum(plan.smartAmt, 0)} ج.م</b>${plan.targetBouncePct > 0 ? ` (يستهدف تعادل <b class="ltr">+${plan.targetBouncePct.toFixed(0)}%</b>)` : ''}</div>
+            <div class="text-[11px] leading-relaxed" style="color:var(--muted)">توصية التحليل: ${plan.overConcCap ? `<b class="text-rose-400">الوزن بلغ سقف ${state.limitPct}% — لا يُنصح بالتعزيز حالياً</b>` : `<b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b>${plan.tech ? (plan.tech.ema20 < plan.tech.ema50 ? ' • اتجاه هابط (يفضّل الانتظار عند الدعم)' : ' • اتجاه صاعد داعم') : ''} — المقترح الآلي <b class="ltr text-teal-400 whitespace-nowrap">${fmtNum(plan.smartAmt, 0)} ج.م</b>${plan.targetBouncePct > 0 ? ` (يستهدف تعادل <b class="ltr">+${plan.targetBouncePct.toFixed(0)}%</b>)` : ''}`}</div>
             ${cashNote}
           </div>
         `;
@@ -2585,11 +2588,56 @@
           }
         };
       };
-      $('dcaSym').onchange = () => updateDca(true);
+      const renderDcaTechBanner = (sym) => {
+        if (!$('dcaTechBanner')) return;
+        const t = decTechCtx[sym];
+        if (!t) {
+          $('dcaTechBanner').innerHTML = `<span style="color:var(--muted)">اضغط «⚡ تعبئة ذكية (ATR)» لدمج RSI والاتجاه والتذبذب في الحساب</span>`;
+          return;
+        }
+        const up = t.ema20 >= t.ema50;
+        $('dcaTechBanner').innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <b class="ltr">${esc(sym)}</b>
+            <span class="${up ? 'text-emerald-400' : 'text-rose-400'} font-bold">${up ? 'صاعد (EMA20 > EMA50)' : 'هابط (EMA20 < EMA50)'}</span>
+          </div>
+          <div class="flex items-center gap-2 ltr text-[10.5px]">
+            <span>RSI: <b class="${t.rsi > 70 ? 'text-rose-400' : t.rsi < 35 ? 'text-emerald-400' : 'text-teal-400'}">${t.rsi.toFixed(1)}</b></span>
+            <span>ATR: <b>${t.atr.toFixed(2)} (${t.atrPct.toFixed(1)}%)</b></span>
+          </div>
+        `;
+      };
+
+      const runDcaTechSync = async (silent = false) => {
+        const sym = $('dcaSym') ? $('dcaSym').value : '';
+        if (!sym) return;
+        const btn = $('btnDcaAutoTech');
+        if (btn && !silent) { btn.disabled = true; btn.textContent = 'جارٍ التحليل...'; }
+        try {
+          await ensureTechCtx(sym, !silent);
+          if (!$('dcaSym') || $('dcaSym').value !== sym) return;
+          renderDcaTechBanner(sym);
+          updateDca(true);
+          if (!silent) showToast(`✔ تم تحديث المقترح الذكي لـ ${sym} بالتحليل الفني الحي`);
+        } catch (e) {
+          if (!silent) showToast(`تعذر جلب البيانات الفنية لـ ${sym}`, true);
+        } finally {
+          if (btn && !silent) { btn.disabled = false; btn.textContent = '⚡ تعبئة ذكية (ATR)'; }
+        }
+      };
+
+      if ($('btnDcaAutoTech')) $('btnDcaAutoTech').onclick = () => runDcaTechSync(false);
+      $('dcaSym').onchange = () => {
+        updateDca(true);
+        renderDcaTechBanner($('dcaSym').value);
+        if (!decTechCtx[$('dcaSym').value] && navigator.onLine !== false) runDcaTechSync(true);
+      };
       $('dcaBudget').oninput = () => updateDca(false);
       $('btnDcaUseCash').onclick = () => { $('dcaBudget').value = Math.floor(state.capital.cash || 0); updateDca(false); };
       $('btnDcaClose').onclick = closeModal;
       updateDca(false);
+      renderDcaTechBanner(initSym);
+      if (!decTechCtx[initSym] && navigator.onLine !== false) runDcaTechSync(true);
     }
 
     function renderHoldingsTable(totals) {
@@ -3061,34 +3109,43 @@
         </div>`;
     }
 
+    async function ensureTechCtx(sym, force = false) {
+      if (!sym) return null;
+      const cached = decTechCtx[sym];
+      if (!force && cached && (Date.now() - cached.ts) < 900000) return cached;
+      const json = await fetchYahooChart(sym, '6mo', '1d');
+      const res = json.chart.result[0];
+      const q = res.indicators?.quote?.[0] || {};
+      const highs = [], lows = [], closes = [];
+      (res.timestamp || []).forEach((_, i) => {
+        const c = q.close?.[i];
+        if (c != null && isFinite(c) && c > 0) {
+          closes.push(+c);
+          highs.push(q.high?.[i] != null && isFinite(q.high[i]) ? +q.high[i] : +c);
+          lows.push(q.low?.[i] != null && isFinite(q.low[i]) ? +q.low[i] : +c);
+        }
+      });
+      if (closes.length < 15) throw new Error('بيانات غير كافية');
+      const last = closes[closes.length - 1];
+      const rsi = calcRSI(closes, 14);
+      const e20Arr = emaSeries(closes, 20);
+      const e50Arr = emaSeries(closes, 50);
+      const ema20 = e20Arr[e20Arr.length - 1];
+      const ema50 = e50Arr[e50Arr.length - 1];
+      const atr = calcATR(highs, lows, closes, 14) || (last * 0.025);
+      const atrPct = last > 0 ? (atr / last) * 100 : 2.5;
+      decTechCtx[sym] = { last, rsi, ema20, ema50, atr, atrPct, ts: Date.now() };
+      return decTechCtx[sym];
+    }
+
     async function autoFillDecFromTech() {
       const sym = getActiveDecSym();
       if (!sym) return showToast('اختر سهماً أو اكتب رمزه أولاً', true);
       const btn = $('btnAutoDecTech');
       if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التحليل...'; }
       try {
-        const json = await fetchYahooChart(sym, '6mo', '1d');
-        const res = json.chart.result[0];
-        const q = res.indicators?.quote?.[0] || {};
-        const highs = [], lows = [], closes = [];
-        (res.timestamp || []).forEach((_, i) => {
-          const c = q.close?.[i];
-          if (c != null && isFinite(c) && c > 0) {
-            closes.push(+c);
-            highs.push(q.high?.[i] != null && isFinite(q.high[i]) ? +q.high[i] : +c);
-            lows.push(q.low?.[i] != null && isFinite(q.low[i]) ? +q.low[i] : +c);
-          }
-        });
-        if (closes.length < 15) throw new Error('بيانات غير كافية');
-        const last = closes[closes.length - 1];
-        const rsi = calcRSI(closes, 14);
-        const e20Arr = emaSeries(closes, 20);
-        const e50Arr = emaSeries(closes, 50);
-        const ema20 = e20Arr[e20Arr.length - 1];
-        const ema50 = e50Arr[e50Arr.length - 1];
-        const atr = calcATR(highs, lows, closes, 14) || (last * 0.025);
-        const atrPct = last > 0 ? (atr / last) * 100 : 2.5;
-        decTechCtx[sym] = { last, rsi, ema20, ema50, atr, atrPct, ts: Date.now() };
+        const ctx = await ensureTechCtx(sym, true);
+        const { last, atr } = ctx;
         const stop = Math.max(0.01, last - 1.8 * atr);
         const risk = last - stop;
         $('decEntry').value = last.toFixed(2);

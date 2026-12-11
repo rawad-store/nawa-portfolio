@@ -761,7 +761,7 @@
           <div id="decTechBanner" class="card-soft p-2.5 text-[11px] flex items-center justify-between gap-2 flex-wrap">
             <span style="color: var(--muted)">اضغط «تعبئة ذكية بالـ ATR» لجلب التذبذب والزخم الحي للسهم</span>
           </div>
-          <div class="grid grid-cols-2 gap-3 items-end">
+          <div class="grid grid-cols-2 gap-3 items-start">
             <div>
               <label for="decEntry" class="block text-xs mb-1" style="color: var(--muted)">سعر الدخول المقترح</label>
               <input id="decEntry" type="number" step="0.01" class="inp ltr" value="24.03" />
@@ -781,10 +781,12 @@
             <div class="min-w-0">
               <div class="flex items-center justify-between gap-1 mb-1">
                 <label for="decCap" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">السيولة (ج.م)</label>
-                <button id="btnDecUseBe" type="button" title="ضبط السيولة على مبلغ التعادل الذكي للسهم" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-indigo-400 hover:border-indigo-500/50 shrink-0">تعادل</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="btnDecUseCash" type="button" title="استخدام الكاش المتاح" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50">الكاش</button>
+                  <button id="btnDecUseBe" type="button" title="ضبط السيولة على مبلغ التعادل الذكي للسهم" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-indigo-400 hover:border-indigo-500/50">تعادل</button>
+                </div>
               </div>
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
-              <button id="btnDecUseCash" type="button" class="mt-1 w-full py-1 rounded-lg card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50 text-center">استخدام الكاش</button>
             </div>
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
@@ -1834,13 +1836,13 @@
 
     function renderPulseBar(totals) {
       const uPos = totals.unrealized >= 0;
-      const wHtml = `<span class="ltr">${fmtNum(totals.totalBalance, 0)}</span> ج.م <span class="ltr font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
+      const wHtml = `<span class="inline-block ltr">${fmtNum(totals.totalBalance, 0)}</span> ج.م <span class="inline-block ltr font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
       if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
       if ($('compactWealthSub')) $('compactWealthSub').innerHTML = wHtml;
       const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
       const egx30Val = idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—';
       const egx30Date = idxFlow?.date ? idxFlow.date.slice(5) : '';
-      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)} مليار` : 'اضغط للتدفقات';
+      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<span class="inline-block ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</span> مليار` : 'اضغط للتدفقات';
 
       const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
       const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
@@ -1851,22 +1853,22 @@
       $('pulseBar').innerHTML = `
         <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-            <span class="text-[11px] truncate" style="color:var(--muted)">مؤشر EGX30 <span class="ltr">(${esc(egx30Date)})</span></span>
-            <b class="ltr text-sm sm:text-xs font-extrabold">${egx30Val}</b>
+            <span class="text-[11px] truncate" style="color:var(--muted)">مؤشر EGX30 <span class="inline-block ltr">(${esc(egx30Date)})</span></span>
+            <b class="inline-block ltr text-sm sm:text-xs font-extrabold">${egx30Val}</b>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
             <span class="truncate">سيولة السوق</span>
-            <span class="ltr font-semibold shrink-0">${turnVal}</span>
+            <span class="font-semibold shrink-0">${turnVal}</span>
           </div>
         </div>
         <div data-pulse-tab="holdings-chg" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
             <span class="text-[11px] truncate" style="color:var(--muted)">تغيّر الجلسة</span>
-            <b class="ltr text-sm sm:text-xs font-extrabold sensitive-num ${dCls}">${dSign}${fmtNum(totals.dayPnl, 0)} ج.م</b>
+            <b class="text-sm sm:text-xs font-extrabold sensitive-num ${dCls} whitespace-nowrap"><span class="inline-block ltr">${dSign}${fmtNum(totals.dayPnl, 0)}</span> ج.م</b>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
             <span class="truncate">الأداء اليومي</span>
-            <span class="ltr font-bold shrink-0 ${dCls}">${dSign}${totals.dayPnlPct.toFixed(2)}%</span>
+            <span class="inline-block ltr font-bold shrink-0 ${dCls}">${dSign}${totals.dayPnlPct.toFixed(2)}%</span>
           </div>
         </div>
         <div data-pulse-tab="capital" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
@@ -1876,17 +1878,17 @@
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
             <span class="truncate">${cashStatus}</span>
-            <span class="ltr font-semibold shrink-0 sensitive-num">${fmtNum(totals.cash, 0)} ج.م</span>
+            <span class="font-semibold shrink-0 sensitive-num whitespace-nowrap"><span class="inline-block ltr">${fmtNum(totals.cash, 0)}</span> ج.م</span>
           </div>
         </div>
         <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
             <span class="text-[11px] truncate" style="color:var(--muted)">الأجانب (10 جلسات)</span>
-            <b class="ltr text-sm sm:text-xs font-extrabold ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)} م</b>
+            <b class="text-sm sm:text-xs font-extrabold whitespace-nowrap ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)}</span> م</b>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
             <span class="truncate">صافي المؤسسات</span>
-            <span class="ltr font-bold shrink-0 ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)} م</span>
+            <span class="font-bold shrink-0 whitespace-nowrap ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)}</span> م</span>
           </div>
         </div>
       `;
@@ -2071,13 +2073,13 @@
       if (overStocks.length) {
         const topO = overStocks[0];
         const excessEgp = Math.max(0, topO.mv - (totals.marketVal * (state.limitPct / 100)));
-        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="ltr">≤${state.limitPct}%</span> يحرر <span class="ltr font-bold text-teal-400 whitespace-nowrap">~${fmtNum(excessEgp, 0)} ج.م</span> لإعادة التوازن.`);
+        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="inline-block ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="inline-block ltr">≤${state.limitPct}%</span> يحرر <b class="font-bold text-teal-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(excessEgp, 0)}</span> ج.م</b> لإعادة التوازن.`);
       } else {
         recs.push(`أوزان الأسهم متزنة جميعها ضمن سقف التركّز المحدد (<span class="ltr">${state.limitPct}%</span>).`);
       }
       if (cr < 2) {
         const targetCash = totals.totalBalance * 0.05;
-        recs.push(`نسبة الكاش منخفضة (<span class="ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <span class="ltr font-bold text-amber-400 whitespace-nowrap">~${fmtNum(targetCash, 0)} ج.م</span> لفرص التعديل.`);
+        recs.push(`نسبة الكاش منخفضة (<span class="inline-block ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <b class="font-bold text-amber-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(targetCash, 0)}</span> ج.م</b> لفرص التعديل.`);
       } else if (cr > 30) {
         recs.push(`السيولة مرتفعة (<span class="ltr">${cr.toFixed(1)}%</span>) — يمكنك دراسة ضخ جزء منها في الأسهم القيادية عند الدعوم.`);
       } else {
@@ -2098,17 +2100,17 @@
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${dPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${dPos ? 'صعود يومي' : 'تراجع يومي'}</span>
               </div>
               <div class="flex items-baseline gap-2.5 flex-wrap">
-                <div class="text-2xl sm:text-3xl font-black ltr sensitive-num ${dPos ? 'text-emerald-400' : 'text-rose-400'}">${dPos ? '+' : ''}${fmtNum(totals.dayPnl)} ج.م</div>
-                <span class="text-sm font-extrabold ltr ${dPos ? 'text-emerald-400' : 'text-rose-400'}">(${dPos ? '+' : ''}${totals.dayPnlPct.toFixed(2)}%)</span>
+                <div class="text-2xl sm:text-3xl font-black sensitive-num whitespace-nowrap ${dPos ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${dPos ? '+' : ''}${fmtNum(totals.dayPnl)}</span> ج.م</div>
+                <span class="text-sm font-extrabold inline-block ltr ${dPos ? 'text-emerald-400' : 'text-rose-400'}">(${dPos ? '+' : ''}${totals.dayPnlPct.toFixed(2)}%)</span>
               </div>
               <div class="grid grid-cols-2 gap-2 text-xs">
                 ${dayBest ? `<div data-open-sym="${esc(dayBest.sym)}" class="card-soft p-2.5 cursor-pointer border-emerald-500/20 hover:border-emerald-500/50 transition">
                   <div class="text-[11px]" style="color:var(--muted)">أفضل تحرك اليوم</div>
-                  <div class="flex items-center justify-between gap-1 mt-1"><b class="ltr">${esc(dayBest.sym)}</b><b class="ltr ${dayBest.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayBest.chgPct >= 0 ? '+' : ''}${dayBest.chgPct.toFixed(2)}%</b></div>
+                  <div class="flex items-center justify-between gap-1 mt-1"><b class="inline-block ltr">${esc(dayBest.sym)}</b><b class="inline-block ltr ${dayBest.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayBest.chgPct >= 0 ? '+' : ''}${dayBest.chgPct.toFixed(2)}%</b></div>
                 </div>` : ''}
                 ${dayWorst ? `<div data-open-sym="${esc(dayWorst.sym)}" class="card-soft p-2.5 cursor-pointer border-rose-500/20 hover:border-rose-500/50 transition">
                   <div class="text-[11px]" style="color:var(--muted)">أكثر ضغط اليوم</div>
-                  <div class="flex items-center justify-between gap-1 mt-1"><b class="ltr">${esc(dayWorst.sym)}</b><b class="ltr ${dayWorst.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayWorst.chgPct >= 0 ? '+' : ''}${dayWorst.chgPct.toFixed(2)}%</b></div>
+                  <div class="flex items-center justify-between gap-1 mt-1"><b class="inline-block ltr">${esc(dayWorst.sym)}</b><b class="inline-block ltr ${dayWorst.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${dayWorst.chgPct >= 0 ? '+' : ''}${dayWorst.chgPct.toFixed(2)}%</b></div>
                 </div>` : ''}
               </div>
             </div>
@@ -2581,18 +2583,18 @@
           : `<div class="text-[11px] text-emerald-400">✔ الكاش المتاح (${fmtNum(state.capital.cash, 0)} ج.م) يغطي الصفقة بالكامل.</div>`;
         $('dcaPreview').innerHTML = `
           <div class="flex justify-between gap-2"><span>الكمية الحالية / المتوسط الحالي:</span><b class="ltr whitespace-nowrap">${h.qty.toLocaleString('en-US')} @ ${h.cost.toFixed(2)}</b></div>
-          <div class="flex justify-between gap-2"><span class="whitespace-nowrap">الأسهم المضافة (<span class="ltr">@${h.price.toFixed(2)}</span>):</span><b class="ltr text-teal-400 text-[11px] sm:text-xs text-left">+${addShares.toLocaleString('en-US')} سهم <span class="opacity-85">(${fmtNum(actualSpend)} ج.م)</span></b></div>
-          <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>المتوسط الجديد المتوقع:</span><b class="ltr text-emerald-400 whitespace-nowrap">${newCost.toFixed(2)} ج.م (${costDrop >= 0 ? '-' : '+'}${Math.abs(costDrop).toFixed(1)}%)</b></div>
-          <div class="flex justify-between gap-2"><span>صافي التعادل (شامل 0.35% عمولة):</span><b class="ltr whitespace-nowrap">${oldBe > 0 ? `<span class="text-rose-400">+${oldBe.toFixed(1)}%</span> ← <span class="text-emerald-400">+${newBe.toFixed(1)}%</span>` : '<span class="text-emerald-400">فوق التعادل بالفعل</span>'}</b></div>
-          ${beSaved > 0.1 ? `<div class="flex justify-between gap-2 text-[11px]"><span>توفير فجوة الارتداد للتعادل:</span><b class="text-teal-400 whitespace-nowrap"><span class="ltr">−${beSaved.toFixed(1)}%</span> صعود أقل</b></div>` : ''}
-          ${addShares >= 2 ? `<div class="flex justify-between gap-2 text-[11px]" style="color:var(--muted)"><span>تقسيم التنفيذ (شريحتان):</span><b class="whitespace-nowrap"><span class="ltr">${tr1.toLocaleString('en-US')}</span> فوري + <span class="ltr">${tr2.toLocaleString('en-US')}</span> دعم (سهم)</b></div>` : ''}
-          <div class="flex justify-between gap-2"><span>الوزن في المحفظة (الحد ${state.limitPct}%):</span><b class="ltr ${newWeight > state.limitPct ? 'text-amber-400' : 'text-teal-400'} whitespace-nowrap">${curWeight.toFixed(1)}% ← ${newWeight.toFixed(1)}%</b></div>
+          <div class="flex justify-between gap-2"><span class="whitespace-nowrap">الأسهم المضافة (<span class="inline-block ltr">@${h.price.toFixed(2)}</span>):</span><b class="text-teal-400 text-[11px] sm:text-xs text-left"><span class="inline-block ltr">+${addShares.toLocaleString('en-US')}</span> سهم <span class="opacity-85">(<span class="inline-block ltr">${fmtNum(actualSpend)}</span> ج.م)</span></b></div>
+          <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>المتوسط الجديد المتوقع:</span><b class="text-emerald-400 whitespace-nowrap"><span class="inline-block ltr">${newCost.toFixed(2)}</span> ج.م <span class="inline-block ltr">(${costDrop >= 0 ? '-' : '+'}${Math.abs(costDrop).toFixed(1)}%)</span></b></div>
+          <div class="flex justify-between gap-2"><span>صافي التعادل (شامل 0.35% عمولة):</span><b class="inline-flex items-center gap-1 ltr whitespace-nowrap">${oldBe > 0 ? `<span class="text-rose-400">+${oldBe.toFixed(1)}%</span> <span>→</span> <span class="text-emerald-400">+${newBe.toFixed(1)}%</span>` : '<span class="text-emerald-400">فوق التعادل بالفعل</span>'}</b></div>
+          ${beSaved > 0.1 ? `<div class="flex justify-between gap-2 text-[11px]"><span>توفير فجوة الارتداد للتعادل:</span><b class="text-teal-400 whitespace-nowrap">أقل بـ <span class="inline-block ltr">${beSaved.toFixed(1)}%</span></b></div>` : ''}
+          ${addShares >= 2 ? `<div class="flex justify-between gap-2 text-[11px]" style="color:var(--muted)"><span>تقسيم التنفيذ (شريحتان):</span><b class="whitespace-nowrap"><span class="inline-block ltr">${tr1.toLocaleString('en-US')}</span> فوري + <span class="inline-block ltr">${tr2.toLocaleString('en-US')}</span> دعم (سهم)</b></div>` : ''}
+          <div class="flex justify-between gap-2"><span>الوزن في المحفظة (الحد ${state.limitPct}%):</span><b class="inline-flex items-center gap-1 ltr ${newWeight > state.limitPct ? 'text-amber-400' : 'text-teal-400'} whitespace-nowrap"><span>${curWeight.toFixed(1)}%</span> <span>→</span> <span>${newWeight.toFixed(1)}%</span></b></div>
           <div class="space-y-1 pt-1">
             <div class="flex justify-between text-[10px]" style="color:var(--muted)"><span>تأثير التعديل على الوزن</span><span class="ltr">${Math.min(100, (newWeight / Math.max(1, state.limitPct)) * 100).toFixed(0)}% من السقف</span></div>
             <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full ${newWeight > state.limitPct ? 'bg-amber-400' : 'bg-teal-400'}" style="width:${Math.min(100, (newWeight / Math.max(1, state.limitPct)) * 100).toFixed(1)}%"></div></div>
           </div>
           <div class="pt-1.5 border-t space-y-1" style="border-color:var(--border)">
-            <div class="text-[11px] leading-relaxed" style="color:var(--muted)">توصية التحليل: ${plan.overConcCap ? `<b class="text-rose-400">الوزن بلغ سقف ${state.limitPct}% — لا يُنصح بالتعزيز حالياً</b>` : `<b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b>${plan.tech ? (plan.tech.ema20 < plan.tech.ema50 ? ' • اتجاه هابط (يفضّل الانتظار عند الدعم)' : ' • اتجاه صاعد داعم') : ''} — المقترح الآلي <b class="ltr text-teal-400 whitespace-nowrap">${fmtNum(plan.smartAmt, 0)} ج.م</b>${plan.targetBouncePct > 0 ? ` (يستهدف تعادل <b class="ltr">+${plan.targetBouncePct.toFixed(0)}%</b>)` : ''}`}</div>
+            <div class="text-[11px] leading-relaxed" style="color:var(--muted)">توصية التحليل: ${plan.overConcCap ? `<b class="text-rose-400">الوزن بلغ سقف ${state.limitPct}% — لا يُنصح بالتعزيز حالياً</b>` : `<b class="${plan.flowPositive ? 'text-emerald-400' : 'text-amber-400'}">${plan.flowPositive ? 'سيولة الأجانب والمؤسسات إيجابية (تعزيز متوازن)' : 'سيولة حذرة (تعزيز تحفظي تدريجي)'}</b>${plan.tech ? (plan.tech.ema20 < plan.tech.ema50 ? ' • اتجاه هابط (يفضّل الانتظار عند الدعم)' : ' • اتجاه صاعد داعم') : ''} — المقترح الآلي <b class="text-teal-400 whitespace-nowrap"><span class="inline-block ltr">${fmtNum(plan.smartAmt, 0)}</span> ج.م</b>${plan.targetBouncePct > 0 ? ` (يستهدف تعادل <b class="ltr">+${plan.targetBouncePct.toFixed(0)}%</b>)` : ''}`}</div>
             ${cashNote}
           </div>
         `;
@@ -3140,11 +3142,13 @@
       const trendCol = ctx.ema20 >= ctx.ema50 ? 'text-emerald-400' : 'text-rose-400';
       const rsiCol = ctx.rsi >= 70 ? 'text-amber-400' : ctx.rsi <= 35 ? 'text-emerald-400' : 'text-sky-400';
       box.innerHTML = `
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <b class="ltr">${esc(sym)}</b>
           <span class="${trendCol} font-bold">${trendTxt}</span>
-          <span>• RSI(14): <b class="ltr ${rsiCol}">${ctx.rsi.toFixed(1)}</b></span>
-          <span>• ATR(14): <b class="ltr">${ctx.atr.toFixed(2)} (${ctx.atrPct.toFixed(1)}%)</b></span>
+        </div>
+        <div class="flex items-center gap-2.5 ltr text-[10.5px]">
+          <span>RSI(14): <b class="${rsiCol}">${ctx.rsi.toFixed(1)}</b></span>
+          <span>ATR(14): <b>${ctx.atr.toFixed(2)} (${ctx.atrPct.toFixed(1)}%)</b></span>
         </div>`;
     }
 

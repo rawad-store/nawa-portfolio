@@ -239,6 +239,25 @@
       background: var(--accent);
       color: #04121f;
     }
+    .rec-card {
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rec-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: 0 10px 24px -12px rgba(20, 184, 166, 0.28);
+    }
+    .rec-card.rec-active {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 1.5px rgba(20, 184, 166, 0.45), 0 12px 26px -12px rgba(20, 184, 166, 0.3);
+    }
+    body.light-mode .rec-card:hover {
+      box-shadow: 0 10px 22px -12px rgba(13, 148, 136, 0.2);
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media (prefers-reduced-motion: reduce) {
@@ -328,7 +347,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
           <button id="btnFetchLive" type="button" class="min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-bold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-md shadow-teal-900/25 transition flex items-center justify-center gap-1.5">
             <span id="liveSpin">↻</span>
             <span>تحديث الأسعار الحية</span>
@@ -737,7 +756,53 @@
 
     <!-- TAB 5: DECISION & RISK LAB -->
     <section id="tab-decision" class="tab-panel hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Live Intraday Best-Buy Portfolio Radar -->
+      <div id="decisionBuyRadar" class="card p-4 sm:p-5 space-y-4 border-teal-500/25">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                <span>🎯</span>
+                <span>توصية الشراء اللحظي لأفضل أسهم المحفظة</span>
+              </h2>
+              <span id="recScanBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/15 text-teal-400">تقييم كمي متعدد العوامل</span>
+            </div>
+            <p class="text-xs" style="color: var(--muted)">
+              ترتيب حي لأسهم محفظتك الحالية بدمج الأداء الفعلي، التغير اللحظي، التحليل الفني (<span class="ltr">RSI / EMA / ATR</span>)، تدفقات الأجانب والمؤسسات، وسقف التركّز الآمن
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="recModeGroup" class="inline-flex items-center gap-1 card-soft p-1 rounded-xl text-[11px] font-bold">
+              <button type="button" data-rec-mode="balanced" class="seg-btn active px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">متوازن</button>
+              <button type="button" data-rec-mode="momentum" class="seg-btn px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">زخم وقوة</button>
+              <button type="button" data-rec-mode="pullback" class="seg-btn px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">ارتداد ودعم</button>
+            </div>
+            <button id="btnScanAllPortfolioTech" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-md shadow-teal-900/25 transition whitespace-nowrap">
+              🔄 فحص فني حي لكل الأسهم
+            </button>
+            <button id="btnCopyTopRecs" type="button" class="px-3 py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition whitespace-nowrap">
+              📋 نسخ التوصيات
+            </button>
+          </div>
+        </div>
+
+        <div id="recTopBanner" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+
+        <div id="recFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+          <button type="button" data-rec-filter="all" class="seg-btn active px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft transition">كل أسهم المحفظة</button>
+          <button type="button" data-rec-filter="buy" class="seg-btn px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft text-emerald-400 transition">أفضل فرص الشراء</button>
+          <button type="button" data-rec-filter="staged" class="seg-btn px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft text-teal-400 transition">تعزيز متدرج</button>
+          <button type="button" data-rec-filter="hold" class="seg-btn px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft text-amber-400 transition">انتظار / تجاوز تركّز</button>
+        </div>
+
+        <div id="recCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        <div class="text-[11px] pt-1 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border); color: var(--muted)">
+          <span>* الترتيب أداة مساعدة لإدارة المخاطر وتحديد الأولويات مبنية على بيانات محفظتك والسوق المسجلة وليست نصيحة مالية ملزمة.</span>
+          <span id="recMethodologyHint" class="ltr text-[10.5px]">25% أداء فعلي • 20% لحظي • 25% فني • 15% تدفقات • 15% تركّز</span>
+        </div>
+      </div>
+
+      <div id="decCalculatorAnchor" class="scroll-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="card p-3.5 sm:p-5 lg:col-span-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -1064,6 +1129,8 @@
       theme: 'dark',
       privacy: false,
       allocMode: 'stocks',
+      recMode: 'balanced',
+      recFilter: 'all',
       autoRefresh: true,
       proxy: 'https://yahoo-proxy.tarek500500.workers.dev/',
       limitPct: 30,
@@ -1091,7 +1158,7 @@
         { date: "2026-12-07", eg: -108.08, ar: 13.665, fo: 94.415, inst: 86.054, ind: -86.054, egI: -81.032, egO: -27.047, arI: -0.96, arO: 14.624, foI: -4.062, foO: 98.477, egx30: 51325, turnoverB: 7.794, source: "جريدة حابي" },
         { date: "2026-12-08", eg: -16.136, ar: 20.483, fo: -4.347, inst: 29.392, ind: -29.392, egI: -41.074, egO: 24.938, arI: 21.051, arO: -0.568, foI: -9.369, foO: 5.022, egx30: 51230, turnoverB: 6.717, source: "جريدة حابي / البورصة" },
         { date: "2026-12-09", eg: -189.481, ar: -12.35, fo: 201.832, inst: -17.886, ind: 17.886, egI: 23.284, egO: -212.766, arI: -7.408, arO: -4.941, foI: 2.01, foO: 199.821, egx30: 50947, turnoverB: 5.528, source: "جريدة حابي / البورصة" },
-        { date: "2026-12-10", eg: 438.9, ar: 10.8, fo: -449.7, inst: -252.92, ind: 252.92, egI: 0, egO: 0, arI: 0, arO: 0, foI: 0, foO: 0, egx30: 50725, turnoverB: 5.67, source: "البورصة المصرية / المال" }
+        { date: "2026-12-10", eg: 438.9, ar: 10.8, fo: -449.7, inst: -252.92, ind: 252.92, egI: null, egO: null, arI: null, arO: null, foI: null, foO: null, egx30: 50725, turnoverB: 5.67, source: "البورصة المصرية / المال" }
       ],
       holdings: [
         { sym: 'AMOC', name: 'الإسكندرية للزيوت المعدنية – أموك', qty: 23962, sector: 'بتروكيماويات / طاقة', cost: 7.955549620232034, price: 11.29, prev: 11.29, note: 'متابعة تقرير المركزي للمحاسبات (26 نوفمبر) والهوامش', alert: 10.50 },
@@ -1155,6 +1222,11 @@
               foI: cur.foI ?? sf.foI, foO: cur.foO ?? sf.foO,
               egx30: cur.egx30 ?? sf.egx30, turnoverB: cur.turnoverB ?? sf.turnoverB
             });
+          }
+        });
+        merged.flows.forEach(fl => {
+          if (fl && (fl.eg || fl.ar || fl.fo) && fl.egI === 0 && fl.egO === 0 && fl.arI === 0 && fl.arO === 0 && fl.foI === 0 && fl.foO === 0) {
+            fl.egI = fl.egO = fl.arI = fl.arO = fl.foI = fl.foO = null;
           }
         });
         merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -1250,6 +1322,22 @@
         }, 40);
       }
       if (tabKey === 'decision') {
+        if (!$('decEntry')?.dataset.userEdited) {
+          const { items: recInit } = scorePortfolioForIntradayBuy(state.recMode || 'balanced');
+          const firstPick = recInit.find(x => x.headroomPct > 0) || recInit[0];
+          if (firstPick) {
+            if ($('decCustomSym')) $('decCustomSym').value = '';
+            if ($('decStock')) $('decStock').value = firstPick.sym;
+            if ($('decEntry')) $('decEntry').value = firstPick.entry.toFixed(2);
+            if ($('decStop')) $('decStop').value = firstPick.stop.toFixed(2);
+            if ($('decT1')) $('decT1').value = firstPick.t1.toFixed(2);
+            if ($('decT2')) $('decT2').value = firstPick.t2.toFixed(2);
+            if ($('decCap') && !$('decCap').dataset.userEdited && firstPick.suggestedBudget > 0) {
+              $('decCap').value = firstPick.suggestedBudget;
+            }
+          }
+        }
+        renderDecisionBuyRadar();
         const symNow = getActiveDecSym();
         const hNow = state.holdings.find(x => x.sym === symNow);
         if (hNow && hNow.price < hNow.cost && $('decCap') && !$('decCap').dataset.userEdited) {
@@ -1454,7 +1542,7 @@
           const mInd = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للافراد|صافي\s*(?:شراء|بيع)\s*من\s*الافراد)/);
           const mInst = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للمؤسسات|صافي\s*(?:شراء|بيع)\s*من\s*المؤسسات)/);
           if (mInd) {
-            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*الافراد|بضغط\\s*من\\s*الافراد|صافي\\s*بيع\\s*بقيمة\\s*' + mInd[1].replace('.', '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*الافراد/.test(seg));
+            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*الافراد|بضغط\\s*من\\s*الافراد|صافي\\s*بيع\\s*بقيمة\\s*' + mInd[1].replace(/\./g, '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*الافراد/.test(seg));
             ind = parseFloat(mInd[1]) * mul(mInd[2]) * (subSell ? -1 : 1);
           }
           if (mInst) {
@@ -1598,7 +1686,7 @@
       }
 
       if ((latest.fo || 0) > 100 && (latest.eg || 0) < -100) {
-        meanings.push(`في أحدث جلسة (${latest.date})، ضخت المؤسسات الأجنبية صافي شراء ${sg(latest.foO ?? latest.fo)} لامتصاص مبيعات المؤسسات المحلية.`);
+        meanings.push(`في أحدث جلسة (${esc(latest.date)})، ضخت المؤسسات الأجنبية صافي شراء ${sg(latest.foO ?? latest.fo)} لامتصاص مبيعات المؤسسات المحلية.`);
       }
 
       const recs = [];
@@ -1629,7 +1717,7 @@
         $('flowDateInp').value = cairoDateStr();
       }
       const latest = state.flows.length ? state.flows[state.flows.length - 1] : null;
-      $('flowLatestDate').textContent = latest ? `${latest.date} • ${latest.source || 'محفوظ'}` : 'لا توجد جلسة مسجلة بعد';
+      $('flowLatestDate').textContent = latest ? `${String(latest.date || '')} • ${String(latest.source || 'محفوظ')}` : 'لا توجد جلسة مسجلة بعد';
 
       const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)} م`;
       if (!latest) {
@@ -1661,7 +1749,7 @@
             ? `✔ جلسة اليوم (${meta.todayStr}) محدّثة`
             : meta.isTradingDay && meta.mins < 880
             ? `⏳ جلسة اليوم (${meta.todayStr}) تُجلب تلقائياً بعد 14:40 بتوقيت القاهرة`
-            : `🔄 التحديث التلقائي مفعّل يومياً بعد الإغلاق (آخر جلسة: ${latest.date})`;
+            : `🔄 التحديث التلقائي مفعّل يومياً بعد الإغلاق (آخر جلسة: ${esc(latest.date)})`;
           $('flow10Intel').innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
@@ -1929,6 +2017,7 @@
       if (state.lastLiveTime && $('liveStatusText')) {
         $('liveStatusText').textContent = `آخر تحديث للأسعار: ${new Date(state.lastLiveTime).toLocaleString('ar-EG')} (${totals.enriched.length} أسهم).`;
       }
+      if ($('recCardsGrid')) renderDecisionBuyRadar();
       if ($('decOutput')) calcDecision();
     }
 
@@ -2260,7 +2349,7 @@
           const dPos2 = h.chgPct >= 0;
           const beNote = h.pnlPct >= 0
             ? `<span class="text-emerald-400 ltr">+${h.pnlPct.toFixed(1)}% أمان</span>`
-            : `<span class="text-amber-400">للتعادل: <span class="ltr">+${(((h.cost / Math.max(0.01, h.price)) - 1) * 100).toFixed(1)}%</span></span>`;
+            : `<span class="text-amber-400">للتعادل: <span class="ltr">+${((((h.cost * 1.0035) / Math.max(0.01, h.price)) - 1) * 100).toFixed(1)}%</span></span>`;
           return `<tr data-open-sym="${esc(h.sym)}" class="border-b hover:bg-white/5 cursor-pointer transition" style="border-color:var(--border)">
             <td class="p-2 font-bold ltr">${esc(h.sym)}</td>
             <td class="p-2 ltr font-bold">${h.price.toFixed(2)}</td>
@@ -2759,7 +2848,7 @@
           ? `<div class="text-[11px] font-bold ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(2)}% (${h.dPnl >= 0 ? '+' : ''}${fmtNum(h.dPnl, 0)})</div>`
           : '';
         const beLine = h.pnl < 0 && h.price > 0
-          ? `<div class="text-[10px] text-amber-400">للتعادل: <span class="ltr">+${(((h.cost - h.price) / h.price) * 100).toFixed(1)}%</span></div>`
+          ? `<div class="text-[10px] text-amber-400">للتعادل: <span class="ltr">+${((((h.cost * 1.0035) / h.price) - 1) * 100).toFixed(1)}%</span></div>`
           : `<div class="text-[10px] text-emerald-400/80 ltr">+${h.pnlPct.toFixed(1)}% أمان</div>`;
         return `<tr class="border-b hover:bg-white/5 transition" style="border-color: var(--border)">
           <td class="p-3 cursor-pointer hover:text-teal-400 transition" data-tech="${esc(h.sym)}" title="اضغط لفتح التحليل الفني">
@@ -2826,7 +2915,7 @@
           const monoCls = h.pnl >= 0
             ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
             : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-          const bePct = h.pnl < 0 && h.price > 0 ? (((h.cost - h.price) / h.price) * 100) : 0;
+          const bePct = h.pnl < 0 && h.price > 0 ? ((((h.cost * 1.0035) / h.price) - 1) * 100) : 0;
           const beHint = bePct > 0.1
             ? `<div class="text-[10px] flex items-center justify-end gap-1" style="color:var(--muted)"><span>للتعادل: <span class="ltr text-amber-400 font-bold">+${bePct.toFixed(1)}%</span></span><button type="button" data-dca="${esc(h.sym)}" class="text-teal-400 underline">تعديل</button></div>`
             : '';
@@ -2975,9 +3064,11 @@
         if (!r || !q || !Array.isArray(q.close)) throw new Error('لا توجد بيانات كافية');
 
         const bars = [];
+        const tsArr = Array.isArray(r.timestamp) ? r.timestamp : [];
         for (let i = 0; i < q.close.length; i++) {
           if (q.close[i] != null && q.high[i] != null && q.low[i] != null) {
-            bars.push({ c: q.close[i], h: q.high[i], l: q.low[i] });
+            const dLabel = tsArr[i] ? new Date(tsArr[i] * 1000).toISOString().slice(5, 10) : String(bars.length + 1);
+            bars.push({ t: dLabel, c: q.close[i], h: q.high[i], l: q.low[i] });
           }
         }
         if (bars.length < 30) throw new Error('عدد الشموع غير كافٍ');
@@ -3044,7 +3135,7 @@
           const subC = closes.slice(-sliceN);
           const subE20 = emaSeries(closes, 20).slice(-sliceN);
           const subE50 = emaSeries(closes, 50).slice(-sliceN);
-          const lbls = subC.map((_, i) => i + 1);
+          const lbls = bars.slice(-sliceN).map(b => b.t);
           const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
           if (chartTech) chartTech.destroy();
           const tCtx = $('chartTech').getContext('2d');
@@ -3067,7 +3158,7 @@
               responsive: true,
               maintainAspectRatio: false,
               plugins: { legend: { rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 } } }, tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)} ج.م` } } },
-              scales: { x: { display: false }, y: { ticks: { color: textCol }, grid: { color: 'rgba(148,163,184,0.12)' } } }
+              scales: { x: { ticks: { color: textCol, maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: textCol }, grid: { color: 'rgba(148,163,184,0.12)' } } }
             }
           });
         }
@@ -3123,6 +3214,354 @@
           </div>
         </div>
       `).join('');
+    }
+
+    // ============ INTRADAY BEST-BUY PORTFOLIO RECOMMENDER ============
+    const REC_WEIGHTS = {
+      balanced: { perf: 0.25, live: 0.20, tech: 0.25, flow: 0.15, conc: 0.15, label: '25% أداء فعلي • 20% لحظي • 25% فني • 15% تدفقات • 15% تركّز' },
+      momentum: { perf: 0.30, live: 0.25, tech: 0.25, flow: 0.10, conc: 0.10, label: '30% أداء فعلي • 25% لحظي • 25% فني • 10% تدفقات • 10% تركّز' },
+      pullback: { perf: 0.15, live: 0.20, tech: 0.30, flow: 0.15, conc: 0.20, label: '15% أداء فعلي • 20% لحظي • 30% فني • 15% تدفقات • 20% تركّز' }
+    };
+
+    const INSTITUTIONAL_SECTORS = ['اتصالات', 'صناعات كهربائية', 'بتروكيماويات / طاقة', 'كيماويات', 'غزل ونسيج', 'بنوك وخدمات مالية'];
+
+    function scorePortfolioForIntradayBuy(mode = 'balanced') {
+      const totals = computeTotals();
+      const wCfg = REC_WEIGHTS[mode] || REC_WEIGHTS.balanced;
+      const limitPct = Math.max(5, Number(state.limitPct) || 30);
+      const flows10 = (state.flows || []).slice(-10);
+      const cumFo10 = flows10.reduce((a, b) => a + (+b.fo || 0), 0);
+      const cumInst10 = flows10.reduce((a, b) => a + (+b.inst || 0), 0);
+      const last3 = flows10.slice(-3);
+      const fo3 = last3.reduce((a, b) => a + (+b.fo || 0), 0);
+      const inst3 = last3.reduce((a, b) => a + (+b.inst || 0), 0);
+      const turns = flows10.map(r => +(r.turnoverB ?? r.turn ?? 0)).filter(v => v > 0);
+      const lastTurn = turns.length ? turns[turns.length - 1] : null;
+      const portMv = Math.max(1, totals.marketVal);
+      const limitFrac = Math.min(0.95, limitPct / 100);
+
+      const items = totals.enriched.map(h => {
+        const tech = decTechCtx[h.sym] || null;
+        const hasLiveTech = !!tech;
+        const alertDistPct = (h.alert > 0 && h.price > 0) ? ((h.price - h.alert) / h.alert) * 100 : null;
+        const isInstFav = INSTITUTIONAL_SECTORS.includes(h.sector || '');
+
+        // 1. Actual performance & cost quality (0..100 raw)
+        let sPerf = 52;
+        if (mode === 'pullback') {
+          if (h.pnlPct >= 2 && h.pnlPct <= 18) sPerf = 88;
+          else if (h.pnlPct > 18 && h.pnlPct <= 50) sPerf = 78;
+          else if (h.pnlPct < 0 && h.pnlPct >= -20) sPerf = 68;
+          else if (h.pnlPct < -25) sPerf = 34;
+        } else if (mode === 'momentum') {
+          if (h.pnlPct >= 30) sPerf = 94;
+          else if (h.pnlPct >= 15) sPerf = 84;
+          else if (h.pnlPct >= 2) sPerf = 70;
+          else if (h.pnlPct >= -15) sPerf = 46;
+          else sPerf = 26;
+        } else {
+          if (h.pnlPct >= 25) sPerf = 86;
+          else if (h.pnlPct >= 2 && h.pnlPct < 25) sPerf = 80;
+          else if (h.pnlPct >= -15) sPerf = 58;
+          else if (h.pnlPct >= -22) sPerf = 50;
+          else sPerf = 30;
+        }
+
+        // 2. Intraday momentum & alert proximity (0..100 raw)
+        let sLive = 60;
+        if (mode === 'pullback') {
+          if (h.chgPct >= -2.5 && h.chgPct <= 0.5) sLive = 84;
+          else if (h.chgPct > 0.5 && h.chgPct <= 2.5) sLive = 70;
+          else if (h.chgPct > 4) sLive = 45;
+          else if (h.chgPct < -3.5) sLive = 42;
+        } else {
+          if (h.chgPct >= 0.5 && h.chgPct <= 3.5) sLive = 86;
+          else if (h.chgPct > -0.5 && h.chgPct < 0.5) sLive = 72;
+          else if (h.chgPct > 3.5) sLive = 66;
+          else if (h.chgPct >= -2.0) sLive = 56;
+          else sLive = 36;
+        }
+        if (alertDistPct != null) {
+          if (alertDistPct >= 0 && alertDistPct <= 6.5) sLive = Math.min(100, sLive + 14);
+          else if (alertDistPct < 0 && alertDistPct >= -4) sLive = Math.min(100, sLive + 8);
+        }
+
+        // 3. Technical score (live RSI/EMA/ATR when fetched, else structural proxy)
+        let sTech = 58;
+        if (tech) {
+          sTech = 42;
+          if (tech.ema20 >= tech.ema50) sTech += 26;
+          else if (mode === 'pullback' && tech.rsi < 36) sTech += 14;
+          else sTech -= 8;
+          if (tech.rsi >= 40 && tech.rsi <= 62) sTech += 24;
+          else if (tech.rsi < 35) sTech += (mode === 'pullback' ? 28 : 16);
+          else if (tech.rsi > 72) sTech -= 18;
+          else sTech += 10;
+          if (tech.atrPct >= 1.2 && tech.atrPct <= 4.2) sTech += 8;
+          sTech = Math.max(12, Math.min(100, sTech));
+        } else {
+          const vsCost = h.cost > 0 ? ((h.price - h.cost) / h.cost) * 100 : 0;
+          if (vsCost >= 2 && vsCost <= 20) sTech = 74;
+          else if (vsCost > 20 && vsCost <= 50) sTech = 76;
+          else if (vsCost >= -20 && vsCost < 0) sTech = 58;
+          else sTech = 38;
+          if (alertDistPct != null && alertDistPct >= 0 && alertDistPct <= 7) sTech = Math.min(92, sTech + 8);
+        }
+
+        // 4. Institutional & foreign flow alignment (0..100 raw)
+        let sFlow = 56;
+        if (cumFo10 > 300) sFlow += (isInstFav ? 24 : 10);
+        else if (cumFo10 < -300) sFlow -= 16;
+        if (fo3 < -150 || inst3 < -150) sFlow -= 8;
+        else if (fo3 > 100 && inst3 > 0) sFlow += 12;
+        if (lastTurn != null && lastTurn < 6.5 && !isInstFav) sFlow -= 6;
+        sFlow = Math.max(15, Math.min(100, sFlow));
+
+        // 5. Concentration headroom & risk capacity (0..100 raw)
+        const headroomPct = limitPct - h.weight;
+        const headroomEgp = Math.max(0, (limitFrac * portMv - h.mv) / Math.max(0.05, 1 - limitFrac));
+        let sConc = 75;
+        if (headroomPct <= 0) sConc = 10;
+        else if (headroomPct < 5) sConc = 42;
+        else if (headroomPct < 10) sConc = 72;
+        else sConc = 92;
+
+        let totalScore = Math.round(
+          sPerf * wCfg.perf +
+          sLive * wCfg.live +
+          sTech * wCfg.tech +
+          sFlow * wCfg.flow +
+          sConc * wCfg.conc
+        );
+        // Guardrail: never label an overweight stock as top immediate buy
+        if (headroomPct <= 0) totalScore = Math.min(totalScore, 52);
+
+        const atrUnit = tech ? tech.atr : Math.max(h.price * 0.028, (h.alert > 0 && h.price > h.alert) ? (h.price - h.alert) * 0.65 : h.price * 0.03);
+        const entry = +h.price.toFixed(2);
+        const stopFloor = (h.alert > 0 && h.alert < entry * 0.985) ? Math.min(h.alert * 0.985, entry - 1.5 * atrUnit) : (entry - 1.65 * atrUnit);
+        const stop = +Math.max(0.01, stopFloor).toFixed(2);
+        const riskPerSh = Math.max(0.05, entry - stop);
+        const edgeBoost = (sPerf + sTech) / 200;
+        const t1 = +(entry + (1.65 + edgeBoost * 0.7) * riskPerSh).toFixed(2);
+        const t2 = +(entry + (2.75 + edgeBoost * 1.15) * riskPerSh).toFixed(2);
+        const feePctRec = Math.max(0, Math.min(5, parseFloat(typeof $ === 'function' && $('decFeePct') ? $('decFeePct').value : '0.35') || 0.35));
+        const netRiskSh = riskPerSh + (entry + stop) * (feePctRec / 200);
+        const netT1Sh = (t1 - entry) - (entry + t1) * (feePctRec / 200);
+        const netT2Sh = (t2 - entry) - (entry + t2) * (feePctRec / 200);
+        const rr = netRiskSh > 0 ? ((0.5 * netT1Sh + 0.5 * netT2Sh) / netRiskSh) : 0;
+
+        let category = 'hold';
+        let badge = 'مراقبة عند الدعم';
+        let badgeCls = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        if (headroomPct <= 0) {
+          category = 'hold';
+          badge = `تجاوز تركّز (${h.weight.toFixed(1)}% > ${limitPct}%)`;
+          badgeCls = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+        } else if (totalScore >= 73 && h.pnlPct >= -20) {
+          category = 'buy';
+          badge = 'أفضل شراء لحظي';
+          badgeCls = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35';
+        } else if (totalScore >= 61 && h.pnlPct >= -22) {
+          category = 'staged';
+          badge = 'تعزيز متدرج';
+          badgeCls = 'bg-teal-500/15 text-teal-400 border-teal-500/30';
+        } else if (h.pnlPct < -25) {
+          category = 'hold';
+          badge = 'تراجع عميق — انتظار تأكيد';
+          badgeCls = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+        }
+
+        const reasons = [];
+        if (headroomPct <= 0) {
+          reasons.push(`أداء فعلي قوي (${h.pnlPct >= 0 ? '+' : ''}${h.pnlPct.toFixed(1)}%) لكن وزنه (${h.weight.toFixed(1)}%) تجاوز سقف ${limitPct}%؛ لا يُنصح بالزيادة.`);
+        } else {
+          reasons.push(h.pnlPct >= 0
+            ? `مركز رابح (${h.pnlPct >= 0 ? '+' : ''}${h.pnlPct.toFixed(1)}%) وسعة متاحة +${headroomPct.toFixed(1)}% ضمن سقف ${limitPct}%.`
+            : `تحت المتوسط بنسبة ${Math.abs(h.pnlPct).toFixed(1)}% مع سعة تركّز +${headroomPct.toFixed(1)}%.`);
+        }
+        if (tech) {
+          reasons.push(`فني حي: RSI=${tech.rsi.toFixed(1)} • ${tech.ema20 >= tech.ema50 ? 'اتجاه صاعد (EMA20≥50)' : 'ضغط فني (EMA20<50)'}.`);
+        } else if (alertDistPct != null) {
+          reasons.push(alertDistPct >= 0
+            ? `قريب من دعم التنبيه ${h.alert.toFixed(2)} ج.م (فوقه بـ ${alertDistPct.toFixed(1)}%).`
+            : `يتداول أسفل مستوى التنبيه ${h.alert.toFixed(2)} ج.م — يُفضّل تأكيد الارتداد.`);
+        }
+        if (isInstFav && cumFo10 > 200) {
+          reasons.push(`قطاع مفضل لتدفقات الأجانب (+${fmtNum(cumFo10, 0)} م خلال 10 جلسات).`);
+        }
+
+        const suggestedBudget = headroomEgp > 0
+          ? Math.max(Math.ceil(entry * 1.002), Math.round(Math.min(headroomEgp, Math.max(10000, totals.totalBalance * 0.04)) / 100) * 100)
+          : 0;
+
+        return {
+          ...h,
+          hasLiveTech,
+          tech,
+          totalScore,
+          sPerf, sLive, sTech, sFlow, sConc,
+          headroomPct,
+          headroomEgp,
+          entry, stop, t1, t2, rr,
+          suggestedBudget,
+          category,
+          badge,
+          badgeCls,
+          reasonText: reasons.join(' ')
+        };
+      });
+
+      items.sort((a, b) => b.totalScore - a.totalScore || b.headroomPct - a.headroomPct);
+      return { items, totals, cumFo10, fo3, inst3, lastTurn, wCfg };
+    }
+
+    function renderDecisionBuyRadar() {
+      const grid = $('recCardsGrid');
+      if (!grid) return;
+      const mode = state.recMode || 'balanced';
+      const filter = state.recFilter || 'all';
+      const { items, totals, cumFo10, fo3, lastTurn, wCfg } = scorePortfolioForIntradayBuy(mode);
+
+      document.querySelectorAll('[data-rec-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.recMode === mode);
+      });
+      document.querySelectorAll('[data-rec-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.recFilter === filter);
+      });
+      if ($('recMethodologyHint')) $('recMethodologyHint').textContent = wCfg.label;
+
+      const liveCount = items.filter(x => x.hasLiveTech).length;
+      if ($('recScanBadge')) {
+        $('recScanBadge').textContent = liveCount === items.length && items.length > 0
+          ? `فحص فني حي مكتمل (${liveCount}/${items.length})`
+          : liveCount > 0
+          ? `فحص جزئي حي (${liveCount}/${items.length})`
+          : 'تقييم أساسي حي (اضغط للفحص الفني)';
+      }
+
+      const topPick = items.find(x => x.category === 'buy') || items.find(x => x.headroomPct > 0) || items[0];
+      const buyCount = items.filter(x => x.category === 'buy').length;
+      const stagedCount = items.filter(x => x.category === 'staged').length;
+      const extCash = Math.max(0, +state.capital.extCash || 0);
+      if ($('recTopBanner')) {
+        $('recTopBanner').innerHTML = `
+          <div class="card-soft p-3 border-emerald-500/25">
+            <div class="text-[11px]" style="color:var(--muted)">المرشح الأول للشراء اللحظي الآن</div>
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <b class="text-base ltr text-emerald-400">${topPick ? esc(topPick.sym) : '—'}</b>
+              <span class="text-xs font-extrabold ltr px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">${topPick ? `${topPick.totalScore}/100` : '—'}</span>
+            </div>
+            <div class="text-[11px] truncate mt-0.5" style="color:var(--muted)">${topPick ? `${esc(topPick.name)} • دخول ${topPick.entry.toFixed(2)}` : 'لا توجد أسهم'}</div>
+          </div>
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">ملخص إشارات المحفظة (${items.length} أسهم)</div>
+            <div class="text-sm font-extrabold mt-1">
+              <span class="text-emerald-400">${buyCount} شراء قوي</span> • <span class="text-teal-400">${stagedCount} متدرج</span>
+            </div>
+            <div class="text-[11px] mt-0.5" style="color:var(--muted)">كاش التطبيق: <b class="ltr sensitive-num">${fmtNum(totals.cash, 0)}</b> • سيولة متاحة: <b class="ltr sensitive-num">${fmtNum(extCash, 0)}</b> ج.م</div>
+          </div>
+          <div class="card-soft p-3">
+            <div class="text-[11px]" style="color:var(--muted)">فلتر السيولة السوقية (EGX)</div>
+            <div class="text-sm font-extrabold mt-1 ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">أجانب 10ج: <span class="ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)} م</span></div>
+            <div class="text-[11px] mt-0.5" style="color:var(--muted)">آخر 3 جلسات: <b class="ltr ${fo3 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo3 >= 0 ? '+' : ''}${fmtNum(fo3, 0)} م</b>${lastTurn ? ` • تداول ${lastTurn.toFixed(2)} مليار` : ''}</div>
+          </div>
+        `;
+      }
+
+      const filtered = items.filter(x => filter === 'all' ? true : x.category === filter);
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="md:col-span-2 card-soft p-4 text-center text-xs" style="color:var(--muted)">لا توجد أسهم ضمن هذا الفلتر حالياً — جرّب عرض «كل أسهم المحفظة» أو تبديل نمط الاستراتيجية.</div>`;
+        return;
+      }
+
+      const activeCalcSym = typeof getActiveDecSym === 'function' ? getActiveDecSym() : '';
+      const fBar = (val) => {
+        const pct = Math.max(4, Math.min(100, Math.round(val)));
+        const col = pct >= 75 ? '#10b981' : pct >= 55 ? '#14b8a6' : pct >= 35 ? '#f59e0b' : '#f43f5e';
+        return `<div class="w-full h-1 rounded-full overflow-hidden mt-1" style="background:rgba(148,163,184,0.18)"><div class="h-full rounded-full" style="width:${pct}%;background:${col}"></div></div>`;
+      };
+      grid.innerHTML = filtered.map(it => {
+        const rank = items.indexOf(it) + 1;
+        const isLoaded = activeCalcSym === it.sym;
+        const borderStyle = !isLoaded && it.category === 'buy'
+          ? 'border-color:rgba(16,185,129,0.38);'
+          : !isLoaded && it.category === 'staged'
+          ? 'border-color:rgba(20,184,166,0.28);'
+          : '';
+        return `
+          <div class="card-soft rec-card ${isLoaded ? 'rec-active' : ''} p-3.5 space-y-2.5 flex flex-col justify-between" style="${borderStyle}">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black ltr shrink-0 ${rank <= 2 && it.headroomPct > 0 ? 'bg-emerald-500/20 text-emerald-400' : 'card text-slate-400'}">#${rank}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <b class="text-sm sm:text-base ltr">${esc(it.sym)}</b>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${it.badgeCls}">${esc(it.badge)}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded card" style="color:var(--muted)">${it.hasLiveTech ? 'حي ATR/RSI' : 'تقدير أساسي'}</span>
+                    </div>
+                    <div class="text-[11px] truncate" style="color:var(--muted)">${esc(it.name)} • ${esc(it.sector)}</div>
+                  </div>
+                </div>
+                <div class="text-left shrink-0">
+                  <div class="text-lg font-black ltr ${it.totalScore >= 73 ? 'text-emerald-400' : it.totalScore >= 61 ? 'text-teal-400' : 'text-amber-400'}">${it.totalScore}<span class="text-[10px] opacity-65">/100</span></div>
+                  <div class="text-[10px] ltr" style="color:var(--muted)">الوزن ${it.weight.toFixed(1)}%</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 gap-1 text-[10px] text-center">
+                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">الأداء</div><b class="ltr">${it.sPerf}</b>${fBar(it.sPerf)}</div>
+                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">لحظي</div><b class="ltr">${it.sLive}</b>${fBar(it.sLive)}</div>
+                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">فني</div><b class="ltr">${it.sTech}</b>${fBar(it.sTech)}</div>
+                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">تدفقات</div><b class="ltr">${it.sFlow}</b>${fBar(it.sFlow)}</div>
+                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">تركّز</div><b class="ltr">${it.sConc}</b>${fBar(it.sConc)}</div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1.5 text-[11px] text-center card p-2">
+                <div><div class="text-[10px]" style="color:var(--muted)">دخول</div><b class="ltr">${it.entry.toFixed(2)}</b></div>
+                <div><div class="text-[10px] text-rose-400">وقف</div><b class="ltr text-rose-400">${it.stop.toFixed(2)}</b></div>
+                <div><div class="text-[10px] text-emerald-400">T1 / T2</div><b class="ltr text-[10px] text-emerald-400">${it.t1.toFixed(2)} / ${it.t2.toFixed(2)}</b></div>
+                <div><div class="text-[10px] text-teal-400">R:R</div><b class="ltr text-teal-400">${it.rr.toFixed(2)}:1</b></div>
+              </div>
+
+              <p class="text-[11px] leading-relaxed" style="color:var(--muted)">
+                ${esc(it.reasonText)}${it.note ? ` <span class="text-teal-400/90">(${esc(it.note)})</span>` : ''}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" data-rec-load="${esc(it.sym)}" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold ${it.headroomPct > 0 ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'card hover:border-teal-500/50'} transition">
+                ${it.headroomPct > 0 ? `⚡ تحميل في الحاسبة (${fmtNum(it.suggestedBudget, 0)} ج.م)` : '👁 معاينة في الحاسبة (تجاوز السقف)'}
+              </button>
+              <button type="button" data-rec-tech="${esc(it.sym)}" class="py-2 px-2.5 rounded-xl text-xs font-bold card hover:border-teal-500/50 text-teal-400 transition">
+                📈 فني
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function scanAllPortfolioTechnicals() {
+      const btn = $('btnScanAllPortfolioTech');
+      const list = state.holdings || [];
+      if (!list.length) return;
+      if (btn) { btn.disabled = true; btn.textContent = `جارٍ الفحص (0/${list.length})...`; }
+      let done = 0, ok = 0;
+      await Promise.all(list.map(async h => {
+        try {
+          await ensureTechCtx(h.sym, true);
+          ok++;
+        } catch (_) {}
+        done++;
+        if (btn) btn.textContent = `جارٍ الفحص (${done}/${list.length})...`;
+      }));
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 فحص فني حي لكل الأسهم'; }
+      renderDecisionBuyRadar();
+      calcDecision();
+      showToast(ok > 0
+        ? `✔ تم تحديث التحليل الفني الحي لـ ${ok} من ${list.length} أسهم وإعادة الترتيب`
+        : 'تعذر الوصول لبيانات الشموع الحية الآن — الترتيب مبني على بيانات المحفظة والتدفقات', ok === 0);
     }
 
     function getActiveDecSym() {
@@ -3214,13 +3653,16 @@
       const rFrac = Math.max(0.001, Math.min(0.15, riskPct / 100));
       const finals = new Array(paths);
       const maxDDs = new Array(paths);
+      const stepCols = Array.from({ length: tradesN + 1 }, () => new Array(paths));
       let profitCount = 0, dd10Count = 0;
       let seed = Math.round((winProb * 1000 + rrNet * 137 + riskPct * 53) * 97) || 42;
       const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
       for (let p = 0; p < paths; p++) {
         let eq = 1, peak = 1, maxDD = 0;
+        stepCols[0][p] = 0;
         for (let t = 0; t < tradesN; t++) {
           eq *= rand() < winProb ? (1 + rFrac * rrNet) : Math.max(0.05, 1 - rFrac);
+          stepCols[t + 1][p] = (eq - 1) * 100;
           if (eq > peak) peak = eq;
           const dd = (peak - eq) / peak;
           if (dd > maxDD) maxDD = dd;
@@ -3232,13 +3674,23 @@
       }
       finals.sort((a, b) => a - b);
       maxDDs.sort((a, b) => a - b);
+      const curveP10 = [], curveP50 = [], curveP90 = [];
+      for (let t = 0; t <= tradesN; t++) {
+        stepCols[t].sort((a, b) => a - b);
+        curveP10.push(+stepCols[t][Math.floor(paths * 0.1)].toFixed(2));
+        curveP50.push(+stepCols[t][Math.floor(paths * 0.5)].toFixed(2));
+        curveP90.push(+stepCols[t][Math.floor(paths * 0.9)].toFixed(2));
+      }
       return {
         winRatePaths: (profitCount / paths) * 100,
         medianRet: finals[Math.floor(paths * 0.5)],
         p10Ret: finals[Math.floor(paths * 0.1)],
         p90Ret: finals[Math.floor(paths * 0.9)],
         var95DD: maxDDs[Math.floor(paths * 0.95)],
-        probDD10: (dd10Count / paths) * 100
+        probDD10: (dd10Count / paths) * 100,
+        curveP10,
+        curveP50,
+        curveP90
       };
     }
 
@@ -3316,9 +3768,11 @@
       const sharesCash = Math.floor(cap / netEntryCost);
       const sharesKelly = halfKellyPct > 0 ? Math.floor((equity * (halfKellyPct / 100)) / entry) : 0;
 
-      const maxAllowedStockVal = equity * (state.limitPct / 100);
+      const extCashAdd = Math.max(0, cap - totals.cash);
+      const postEquity = equity + extCashAdd;
+      const maxAllowedStockVal = postEquity * (state.limitPct / 100);
       const headroomVal = Math.max(0, maxAllowedStockVal - existingVal);
-      const sharesConc = Math.floor(headroomVal / entry);
+      const sharesConc = Math.floor(headroomVal / netEntryCost);
       const sharesVol = tech ? Math.floor((equity * 0.01) / tech.atr) : Infinity;
 
       const candidates = [
@@ -3384,7 +3838,7 @@
         ? ((existing.qty * existing.cost + posVal) / (existing.qty + optimalShares))
         : entry;
 
-      lastDecPlan = { sym, shares: optimalShares, entry, stop, t1, t2, posVal, aiScore, verdict };
+      lastDecPlan = { sym, shares: optimalShares, entry, stop, t1, t2, posVal, feePct, aiScore, verdict };
       if (typeof Chart !== 'undefined' && $('chartDecision')) {
         const feeFrac = feePct / 100;
         const stopPnl = optimalShares > 0 ? Math.round((stop - entry) * optimalShares - posVal * feeFrac) : 0;
@@ -3415,7 +3869,7 @@
             },
             scales: {
               x: { ticks: { color: tCol, font: { family: 'IBM Plex Sans Arabic', size: 11 } }, grid: { display: false } },
-              y: { ticks: { color: tCol, callback: v => '‎' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gCol } }
+              y: { ticks: { color: tCol, callback: v => (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gCol } }
             }
           }
         });
@@ -3563,32 +4017,27 @@
       if (typeof Chart !== 'undefined' && $('chartDecSim')) {
         const textCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
         if (chartDecSim) chartDecSim.destroy();
-        const scLabels = ['وقف الخسارة', 'التعادل', 'الهدف الأول T1', 'خروج متدرج', 'الهدف الثاني T2'];
-        const scVals = [
-          -Math.round(maxLossVal),
-          0,
-          Math.round(optimalShares * t1GainPerShare),
-          Math.round(expProfitVal),
-          Math.round(optimalShares * t2GainPerShare)
-        ];
+        const stepLabels = mc.curveP50.map((_, i) => i === 0 ? 'البداية' : `#${i}`);
         chartDecSim = new Chart($('chartDecSim'), {
-          type: 'bar',
+          type: 'line',
           data: {
-            labels: scLabels,
-            datasets: [{
-              label: 'صافي الربح / الخسارة (ج.م)',
-              data: scVals,
-              backgroundColor: scVals.map(v => v < 0 ? 'rgba(244,63,94,0.75)' : v === 0 ? 'rgba(148,163,184,0.5)' : 'rgba(16,185,129,0.75)'),
-              borderRadius: 6
-            }]
+            labels: stepLabels,
+            datasets: [
+              { label: 'متفائل (P90)', data: mc.curveP90, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)', fill: false, borderDash: [4, 3], tension: 0.28, pointRadius: 0, borderWidth: 1.6 },
+              { label: 'الوسيط (P50)', data: mc.curveP50, borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,0.14)', fill: true, tension: 0.28, pointRadius: 0, borderWidth: 2.2 },
+              { label: 'متحفظ (P10)', data: mc.curveP10, borderColor: '#f43f5e', fill: false, borderDash: [4, 3], tension: 0.28, pointRadius: 0, borderWidth: 1.6 }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.parsed.y >= 0 ? '+' : ''}${fmtNum(ctx.parsed.y, 0)} ج.م` } } },
+            plugins: {
+              legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 }, boxWidth: 10 } },
+              tooltip: { rtl: true, textDirection: 'rtl', callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y.toFixed(1)}%` } }
+            },
             scales: {
-              x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: textCol, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+              x: { ticks: { color: textCol, maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: textCol, font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.12)' } }
             }
           }
         });
@@ -3599,9 +4048,10 @@
       if (!lastDecPlan || lastDecPlan.shares <= 0) {
         return showToast('لا توجد كمية معتمدة صالحة للتنفيذ (تحقق من العائد للمخاطرة والكاش)', true);
       }
-      const { sym, shares, entry } = lastDecPlan;
+      const { sym, shares, entry, feePct = 0.35 } = lastDecPlan;
       if (!sym) return showToast('حدد السهم أولاً', true);
-      const costTotal = shares * entry;
+      const buyFeeRate = Math.max(0, Number(feePct) || 0) / 200;
+      const costTotal = shares * entry * (1 + buyFeeRate);
       if (costTotal > state.capital.cash) {
         return showToast(`الكاش المتاح (${fmtNum(state.capital.cash)} ج.م) أقل من قيمة الصفقة (${fmtNum(costTotal)} ج.م)`, true);
       }
@@ -3761,7 +4211,7 @@
             const txt = await res.text();
             const json = JSON.parse(txt);
             const metaCur = json?.chart?.result?.[0]?.meta?.currency;
-            if (json?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP' || tk.startsWith('EKHO.'))) {
+            if (json?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP')) {
               techCache[ck] = { ts: Date.now(), data: json };
               return json;
             }
@@ -3775,7 +4225,7 @@
 
     async function fetchTvQuote(sym) {
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
-      if (!px) return null;
+      if (!px || !/^https:\/\//i.test(px)) return null;
       const ctrl = new AbortController();
       const tm = setTimeout(() => ctrl.abort(), 9000);
       try {
@@ -3868,6 +4318,10 @@
           <div><div class="flex items-center justify-between mb-1"><label class="text-xs">الكمية</label><button id="btnTrSellAll" type="button" class="text-[10px] font-bold text-rose-400 hover:underline hidden">بيع الكل</button></div><input id="trQty" type="number" class="inp ltr" value="100" /></div>
           <div><label class="block text-xs mb-1">سعر التنفيذ</label><input id="trPrice" type="number" step="0.01" class="inp ltr" value="10" /></div>
         </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]" style="color:var(--muted)">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="trIncludeFee" type="checkbox" checked class="accent-teal-500" /><span>تضمين العمولة والدمغة (0.175%)</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="trSyncLivePx" type="checkbox" checked class="accent-teal-500" /><span>تحديث السعر الحالي</span></label>
+        </div>
         <button id="btnExecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">تنفيذ وتحديث المتوسط</button>
       `);
       let side = 'buy';
@@ -3904,16 +4358,23 @@
         const q = Math.max(1, +$('trQty').value || 0);
         const p = Math.max(0.01, +$('trPrice').value || 0);
         if (!h) return;
+        const feeRate = ($('trIncludeFee') && $('trIncludeFee').checked) ? 0.00175 : 0;
+        const syncPx = !($('trSyncLivePx') && !$('trSyncLivePx').checked);
         let realizedPnl = null;
         if (side === 'buy') {
-          const newCost = ((h.qty * h.cost) + (q * p)) / (h.qty + q);
-          h.qty += q; h.cost = newCost; h.price = p;
-          state.capital.cash = Math.max(0, (+state.capital.cash || 0) - q * p);
+          const gross = q * p;
+          const totalWithFee = gross * (1 + feeRate);
+          const newCost = ((h.qty * h.cost) + totalWithFee) / (h.qty + q);
+          h.qty += q; h.cost = newCost;
+          if (syncPx) h.price = p;
+          state.capital.cash = Math.max(0, (+state.capital.cash || 0) - totalWithFee);
         } else {
           if (q > h.qty) return showToast('الكمية المباعة أكبر من المملوكة', true);
-          realizedPnl = (p - h.cost) * q;
-          h.qty -= q; h.price = p;
-          state.capital.cash = (+state.capital.cash || 0) + q * p;
+          const netProceeds = (q * p) * (1 - feeRate);
+          realizedPnl = netProceeds - (h.cost * q);
+          h.qty -= q;
+          if (syncPx) h.price = p;
+          state.capital.cash = (+state.capital.cash || 0) + netProceeds;
           if (h.qty === 0) state.holdings = state.holdings.filter(x => x.sym !== h.sym);
         }
         state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, realizedPnl, time: new Date().toISOString() });
@@ -3997,6 +4458,83 @@
       state.flows = state.flows.filter(f => f.date !== dt);
       saveState(); renderFlowsTab(); renderPulseBar(computeTotals());
       showToast(`تم حذف جلسة ${dt}`);
+    });
+    if ($('recModeGroup')) $('recModeGroup').addEventListener('click', e => {
+      const b = e.target.closest('[data-rec-mode]');
+      if (!b) return;
+      state.recMode = b.dataset.recMode;
+      saveState();
+      renderDecisionBuyRadar();
+    });
+    if ($('recFilterPills')) $('recFilterPills').addEventListener('click', e => {
+      const b = e.target.closest('[data-rec-filter]');
+      if (!b) return;
+      state.recFilter = b.dataset.recFilter;
+      saveState();
+      renderDecisionBuyRadar();
+    });
+    if ($('btnScanAllPortfolioTech')) $('btnScanAllPortfolioTech').addEventListener('click', scanAllPortfolioTechnicals);
+    if ($('btnCopyTopRecs')) $('btnCopyTopRecs').addEventListener('click', () => {
+      const { items } = scorePortfolioForIntradayBuy(state.recMode || 'balanced');
+      const eligible = items.filter(x => x.headroomPct > 0).slice(0, 4);
+      if (!eligible.length) return showToast('لا توجد أسهم مؤهلة تحت سقف التركّز حالياً', true);
+      const lines = [
+        `🎯 أفضل أسهم المحفظة للشراء اللحظي — بصيرة (${new Date().toLocaleDateString('ar-EG')})`,
+        ...eligible.map((it, idx) => `${idx + 1}. ${it.sym} (${it.totalScore}/100 • ${it.badge}) — دخول ${it.entry.toFixed(2)} | وقف ${it.stop.toFixed(2)} | T1 ${it.t1.toFixed(2)} | T2 ${it.t2.toFixed(2)} | R:R ${it.rr.toFixed(2)}:1`)
+      ].join('\n');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = lines; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+        showToast(ok ? '✔ تم نسخ أفضل التوصيات اللحظية' : 'تعذر النسخ', !ok);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines).then(() => showToast('✔ تم نسخ أفضل التوصيات اللحظية')).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+
+    if ($('recCardsGrid')) $('recCardsGrid').addEventListener('click', e => {
+      const techBtn = e.target.closest('[data-rec-tech]');
+      if (techBtn) {
+        openStockAnalysis(techBtn.dataset.recTech);
+        return;
+      }
+      const loadBtn = e.target.closest('[data-rec-load]');
+      if (!loadBtn) return;
+      const sym = loadBtn.dataset.recLoad;
+      const { items } = scorePortfolioForIntradayBuy(state.recMode || 'balanced');
+      const item = items.find(x => x.sym === sym);
+      if (!item) return;
+      if ($('decCustomSym')) $('decCustomSym').value = '';
+      if ($('decStock')) $('decStock').value = sym;
+      if ($('decEntry')) $('decEntry').value = item.entry.toFixed(2);
+      if ($('decStop')) $('decStop').value = item.stop.toFixed(2);
+      if ($('decT1')) $('decT1').value = item.t1.toFixed(2);
+      if ($('decT2')) $('decT2').value = item.t2.toFixed(2);
+      if ($('decCap') && item.suggestedBudget > 0) {
+        $('decCap').value = item.suggestedBudget;
+        delete $('decCap').dataset.userEdited;
+      }
+      renderDecisionBuyRadar();
+      calcDecision();
+      if ($('decCalculatorAnchor')) $('decCalculatorAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`✔ تم تحميل خطة ${sym} في حاسبة القرار`);
+    });
+    // Desktop quick tab shortcuts: Alt+1..6
+    document.addEventListener('keydown', e => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const tabs = ['overview', 'holdings', 'tech', 'flows', 'decision', 'capital'];
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < tabs.length) {
+          e.preventDefault();
+          switchTab(tabs[idx]);
+        }
+      }
     });
     $('btnCalcDec').addEventListener('click', calcDecision);
     $('decStock').addEventListener('change', () => {
@@ -4188,7 +4726,9 @@
               qty: Math.max(0, Number(h.qty) || 0),
               cost: Math.max(0, Number(h.cost) || 0),
               price: Math.max(0, Number(h.price) || 0),
-              prev: Math.max(0, Number(h.prev) || Number(h.price) || 0)
+              prev: Math.max(0, Number(h.prev) || Number(h.price) || 0),
+              alert: Math.max(0, Number(h.alert) || 0),
+              note: String(h.note || '').trim()
             }));
           state = Object.assign(cloneSeed(), parsed, {
             holdings: cleanHoldings,
@@ -4249,6 +4789,7 @@
     });
     if ($('btnAutoDecTech')) $('btnAutoDecTech').addEventListener('click', autoFillDecFromTech);
     if ($('decCap')) $('decCap').addEventListener('input', () => { $('decCap').dataset.userEdited = '1'; });
+    ['decEntry', 'decStop', 'decT1', 'decT2'].forEach(id => { if ($(id)) $(id).addEventListener('input', () => { if ($('decEntry')) $('decEntry').dataset.userEdited = '1'; }); });
     if ($('btnDecUseBe')) $('btnDecUseBe').addEventListener('click', () => {
       const symNow = getActiveDecSym();
       const hNow = state.holdings.find(x => x.sym === symNow);

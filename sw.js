@@ -1,5 +1,5 @@
 /* بصيرة PWA — Service Worker (Network-first for app shell, Cache-first for pinned CDNs, resilient offline fallback) */
-const CACHE_NAME = 'basira-egx-shell-v32';
+const CACHE_NAME = 'basira-egx-shell-v36';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
 const CDN_URLS = [
@@ -38,13 +38,16 @@ self.addEventListener('activate', event => {
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data && event.data.type === 'CLEAR_CACHE') {
+    event.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
   }
 });
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+  if (req.method !== 'GET' || !req.url || !req.url.startsWith('http')) return;
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
 
   // Cache-first for pinned CDN libraries & Google Fonts stylesheets
   if (CDN_URLS.includes(url.href) || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
@@ -55,7 +58,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(async c => { await c.put(req, copy); await trimCache(c); });
         }
         return res;
-      }).catch(() => cached))
+      }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' })))
     );
     return;
   }
@@ -74,7 +77,7 @@ self.addEventListener('fetch', event => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then(c => c || caches.match(new URL('./index.html', BASE_URL).href)))
+        .catch(() => caches.match(req).then(c => c || caches.match(new URL('./index.html', BASE_URL).href)).then(r => r || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })))
     );
     return;
   }

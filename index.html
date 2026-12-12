@@ -347,22 +347,22 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
-          <button id="btnFetchLive" type="button" class="min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-bold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-md shadow-teal-900/25 transition flex items-center justify-center gap-1.5">
+        <div class="grid grid-cols-4 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
+          <button id="btnFetchLive" type="button" class="col-span-4 sm:col-span-1 min-h-[42px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-md shadow-teal-900/25 transition flex items-center justify-center gap-1.5">
             <span id="liveSpin">↻</span>
             <span>تحديث الأسعار الحية</span>
           </button>
-          <button id="btnAutoToggle" type="button" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
-            🔄 تلقائي: مفعّل
+          <button id="btnAutoToggle" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+            🔄 تلقائي
           </button>
-          <button id="btnPrivacy" type="button" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
-            👁 إخفاء الأرقام
+          <button id="btnPrivacy" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+            👁 إخفاء
           </button>
-          <button id="btnTheme" type="button" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
-            ☀ وضع نهاري
+          <button id="btnTheme" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+            ☀ نهاري
           </button>
-          <button id="btnLockApp" type="button" class="col-span-2 sm:col-span-1 min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition">
-            🔒 قفل الأمان
+          <button id="btnLockApp" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+            🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الأمان</span>
           </button>
         </div>
       </div>
@@ -403,63 +403,102 @@
       <!-- Executive Health & Intraday Pulse Hero -->
       <div id="ovExecutiveHero" class="card p-4 sm:p-5 space-y-4"></div>
 
-      <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-bold tracking-wide" style="color: var(--muted)">مؤشرات الثروة والأداء</span>
-        <span class="text-[11px]" style="color: var(--muted)">تقييم لحظي بالجنيه المصري</span>
+      <!-- Smart Overview Layer Organizer -->
+      <div class="card p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <button type="button" data-ov-layer="all" class="seg-btn active py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">الكل</button>
+        <button type="button" data-ov-layer="wealth" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">💎 الثروة والأداء</button>
+        <button type="button" data-ov-layer="charts" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">📊 الرسوم والتوزيع</button>
+        <button type="button" data-ov-layer="matrix" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">⚡ النبض والمصفوفة</button>
+      </div>
+
+      <div data-ov-group="wealth" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-black tracking-wide">مؤشرات الثروة والأداء</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-400">● تقييم لحظي</span>
+        </div>
+        <span class="text-[11px]" style="color: var(--muted)">اضغط أي بطاقة للتفاصيل التفاعلية</span>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
-        <div class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-teal p-3.5 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">إجمالي رصيد التطبيق (أسهم + كاش)</span>
-            <span class="icon-badge bg-teal-500/15 text-teal-400">💎</span>
+        <div data-kpi-jump="capital" class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-teal p-3.5 sm:p-5 cursor-pointer hover:border-teal-500/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">إجمالي رصيد التطبيق (أسهم + كاش)</span>
+              <span class="icon-badge bg-teal-500/15 text-teal-400">💎</span>
+            </div>
+            <div id="kpiTotalBalance" class="text-2xl sm:text-[1.6rem] font-black mt-1.5 whitespace-nowrap sensitive-num">—</div>
+            <div id="kpiCashSub" class="text-[11px] sm:text-xs mt-1 leading-snug" style="color: var(--muted)">—</div>
           </div>
-          <div id="kpiTotalBalance" class="text-2xl sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
-          <div id="kpiCashSub" class="text-[11px] sm:text-xs mt-1 sm:mt-1.5" style="color: var(--muted)">—</div>
+          <div id="kpiTotalBar" class="pt-1.5 border-t space-y-1 text-[10px]" style="border-color: var(--border)"></div>
         </div>
-        <div class="card kpi-card kpi-accent-blue p-3 sm:p-5">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">القيمة السوقية</span>
-            <span class="icon-badge bg-blue-500/15 text-blue-400">🏛️</span>
+
+        <div data-kpi-jump="holdings" class="card kpi-card kpi-accent-blue p-3 sm:p-5 cursor-pointer hover:border-blue-500/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">القيمة السوقية</span>
+              <span class="icon-badge bg-blue-500/15 text-blue-400">🏛️</span>
+            </div>
+            <div id="kpiMarketVal" class="text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num">—</div>
+            <div id="kpiHoldCountSub" class="text-[10px] sm:text-xs mt-1 leading-snug" style="color: var(--muted)">—</div>
           </div>
-          <div id="kpiMarketVal" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
-          <div id="kpiHoldCountSub" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 truncate" style="color: var(--muted)">—</div>
+          <div id="kpiMarketMeta" class="pt-1.5 border-t text-[10px] leading-snug" style="border-color: var(--border); color: var(--muted)"></div>
         </div>
-        <div class="card kpi-card kpi-accent-slate p-3 sm:p-5">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">تكلفة الأسهم</span>
-            <span class="icon-badge bg-slate-500/15 text-slate-300">🧾</span>
+
+        <div data-kpi-jump="holdings" class="card kpi-card kpi-accent-slate p-3 sm:p-5 cursor-pointer hover:border-slate-400/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">تكلفة الأسهم</span>
+              <span class="icon-badge bg-slate-500/15 text-slate-300">🧾</span>
+            </div>
+            <div id="kpiCostBasis" class="text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num">—</div>
+            <div class="text-[10px] sm:text-xs mt-1 leading-snug" style="color: var(--muted)">متوسط التكلفة × الكمية</div>
           </div>
-          <div id="kpiCostBasis" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
-          <div class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 truncate" style="color: var(--muted)">متوسط التكلفة × الكمية</div>
+          <div id="kpiCostBar" class="pt-1.5 border-t space-y-1 text-[10px]" style="border-color: var(--border)"></div>
         </div>
-        <div class="card kpi-card kpi-accent-emerald p-3 sm:p-5">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح غير المحقق</span>
-            <span class="icon-badge bg-emerald-500/15 text-emerald-400">📈</span>
+
+        <div data-kpi-jump="tech" class="card kpi-card kpi-accent-emerald p-3 sm:p-5 cursor-pointer hover:border-emerald-500/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح غير المحقق</span>
+              <span class="icon-badge bg-emerald-500/15 text-emerald-400">📈</span>
+            </div>
+            <div id="kpiUnrealized" class="text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num">—</div>
+            <div id="kpiUnrealizedPct" class="text-[10px] sm:text-xs mt-1 font-bold leading-snug">—</div>
           </div>
-          <div id="kpiUnrealized" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
-          <div id="kpiUnrealizedPct" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate">—</div>
+          <div id="kpiWinLossBar" class="pt-1.5 border-t space-y-1 text-[10px]" style="border-color: var(--border)"></div>
         </div>
-        <div class="card kpi-card kpi-accent-indigo p-3 sm:p-5">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح الكلي</span>
-            <span class="icon-badge bg-indigo-500/15 text-indigo-400">🚀</span>
+
+        <div data-kpi-jump="decision" class="card kpi-card kpi-accent-indigo p-3 sm:p-5 cursor-pointer hover:border-indigo-500/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] sm:text-xs font-semibold leading-tight" style="color: var(--muted)">الربح الكلي</span>
+              <span class="icon-badge bg-indigo-500/15 text-indigo-400">🚀</span>
+            </div>
+            <div id="kpiTotalProfit" class="text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num">—</div>
+            <div id="kpiTotalRoi" class="text-[10px] sm:text-xs mt-1 font-bold leading-snug">—</div>
           </div>
-          <div id="kpiTotalProfit" class="text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num">—</div>
-          <div id="kpiTotalRoi" class="text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate">—</div>
+          <div id="kpiProfitMixBar" class="pt-1.5 border-t space-y-1 text-[10px]" style="border-color: var(--border)"></div>
         </div>
-        <div class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-gold p-3.5 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">توزيعات الأرباح المحققة</span>
-            <span class="icon-badge bg-amber-500/15 text-amber-400">🪙</span>
+
+        <div data-kpi-jump="capital" class="col-span-2 sm:col-span-1 card kpi-card kpi-accent-gold p-3.5 sm:p-5 cursor-pointer hover:border-amber-500/40 transition min-w-0 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] sm:text-xs font-semibold" style="color: var(--muted)">توزيعات الأرباح المحققة</span>
+              <span class="icon-badge bg-amber-500/15 text-amber-400">🪙</span>
+            </div>
+            <div class="mt-1.5 space-y-0.5">
+              <div id="kpiDividends" class="text-lg sm:text-[1.55rem] font-black whitespace-nowrap text-amber-400 sensitive-num">—</div>
+              <div id="kpiInvestedSub" class="text-[11px] sm:text-xs whitespace-nowrap" style="color: var(--muted)">—</div>
+            </div>
           </div>
-          <div class="flex sm:block items-baseline justify-between gap-2 mt-1 sm:mt-2">
-            <div id="kpiDividends" class="text-lg sm:text-[1.65rem] font-black ltr text-amber-400 sensitive-num">—</div>
-            <div id="kpiInvestedSub" class="text-[11px] sm:text-xs sm:mt-1.5" style="color: var(--muted)">—</div>
-          </div>
+          <div id="kpiDivYieldBar" class="pt-1.5 border-t space-y-1 text-[10px]" style="border-color: var(--border)"></div>
         </div>
       </div>
 
+      <div id="ovInsightStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div data-ov-group="charts" class="space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="card p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -490,8 +529,6 @@
         </div>
       </div>
 
-      <div id="ovInsightStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="card p-4 sm:p-5 lg:col-span-5">
           <div class="flex items-center justify-between mb-3">
@@ -518,6 +555,9 @@
         </div>
       </div>
 
+      </div>
+
+      <div data-ov-group="matrix" class="space-y-4">
       <div id="highlightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
 
       <!-- Deep Analytics: Intraday Movers & Sector Exposure Matrix -->
@@ -551,12 +591,20 @@
             <h2 class="text-sm sm:text-base font-bold">المصفوفة التنفيذية لمراكز المحفظة</h2>
             <p class="text-[11px]" style="color: var(--muted)">نظرة شاملة على التكلفة، التغير اليومي، هامش الأمان أو نسبة التعادل لكل مركز</p>
           </div>
-          <button id="btnOvGoHoldings" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">إدارة الأسهم والصفقات ←</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex items-center gap-1 card-soft p-1 rounded-xl text-[11px] font-bold">
+              <button type="button" data-ov-mat="all" class="seg-btn active px-2 py-1 rounded-lg transition">الكل</button>
+              <button type="button" data-ov-mat="win" class="seg-btn px-2 py-1 rounded-lg transition">رابح</button>
+              <button type="button" data-ov-mat="loss" class="seg-btn px-2 py-1 rounded-lg transition">تحت المتوسط</button>
+              <button type="button" data-ov-mat="over" class="seg-btn px-2 py-1 rounded-lg transition">تجاوز السقف</button>
+            </div>
+            <button id="btnOvGoHoldings" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition">إدارة الأسهم والصفقات ←</button>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-right">
             <thead>
-              <tr class="border-b" style="border-color: var(--border); color: var(--muted)">
+              <tr class="border-b whitespace-nowrap" style="border-color: var(--border); color: var(--muted)">
                 <th class="p-2">السهم</th>
                 <th class="p-2">السعر</th>
                 <th class="p-2">اليوم %</th>
@@ -570,19 +618,20 @@
           </table>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- TAB 2: HOLDINGS & TRADES -->
     <section id="tab-holdings" class="tab-panel hidden space-y-4">
       <div id="holdingsQuickStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-      <div id="holdFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <button type="button" data-hfilter="all" class="seg-btn active px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft transition">الكل</button>
-        <button type="button" data-hfilter="win" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-emerald-400 transition">رابحة</button>
-        <button type="button" data-hfilter="loss" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition">خاسرة</button>
-        <button type="button" data-hfilter="dayUp" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-teal-400 transition">صاعدة اليوم</button>
-        <button type="button" data-hfilter="dayDn" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition">هابطة اليوم</button>
-        <button type="button" data-hfilter="over" class="seg-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition">تركّز عالٍ</button>
+      <div id="holdFilterPills" class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 pb-0.5">
+        <button type="button" data-hfilter="all" class="seg-btn active px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft transition text-center">الكل</button>
+        <button type="button" data-hfilter="win" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-emerald-400 transition text-center">رابحة</button>
+        <button type="button" data-hfilter="loss" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition text-center">خاسرة</button>
+        <button type="button" data-hfilter="dayUp" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-teal-400 transition text-center">صاعدة اليوم</button>
+        <button type="button" data-hfilter="dayDn" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition text-center">هابطة اليوم</button>
+        <button type="button" data-hfilter="over" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition text-center">تركّز عالٍ</button>
       </div>
 
       <div class="card p-3.5 sm:p-4 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
@@ -618,7 +667,7 @@
       <div class="hidden md:block card overflow-x-auto">
         <table class="w-full text-right text-xs sm:text-sm">
           <thead>
-            <tr class="border-b text-xs" style="border-color: var(--border); color: var(--muted); background: var(--surface-2)">
+            <tr class="border-b text-xs whitespace-nowrap" style="border-color: var(--border); color: var(--muted); background: var(--surface-2)">
               <th class="p-3">السهم</th>
               <th class="p-3">الكمية</th>
               <th class="p-3">متوسط التكلفة</th>
@@ -653,6 +702,7 @@
               تحليل السهم
             </button>
           </div>
+          <div id="techQuickChips" class="flex flex-wrap items-center gap-1.5"></div>
           <div id="techResult" class="card-soft p-4 text-sm" style="color: var(--muted)">
             اختر سهماً واضغط «تحليل السهم» لجلب الشموع التاريخية وحساب المؤشرات والدعم والمقاومة تلقائياً.
           </div>
@@ -736,7 +786,7 @@
             <h3 class="text-sm font-bold mb-2">سجل جلسات حركة المستثمرين</h3>
             <table class="w-full text-right text-xs">
               <thead>
-                <tr class="border-b" style="border-color:var(--border);color:var(--muted)">
+                <tr class="border-b whitespace-nowrap" style="border-color:var(--border);color:var(--muted)">
                   <th class="p-2">التاريخ</th>
                   <th class="p-2">مصريون</th>
                   <th class="p-2">عرب</th>
@@ -876,8 +926,8 @@
               <label for="decT2" class="block text-xs mb-1" style="color: var(--muted)">الهدف الثاني (T2)</label>
               <input id="decT2" type="number" step="0.01" class="inp ltr" value="29.90" />
             </div>
-            <div class="min-w-0">
-              <div class="flex items-center justify-between gap-1 mb-1">
+            <div class="min-w-0 overflow-hidden">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
                 <label for="decCap" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">السيولة (ج.م)</label>
                 <div class="flex items-center gap-1 shrink-0">
                   <button id="btnDecUseCash" type="button" title="استخدام الكاش المتاح" class="px-1.5 py-0.5 rounded card-soft text-[10px] font-bold text-teal-400 hover:border-teal-500/50">الكاش</button>
@@ -886,7 +936,7 @@
               </div>
               <input id="decCap" type="number" step="100" class="inp ltr" value="25000" />
             </div>
-            <div>
+            <div class="min-w-0 overflow-hidden">
               <div class="flex items-center justify-between gap-1 mb-1">
                 <label for="decRiskPct" class="text-[11px] sm:text-xs truncate" style="color: var(--muted)">أقصى مخاطرة %</label>
                 <div class="hidden sm:flex items-center gap-1 text-[10px]">
@@ -946,6 +996,7 @@
 
     <!-- TAB 6: CAPITAL, PURIFICATION & BACKUP -->
     <section id="tab-capital" class="tab-panel hidden space-y-4">
+      <div id="capTopStrip" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"></div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="card p-3.5 sm:p-5 space-y-3.5">
           <h2 class="text-base font-bold">هيكل رأس المال المستثمر والتدفقات</h2>
@@ -986,10 +1037,20 @@
               <label for="capProxy" class="block text-xs mb-1" style="color: var(--muted)">رابط بروكسي البورصة الحية</label>
               <input id="capProxy" type="url" class="inp ltr" />
             </div>
+            <div class="col-span-2">
+              <label for="capGitHubUrl" class="block text-xs mb-1" style="color: var(--muted)">رابط محفظتي على GitHub (اختياري — المزامنة من wlt1 تلقائية على نفس النطاق)</label>
+              <input id="capGitHubUrl" type="text" class="inp ltr" placeholder="../index.html أو ../mahfazati/index.html أو رابط JSON" />
+            </div>
           </div>
-          <button id="btnSaveCapital" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
-            حفظ وتحديث مؤشرات المحفظة
-          </button>
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+            <button id="btnSaveCapital" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+              حفظ وتحديث مؤشرات المحفظة
+            </button>
+            <button id="btnSyncGitHub" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600/90 hover:bg-indigo-500 text-white transition flex items-center justify-center gap-1.5">
+              <span>🔄</span><span>جلب تلقائي من GitHub</span>
+            </button>
+          </div>
+          <div id="capGitHubStatus" class="text-[11px]" style="color: var(--muted)"></div>
         </div>
 
         <div class="card p-3.5 sm:p-5 space-y-4">
@@ -1154,6 +1215,48 @@
   </div>
 
   <!-- Toast -->
+    <!-- AI WEALTH CO-PILOT MODAL (Rebalance, Stress-Test & Risk Audit) -->
+  <div id="aiCopilotModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="card w-full sm:max-w-xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2 border-b pb-3" style="border-color:var(--border)">
+        <div>
+          <h3 class="text-base sm:text-lg font-black">🧠 المستشار الذكي لإدارة الثروة (AI Co-Pilot)</h3>
+          <p class="text-[11px]" style="color:var(--muted)">تدوير التركّز • اختبار صدمات السوق • تدقيق القواعد الكمية</p>
+        </div>
+        <button id="btnCloseCopilot" type="button" class="px-3 py-1.5 rounded-xl card-soft text-xs font-bold">إغلاق</button>
+      </div>
+
+      <div class="card-soft p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold">⚡ اختبار صدمة السوق الفوري (EGX30 Stress Test)</span>
+          <span id="aiShockBadge" class="text-xs font-black ltr px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-400">0%</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 text-[10.5px] font-bold ltr">
+          <button type="button" data-ai-shock="-15" class="py-1 rounded-lg card hover:border-rose-500/50 text-rose-400 transition">-15%</button>
+          <button type="button" data-ai-shock="-5" class="py-1 rounded-lg card hover:border-rose-500/50 text-rose-400 transition">-5%</button>
+          <button type="button" data-ai-shock="0" class="py-1 rounded-lg card hover:border-teal-500/50 text-teal-400 transition">0%</button>
+          <button type="button" data-ai-shock="5" class="py-1 rounded-lg card hover:border-emerald-500/50 text-emerald-400 transition">+5%</button>
+          <button type="button" data-ai-shock="15" class="py-1 rounded-lg card hover:border-emerald-500/50 text-emerald-400 transition">+15%</button>
+        </div>
+        <input id="aiShockSlider" type="range" min="-20" max="20" step="1" value="0" class="w-full accent-teal-500 cursor-pointer" />
+        <div id="aiShockResult" class="grid grid-cols-3 gap-2 text-center text-[11px] pt-1"></div>
+      </div>
+
+      <div class="card-soft p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold">♻ خطة التدوير الفوري (تقليص التركّز ← تعزيز الجودة)</span>
+          <button id="btnCopilotApplyTop" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold">تطبيق في الحاسبة</button>
+        </div>
+        <div id="aiCopilotRebalance" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="card-soft p-3.5 space-y-2">
+        <div class="text-xs font-bold">🛡️ تدقيق القواعد الكمية للمحفظة (5 محاور)</div>
+        <div id="aiCopilotRules" class="space-y-1.5 text-[11px]"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-20 md:bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-80 card p-3.5 text-xs sm:text-sm font-bold shadow-2xl hidden z-[110]"></div>
 
   <script>
@@ -1166,6 +1269,7 @@
       recFilter: 'all',
       autoRefresh: true,
       proxy: 'https://yahoo-proxy.tarek500500.workers.dev/',
+      githubUrl: '',
       limitPct: 30,
       capital: {
         ops: 152000,
@@ -1298,6 +1402,7 @@
 
     function saveState() {
       try {
+        state.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         return true;
       } catch (err) {
@@ -1339,9 +1444,13 @@
         capital: 'رأس المال والتطهير'
       };
       if ($('compactTabTitle')) $('compactTabTitle').textContent = tabTitles[tabKey] || 'بصيرة';
-      if (tabKey === 'tech' && !techLoadedOnce) {
-        techLoadedOnce = true;
-        runTechnicalAnalysis();
+      if (tabKey === 'tech') {
+        if (!techLoadedOnce) {
+          techLoadedOnce = true;
+          runTechnicalAnalysis();
+        } else if (chartTech) {
+          setTimeout(() => chartTech.resize(), 40);
+        }
       }
       if (tabKey === 'flows') {
         if (!state.flows.length && navigator.onLine !== false) fetchInvestorFlows(true);
@@ -1371,14 +1480,12 @@
           }
         }
         renderDecisionBuyRadar();
-        const symNow = getActiveDecSym();
-        const hNow = state.holdings.find(x => x.sym === symNow);
-        if (hNow && hNow.price < hNow.cost && $('decCap') && !$('decCap').dataset.userEdited) {
-          const dcaPlan = computeSmartDcaPlan(hNow, computeTotals());
-          if (dcaPlan.smartAmt > 0) $('decCap').value = dcaPlan.smartAmt;
-        }
         calcDecision();
-        if (chartDecision) setTimeout(() => chartDecision.resize(), 40);
+        setTimeout(() => {
+          if (chartDecision) chartDecision.resize();
+          if (chartRecCompare) chartRecCompare.resize();
+          if (chartDecSim) chartDecSim.resize();
+        }, 40);
       }
       if (tabKey === 'capital') {
         if (chartCapitalMix) setTimeout(() => chartCapitalMix.resize(), 40);
@@ -2033,9 +2140,10 @@
     function renderAll() {
       document.body.classList.toggle('light-mode', state.theme === 'light');
       document.body.classList.toggle('privacy-blur', !!state.privacy);
-      $('btnTheme').textContent = state.theme === 'light' ? '🌙 وضع ليلي' : '☀ وضع نهاري';
-      $('btnPrivacy').textContent = state.privacy ? '🙈 إظهار الأرقام' : '👁 إخفاء الأرقام';
-      if ($('btnAutoToggle')) $('btnAutoToggle').textContent = state.autoRefresh ? '🔄 تلقائي: مفعّل' : '⏸ تلقائي: متوقف';
+      const isMob = window.innerWidth < 640;
+      $('btnTheme').textContent = state.theme === 'light' ? (isMob ? '🌙 ليلي' : '🌙 وضع ليلي') : (isMob ? '☀ نهاري' : '☀ وضع نهاري');
+      $('btnPrivacy').textContent = state.privacy ? (isMob ? '🙈 إظهار' : '🙈 إظهار الأرقام') : (isMob ? '👁 إخفاء' : '👁 إخفاء الأرقام');
+      if ($('btnAutoToggle')) $('btnAutoToggle').textContent = state.autoRefresh ? (isMob ? '🔄 تلقائي' : '🔄 تلقائي: مفعّل') : (isMob ? '⏸ متوقف' : '⏸ تلقائي: متوقف');
 
       const totals = computeTotals();
       if ($('navHoldingsLabel')) $('navHoldingsLabel').textContent = `الأسهم والصفقات (${totals.enriched.length})`;
@@ -2054,27 +2162,202 @@
       if ($('decOutput')) calcDecision();
     }
 
+    function renderAiCopilotStress(shockPct = 0) {
+      const totals = computeTotals();
+      const s = Number(shockPct) || 0;
+      const badge = $('aiShockBadge');
+      if (badge) {
+        badge.textContent = `${s >= 0 ? '+' : ''}${s}%`;
+        badge.className = `text-xs font-black ltr px-2 py-0.5 rounded-full ${s > 0 ? 'bg-emerald-500/15 text-emerald-400' : s < 0 ? 'bg-rose-500/15 text-rose-400' : 'bg-teal-500/15 text-teal-400'}`;
+      }
+      const resBox = $('aiShockResult');
+      if (!resBox) return;
+      const shockFrac = s / 100;
+      let projMv = 0;
+      totals.enriched.forEach(h => {
+        const beta = h.weight > 25 ? 1.12 : (h.sector === 'بنوك وخدمات مالية' || h.sector === 'بتروكيماويات / طاقة' ? 1.05 : 0.92);
+        projMv += Math.max(0, h.mv * (1 + shockFrac * beta));
+      });
+      const projTotal = projMv + totals.cash;
+      const projDiff = projTotal - totals.totalBalance;
+      const projUnr = projMv - totals.costBasis;
+      resBox.innerHTML = `
+        <div class="card p-2"><div style="color:var(--muted)">الرصيد المتوقع</div><b class="ltr">${fmtNum(projTotal, 0)} ج.م</b></div>
+        <div class="card p-2"><div style="color:var(--muted)">أثر الصدمة</div><b class="ltr ${projDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${projDiff >= 0 ? '+' : ''}${fmtNum(projDiff, 0)} ج.م</b></div>
+        <div class="card p-2"><div style="color:var(--muted)">الربح غير المحقق</div><b class="ltr ${projUnr >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${projUnr >= 0 ? '+' : ''}${fmtNum(projUnr, 0)} ج.م</b></div>
+      `;
+    }
+
+    function openAiCopilotModal() {
+      const modal = $('aiCopilotModal');
+      if (!modal) return;
+      const { items, totals } = scorePortfolioForIntradayBuy(state.recMode || 'balanced');
+      const limitPct = Math.max(5, Number(state.limitPct) || 30);
+      const limitFrac = limitPct / 100;
+      const over = items.filter(x => x.weight > limitPct);
+      const trimEgp = over.reduce((s, x) => s + Math.max(0, x.mv - totals.marketVal * limitFrac), 0);
+      const netFreed = Math.round(trimEgp * (1 - 0.00175));
+      const topBuy = items.find(x => x.headroomPct > 0 && x.category === 'buy') || items.find(x => x.headroomPct > 0);
+
+      if ($('aiCopilotRebalance')) {
+        $('aiCopilotRebalance').innerHTML = over.length
+          ? `<p style="color:var(--muted)">تقليص ${over.map(x => `<b class="ltr text-amber-400">${esc(x.sym)}</b> (${x.weight.toFixed(1)}% ← ${limitPct}%)`).join('، ')} يحرر صافي <b class="ltr text-emerald-400">${fmtNum(netFreed, 0)} ج.م</b> بعد عمولة البيع.</p>` +
+            (topBuy ? `<div class="card p-2.5 flex items-center justify-between gap-2"><span>المرشح الأول لاستقبال السيولة: <b class="ltr text-teal-400">${esc(topBuy.sym)}</b> (${topBuy.totalScore}/100)</span><b class="ltr text-emerald-400">${Math.floor(netFreed / Math.max(0.01, topBuy.entry * 1.00175)).toLocaleString('en-US')} سهم</b></div>` : '')
+          : `<div class="text-emerald-400 font-bold">✔ توزيع المحفظة متوازن حالياً ولا يوجد سهم يتجاوز سقف ${limitPct}%.</div>`;
+      }
+
+      if ($('btnCopilotApplyTop')) {
+        $('btnCopilotApplyTop').onclick = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          switchTab('decision');
+          if (topBuy) {
+            if ($('decCustomSym')) $('decCustomSym').value = '';
+            if ($('decStock')) $('decStock').value = topBuy.sym;
+            if ($('decEntry')) $('decEntry').value = topBuy.entry.toFixed(2);
+            if ($('decStop')) $('decStop').value = topBuy.stop.toFixed(2);
+            if ($('decT1')) $('decT1').value = topBuy.t1.toFixed(2);
+            if ($('decT2')) $('decT2').value = topBuy.t2.toFixed(2);
+            if ($('decCap')) {
+              $('decCap').value = netFreed > 0 ? netFreed : topBuy.suggestedBudget;
+              delete $('decCap').dataset.userEdited;
+            }
+            renderDecisionBuyRadar();
+            calcDecision();
+            showToast(`✔ تم تحميل خطة تدوير ${topBuy.sym} في حاسبة القرار`);
+          }
+        };
+      }
+
+      const cashPct = totals.totalBalance > 0 ? (totals.cash / totals.totalBalance) * 100 : 0;
+      const top2Wt = [...totals.enriched].sort((a, b) => b.weight - a.weight).slice(0, 2).reduce((s, h) => s + h.weight, 0);
+      const secMap = {};
+      totals.enriched.forEach(h => { secMap[h.sector || 'أخرى'] = (secMap[h.sector || 'أخرى'] || 0) + h.weight; });
+      const maxSec = Math.max(0, ...Object.values(secMap));
+      const zakatEst = totals.totalBalance * 0.025;
+      const extCash = Math.max(0, +(state.capital.extCash || 0));
+
+      const rules = [
+        { ok: over.length === 0, title: `سقف السهم الفردي (≤ ${limitPct}%)`, detail: over.length ? `تجاوز في ${over.map(x => x.sym).join('، ')}` : 'ممتثل بالكامل' },
+        { ok: maxSec <= 45, title: 'سقف القطاع الواحد (≤ 45%)', detail: `أعلى قطاع حالياً ${maxSec.toFixed(1)}%` },
+        { ok: top2Wt < 50, title: 'توازن أكبر سهمين (< 50%)', detail: `يمثلان ${top2Wt.toFixed(1)}%` },
+        { ok: cashPct >= 5, title: 'احتياطي كاش التطبيق (≥ 5%)', detail: `حالياً ${cashPct.toFixed(1)}% (${fmtNum(totals.cash, 0)} ج.م)` },
+        { ok: extCash >= zakatEst, title: 'جاهزية سيولة الزكاة (2.5%)', detail: `الزكاة ~${fmtNum(zakatEst, 0)} ج.م مقابل خارجي ${fmtNum(extCash, 0)} ج.م` }
+      ];
+      if ($('aiCopilotRules')) {
+        $('aiCopilotRules').innerHTML = rules.map(r => `
+          <div class="flex items-center justify-between gap-2 card px-2.5 py-2">
+            <span>${r.ok ? '✅' : '⚠️'} <b>${r.title}</b></span>
+            <span class="ltr ${r.ok ? 'text-emerald-400' : 'text-amber-400'} font-bold">${r.detail}</span>
+          </div>`).join('');
+      }
+
+      if ($('aiShockSlider')) $('aiShockSlider').value = 0;
+      renderAiCopilotStress(0);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    if ($('btnCloseCopilot')) $('btnCloseCopilot').addEventListener('click', () => {
+      $('aiCopilotModal').classList.add('hidden');
+      $('aiCopilotModal').classList.remove('flex');
+    });
+    if ($('aiCopilotModal')) $('aiCopilotModal').addEventListener('click', e => {
+      if (e.target === $('aiCopilotModal')) {
+        $('aiCopilotModal').classList.add('hidden');
+        $('aiCopilotModal').classList.remove('flex');
+      }
+    });
+    if ($('aiShockSlider')) $('aiShockSlider').addEventListener('input', e => renderAiCopilotStress(e.target.value));
+    document.querySelectorAll('[data-ai-shock]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.aiShock;
+        if ($('aiShockSlider')) $('aiShockSlider').value = val;
+        renderAiCopilotStress(val);
+      });
+    });
+
     function renderOverview(totals) {
-      $('kpiTotalBalance').textContent = fmtNum(totals.totalBalance) + ' ج.م';
-      $('kpiCashSub').innerHTML = `الكاش المتاح: <span class="sensitive-num">${fmtNum(totals.cash)} ج.م</span> (${totals.cashRatio.toFixed(1)}%)`;
-      $('kpiMarketVal').textContent = fmtNum(totals.marketVal) + ' ج.م';
+      const egp = '<span class="text-[10px] sm:text-xs font-bold opacity-80">ج.م</span>';
+      const egpHero = '<span class="text-xs sm:text-sm font-bold opacity-80">ج.م</span>';
+      $('kpiTotalBalance').innerHTML = `<span class="inline-block ltr">${fmtNum(totals.totalBalance)}</span> ${egpHero}`;
+      const zakatDue = Math.max(0, totals.totalBalance * 0.025);
+      const netAfterZakat = Math.max(0, totals.totalBalance - zakatDue);
+      $('kpiCashSub').innerHTML = `الكاش: <b class="inline-block ltr sensitive-num">${fmtNum(totals.cash)}</b> ج.م (<span class="ltr">${totals.cashRatio.toFixed(1)}%</span>) • بعد الزكاة: <b class="inline-block ltr sensitive-num">${fmtNum(netAfterZakat, 0)}</b>`;
+      const eqShare = totals.totalBalance > 0 ? Math.min(100, Math.max(0, (totals.marketVal / totals.totalBalance) * 100)) : 100;
+      if ($('kpiTotalBar')) {
+        $('kpiTotalBar').innerHTML = `
+          <div class="flex items-center justify-between" style="color:var(--muted)"><span>أسهم <b class="ltr text-teal-400">${eqShare.toFixed(1)}%</b></span><span>كاش <b class="ltr">${(100 - eqShare).toFixed(1)}%</b></span></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
+            <div class="h-full bg-teal-500" style="width:${eqShare.toFixed(1)}%"></div>
+            <div class="h-full bg-indigo-400" style="width:${(100 - eqShare).toFixed(1)}%"></div>
+          </div>`;
+      }
+
+      $('kpiMarketVal').innerHTML = `<span class="inline-block ltr">${fmtNum(totals.marketVal)}</span> ${egp}`;
       $('kpiHoldCountSub').textContent = `${totals.enriched.length} أسهم نشطة في المحفظة`;
-      $('kpiCostBasis').textContent = fmtNum(totals.costBasis) + ' ج.م';
+      const topHold = [...totals.enriched].sort((a, b) => b.weight - a.weight)[0];
+      if ($('kpiMarketMeta')) {
+        $('kpiMarketMeta').innerHTML = topHold
+          ? `أكبر وزن: <b class="ltr ${topHold.weight > state.limitPct ? 'text-amber-400' : 'text-blue-400'}">${esc(topHold.sym)} (${topHold.weight.toFixed(1)}%)</b>`
+          : 'لا توجد مراكز';
+      }
+
+      $('kpiCostBasis').innerHTML = `<span class="inline-block ltr">${fmtNum(totals.costBasis)}</span> ${egp}`;
+      const covRatio = totals.costBasis > 0 ? (totals.marketVal / totals.costBasis) * 100 : 100;
+      const covBarW = Math.max(8, Math.min(100, (covRatio / 150) * 100));
+      if ($('kpiCostBar')) {
+        $('kpiCostBar').innerHTML = `
+          <div class="flex items-center justify-between" style="color:var(--muted)"><span>تغطية السوق للتكلفة</span><b class="ltr ${covRatio >= 100 ? 'text-emerald-400' : 'text-rose-400'}">${covRatio.toFixed(1)}%</b></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full ${covRatio >= 100 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${covBarW.toFixed(1)}%"></div></div>`;
+      }
 
       const uSign = totals.unrealized >= 0 ? '+' : '';
-      $('kpiUnrealized').textContent = `${uSign}${fmtNum(totals.unrealized)} ج.م`;
-      $('kpiUnrealized').className = `text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      $('kpiUnrealizedPct').textContent = `${uSign}${totals.unrealizedPct.toFixed(2)}% من التكلفة`;
-      $('kpiUnrealizedPct').className = `text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiUnrealized').innerHTML = `<span class="inline-block ltr">${uSign}${fmtNum(totals.unrealized)}</span> ${egp}`;
+      $('kpiUnrealized').className = `text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiUnrealizedPct').innerHTML = `<span class="inline-block ltr">${uSign}${totals.unrealizedPct.toFixed(2)}%</span> من التكلفة`;
+      $('kpiUnrealizedPct').className = `text-[10px] sm:text-xs mt-1 font-bold leading-snug ${totals.unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      const kpiWinners = totals.enriched.filter(h => h.pnl >= 0).length;
+      const kpiLosers = totals.enriched.length - kpiWinners;
+      const kpiWinPct = totals.enriched.length ? (kpiWinners / totals.enriched.length) * 100 : 0;
+      if ($('kpiWinLossBar')) {
+        $('kpiWinLossBar').innerHTML = `
+          <div class="flex items-center justify-between"><span class="text-emerald-400 font-bold">${kpiWinners} رابح</span><span class="text-rose-400 font-bold">${kpiLosers} خاسر</span></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(244,63,94,0.45)"><div class="h-full bg-emerald-500" style="width:${kpiWinPct.toFixed(0)}%"></div></div>`;
+      }
 
       const tSign = totals.totalProfit >= 0 ? '+' : '';
-      $('kpiTotalProfit').textContent = `${tSign}${fmtNum(totals.totalProfit)} ج.م`;
-      $('kpiTotalProfit').className = `text-[15px] sm:text-[1.65rem] font-black mt-1.5 sm:mt-2 ltr sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      $('kpiTotalRoi').textContent = `${tSign}${totals.totalRoi.toFixed(2)}% على رأس المال المستثمر`;
-      $('kpiTotalRoi').className = `text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-bold ltr truncate ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiTotalProfit').innerHTML = `<span class="inline-block ltr">${tSign}${fmtNum(totals.totalProfit)}</span> ${egp}`;
+      $('kpiTotalProfit').className = `text-[14px] sm:text-[1.55rem] font-black mt-1.5 whitespace-nowrap sensitive-num ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      $('kpiTotalRoi').innerHTML = `<span class="inline-block ltr">${tSign}${totals.totalRoi.toFixed(2)}%</span> من رأس المال المستثمر`;
+      $('kpiTotalRoi').className = `text-[10px] sm:text-xs mt-1 font-bold leading-snug ${totals.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      const pUnr = Math.max(0, totals.unrealized);
+      const pReal = Math.max(0, +(state.capital.realized || 0));
+      const pDiv = Math.max(0, +(state.capital.divs || 0));
+      const pSum = Math.max(1, pUnr + pReal + pDiv);
+      if ($('kpiProfitMixBar')) {
+        $('kpiProfitMixBar').innerHTML = `
+          <div class="flex items-center justify-between gap-1" style="color:var(--muted)"><span>ورقي <b class="ltr text-emerald-400">${Math.round((pUnr/pSum)*100)}%</b></span><span>محقق <b class="ltr text-indigo-400">${Math.round((pReal/pSum)*100)}%</b></span><span>توزيع <b class="ltr text-amber-400">${Math.round((pDiv/pSum)*100)}%</b></span></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
+            <div class="h-full bg-emerald-500" style="width:${((pUnr/pSum)*100).toFixed(1)}%"></div>
+            <div class="h-full bg-indigo-500" style="width:${((pReal/pSum)*100).toFixed(1)}%"></div>
+            <div class="h-full bg-amber-400" style="width:${((pDiv/pSum)*100).toFixed(1)}%"></div>
+          </div>`;
+      }
 
-      $('kpiDividends').textContent = fmtNum(state.capital.divs) + ' ج.م';
-      $('kpiInvestedSub').innerHTML = `إجمالي المستثمر: <span class="sensitive-num">${fmtNum(totals.invested)} ج.م</span>`;
+      $('kpiDividends').innerHTML = `<span class="inline-block ltr">${fmtNum(state.capital.divs)}</span> ${egp}`;
+      $('kpiInvestedSub').innerHTML = `إجمالي المستثمر: <b class="inline-block ltr sensitive-num">${fmtNum(totals.invested)}</b> ج.م`;
+      const divYield = totals.invested > 0 ? ((+(state.capital.divs || 0)) / totals.invested) * 100 : 0;
+      const paybackPct = totals.invested > 0 ? Math.min(100, (((+(state.capital.divs || 0)) + Math.max(0, +(state.capital.realized || 0))) / totals.invested) * 100) : 0;
+      if ($('kpiDivYieldBar')) {
+        $('kpiDivYieldBar').innerHTML = `
+          <div class="flex items-center justify-between" style="color:var(--muted)"><span>عائد التوزيعات <b class="ltr text-amber-400">${divYield.toFixed(1)}%</b></span><span>استرداد <b class="ltr text-emerald-400">${paybackPct.toFixed(1)}%</b></span></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)"><div class="h-full rounded-full bg-amber-400" style="width:${Math.max(4, paybackPct).toFixed(1)}%"></div></div>`;
+      }
+
+      document.querySelectorAll('[data-kpi-jump]').forEach(el => {
+        el.onclick = () => switchTab(el.dataset.kpiJump);
+      });
 
       const overLimit = totals.enriched.filter(h => h.weight > state.limitPct);
       const top2 = [...totals.enriched].sort((a, b) => b.weight - a.weight).slice(0, 2);
@@ -2113,11 +2396,14 @@
       const latestFlow = state.flows.length ? state.flows[state.flows.length - 1] : null;
       const foVal = latestFlow ? (latestFlow.fo || 0) : 0;
       const zakatEst = Math.max(0, totals.totalBalance * 0.025);
+      const cashReturn = (+(state.capital.realized || 0)) + (+(state.capital.divs || 0));
+      const top2Pairs = [...totals.enriched].sort((a, b) => b.weight - a.weight).slice(0, 2);
+      const top2Sum = top2Pairs.reduce((s, x) => s + x.weight, 0);
       $('ovInsightStrip').innerHTML = `
-        <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">الأسهم الرابحة / الخاسرة</div><div class="text-base font-extrabold mt-1"><span class="text-emerald-400">${winners} رابحة</span> • <span class="text-rose-400">${losers} خاسرة</span></div></div>
-        <div class="card p-3.5"><div class="text-xs" style="color:var(--muted)">عائد التوزيعات على المستثمر</div><div class="text-base font-extrabold mt-1 ltr text-amber-400">${totals.invested > 0 ? ((state.capital.divs / totals.invested) * 100).toFixed(2) : '0.00'}%</div></div>
-        <div data-jump-tab="flows" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-base font-extrabold mt-1 ltr sensitive-num ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)} م</div></div>
-        <div data-jump-tab="capital" class="card p-3.5 cursor-pointer hover:border-teal-500/50 transition"><div class="text-xs" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-base font-extrabold mt-1 ltr text-teal-400 sensitive-num">${fmtNum(zakatEst)} ج.م</div></div>
+        <div data-jump-tab="capital" class="card p-3.5 min-w-0 cursor-pointer hover:border-amber-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">العائد النقدي المحقق</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap text-amber-400 sensitive-num"><span class="inline-block ltr">${fmtNum(cashReturn, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
+        <div data-jump-tab="holdings" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">تركّز أكبر سهمين</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap ${top2Sum >= 50 ? 'text-amber-400' : 'text-teal-400'}"><span class="inline-block ltr">${top2Sum.toFixed(1)}%</span> <span class="text-[10px] opacity-80 ltr">(${top2Pairs.map(x => esc(x.sym)).join('+')})</span></div></div>
+        <div data-jump-tab="flows" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap sensitive-num ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)}</span> <span class="text-[10px] opacity-80">م</span></div></div>
+        <div data-jump-tab="capital" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap text-teal-400 sensitive-num"><span class="inline-block ltr">${fmtNum(zakatEst, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
       `;
       $('ovInsightStrip').querySelectorAll('[data-jump-tab]').forEach(el => {
         el.onclick = () => switchTab(el.dataset.jumpTab);
@@ -2281,12 +2567,30 @@
             </div>
           </div>
 
-          <div class="pt-3 border-t grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" style="border-color:var(--border)">
-            <span class="col-span-2 sm:col-span-1 text-[11px] font-bold ml-1" style="color:var(--muted)">إجراءات سريعة:</span>
-            <button type="button" data-ov-act="trade" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition text-center">⚡ تسجيل صفقة</button>
-            <button type="button" data-ov-act="tech" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">📈 التحليل الفني</button>
-            <button type="button" data-ov-act="decision" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">🧠 حاسبة القرار</button>
-            <button type="button" data-ov-act="copy" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition text-center">📋 نسخ الملخص</button>
+          <div class="pt-3 border-t space-y-2.5" style="border-color:var(--border)">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold" style="color:var(--muted)">إجراءات سريعة</span>
+              <button type="button" data-ov-act="copilot" class="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-400 hover:bg-teal-500/25 transition">
+                ${(() => { const oc = totals.enriched.filter(h => h.weight > state.limitPct); return oc.length ? `💡 تدوير ${esc(oc[0].sym)} يحرر سيولة` : '✨ فحص المحفظة بالذكاء الاصطناعي'; })()}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button type="button" data-ov-act="copilot" class="col-span-2 sm:col-span-1 px-3 py-2.5 sm:py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-indigo-600 to-teal-600 text-white shadow-md hover:opacity-95 transition flex items-center justify-center gap-1.5">
+                <span>🧠</span><span>المستشار الذكي (AI)</span>
+              </button>
+              <button type="button" data-ov-act="trade" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold bg-indigo-600/90 hover:bg-indigo-500 text-white transition flex items-center justify-center gap-1.5">
+                <span>⚡</span><span>تسجيل صفقة</span>
+              </button>
+              <button type="button" data-ov-act="decision" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition flex items-center justify-center gap-1.5">
+                <span>🎯</span><span>حاسبة القرار</span>
+              </button>
+              <button type="button" data-ov-act="tech" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition flex items-center justify-center gap-1.5">
+                <span>📈</span><span>التحليل الفني</span>
+              </button>
+              <button type="button" data-ov-act="copy" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-bold card-soft hover:border-teal-500/50 transition flex items-center justify-center gap-1.5">
+                <span>📋</span><span>نسخ الملخص</span>
+              </button>
+            </div>
           </div>
         `;
         $('ovExecutiveHero').querySelectorAll('[data-ov-act]').forEach(btn => {
@@ -2295,6 +2599,7 @@
             if (act === 'trade') openTradeModal();
             else if (act === 'tech') switchTab('tech');
             else if (act === 'decision') switchTab('decision');
+            else if (act === 'copilot') openAiCopilotModal();
             else if (act === 'copy') {
               const btnCopy = $('btnCopySummary');
               if (btnCopy) btnCopy.click();
@@ -2348,12 +2653,13 @@
           const wt = totals.marketVal > 0 ? (sec.mv / totals.marketVal) * 100 : 0;
           const secPct = sec.cb > 0 ? (sec.pnl / sec.cb) * 100 : 0;
           const pos = sec.pnl >= 0;
+          const secOver = wt > 45;
           return `<div data-filter-sector="${esc(sec.sector)}" class="card-soft p-2.5 cursor-pointer hover:border-teal-500/50 transition">
-            <div class="flex items-center justify-between text-xs mb-1">
-              <div><b>${esc(sec.sector)}</b> <span class="text-[11px]" style="color:var(--muted)">(${sec.count} ${sec.count === 1 ? 'سهم' : 'أسهم'})</span></div>
-              <div class="ltr flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1">
+              <div class="min-w-0"><b>${esc(sec.sector)}</b> <span class="text-[11px]" style="color:var(--muted)">(${sec.count} ${sec.count === 1 ? 'سهم' : 'أسهم'})</span></div>
+              <div class="ltr flex items-center gap-2 shrink-0">
                 <span class="font-bold sensitive-num">${fmtNum(sec.mv, 0)} ج.م</span>
-                <span class="font-bold text-teal-400">${wt.toFixed(1)}%</span>
+                <span class="font-bold ${secOver ? 'text-amber-400' : 'text-teal-400'}">${wt.toFixed(1)}%${secOver ? ' ⚠' : ''}</span>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -2375,15 +2681,22 @@
         });
       }
 
-      // 4. Executive Quick-Glance Matrix Table
+      // 4. Executive Quick-Glance Matrix Table (filterable)
       if ($('ovExecutiveTable')) {
-        $('ovExecutiveTable').innerHTML = [...totals.enriched].sort((a, b) => b.mv - a.mv).map(h => {
+        const matFilter = state.ovMatFilter || 'all';
+        const matRows = [...totals.enriched].sort((a, b) => b.mv - a.mv).filter(h => {
+          if (matFilter === 'win') return h.pnl >= 0;
+          if (matFilter === 'loss') return h.pnl < 0;
+          if (matFilter === 'over') return h.weight > state.limitPct;
+          return true;
+        });
+        $('ovExecutiveTable').innerHTML = matRows.length ? matRows.map(h => {
           const pPos = h.pnl >= 0;
           const dPos2 = h.chgPct >= 0;
           const beNote = h.pnlPct >= 0
             ? `<span class="text-emerald-400 ltr">+${h.pnlPct.toFixed(1)}% أمان</span>`
             : `<span class="text-amber-400">للتعادل: <span class="ltr">+${((((h.cost * 1.0035) / Math.max(0.01, h.price)) - 1) * 100).toFixed(1)}%</span></span>`;
-          return `<tr data-open-sym="${esc(h.sym)}" class="border-b hover:bg-white/5 cursor-pointer transition" style="border-color:var(--border)">
+          return `<tr data-open-sym="${esc(h.sym)}" class="border-b hover:bg-white/5 cursor-pointer transition whitespace-nowrap" style="border-color:var(--border)">
             <td class="p-2 font-bold ltr">${esc(h.sym)}</td>
             <td class="p-2 ltr font-bold">${h.price.toFixed(2)}</td>
             <td class="p-2 ltr font-bold ${dPos2 ? 'text-emerald-400' : 'text-rose-400'}">${dPos2 ? '+' : ''}${h.chgPct.toFixed(2)}%</td>
@@ -2392,8 +2705,31 @@
             <td class="p-2 text-[11px] font-bold">${beNote}</td>
             <td class="p-2 ltr font-bold ${h.weight > state.limitPct ? 'text-amber-400' : ''}">${h.weight.toFixed(1)}%</td>
           </tr>`;
-        }).join('');
+        }).join('') : `<tr><td colspan="7" class="p-4 text-center text-xs" style="color:var(--muted)">لا توجد مراكز مطابقة لهذا الفلتر حالياً.</td></tr>`;
       }
+      document.querySelectorAll('[data-ov-mat]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ovMat === (state.ovMatFilter || 'all'));
+        btn.onclick = () => {
+          state.ovMatFilter = btn.dataset.ovMat;
+          renderOverviewDeep(computeTotals());
+        };
+      });
+      document.querySelectorAll('[data-ov-layer]').forEach(btn => {
+        btn.onclick = () => {
+          const layer = btn.dataset.ovLayer;
+          document.querySelectorAll('[data-ov-layer]').forEach(b => b.classList.toggle('active', b.dataset.ovLayer === layer));
+          document.querySelectorAll('[data-ov-group]').forEach(g => {
+            g.classList.toggle('hidden', layer !== 'all' && g.dataset.ovGroup !== layer);
+          });
+          if (layer === 'all' || layer === 'charts') {
+            setTimeout(() => {
+              if (chartAlloc) chartAlloc.resize();
+              if (chartPnl) chartPnl.resize();
+              if (chartJourney) chartJourney.resize();
+            }, 40);
+          }
+        };
+      });
       if ($('btnOvGoHoldings')) $('btnOvGoHoldings').onclick = () => switchTab('holdings');
     }
 
@@ -3043,6 +3379,14 @@
       $('techStockSelect').innerHTML = opts;
       if (curDec && totals.enriched.some(h => h.sym === curDec)) $('decStock').value = curDec;
       if (curTech && totals.enriched.some(h => h.sym === curTech)) $('techStockSelect').value = curTech;
+      if ($('techQuickChips')) {
+        $('techQuickChips').innerHTML = totals.enriched.map(h =>
+          `<button type="button" data-tech-chip="${esc(h.sym)}" class="px-2.5 py-1 rounded-lg card-soft text-[11px] font-bold ltr hover:border-teal-500/50 transition ${h.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${esc(h.sym)} ${h.chgPct >= 0 ? '+' : ''}${h.chgPct.toFixed(1)}%</button>`
+        ).join('');
+        $('techQuickChips').querySelectorAll('[data-tech-chip]').forEach(btn => {
+          btn.onclick = () => openStockAnalysis(btn.dataset.techChip);
+        });
+      }
     }
 
     function emaSeries(arr, period) {
@@ -3272,6 +3616,11 @@
       const lastTurn = turns.length ? turns[turns.length - 1] : null;
       const portMv = Math.max(1, totals.marketVal);
       const limitFrac = Math.min(0.95, limitPct / 100);
+      const sectorWeights = {};
+      totals.enriched.forEach(x => {
+        const sec = x.sector || 'أخرى';
+        sectorWeights[sec] = (sectorWeights[sec] || 0) + ((x.mv / portMv) * 100);
+      });
 
       const items = totals.enriched.map(h => {
         const tech = decTechCtx[h.sym] || null;
@@ -3352,7 +3701,9 @@
         if (lastTurn != null && lastTurn < 6.5 && !isInstFav) sFlow -= 6;
         sFlow = Math.max(15, Math.min(100, sFlow));
 
-        // 5. Concentration headroom & risk capacity (0..100 raw)
+        // 5. Concentration headroom & sector risk capacity (0..100 raw)
+        const secName = h.sector || 'أخرى';
+        const sectorWt = sectorWeights[secName] || h.weight;
         const headroomPct = limitPct - h.weight;
         const headroomEgp = Math.max(0, (limitFrac * portMv - h.mv) / Math.max(0.05, 1 - limitFrac));
         let sConc = 75;
@@ -3360,6 +3711,7 @@
         else if (headroomPct < 5) sConc = 42;
         else if (headroomPct < 10) sConc = 72;
         else sConc = 92;
+        if (sectorWt > 45 && headroomPct > 0) sConc = Math.max(20, sConc - 12);
 
         let totalScore = Math.round(
           sPerf * wCfg.perf +
@@ -3437,6 +3789,7 @@
           sPerf, sLive, sTech, sFlow, sConc,
           headroomPct,
           headroomEgp,
+          sectorWt,
           entry, stop, t1, t2, rr,
           suggestedBudget,
           category,
@@ -3698,7 +4051,16 @@
             </div>`).join('')
         : `<div class="card p-3 text-center text-[11px]" style="color:var(--muted)">أدخل مبلغاً أكبر من سعر سهم واحد لعرض خطة التوزيع والشرائح (أو اضغط «السيولة المتاحة» / «فائض تقليص التركّز»).</div>`;
 
+      const zakatEstNow = Math.max(0, computeTotals().totalBalance * 0.025);
+      const freeZakatNow = Math.max(0, Math.floor((+(state.capital.extCash || 0)) - zakatEstNow));
+      const aiCoPilotNote = activeRows.length
+        ? `<div class="rounded-xl px-2.5 py-2 border border-indigo-500/30 bg-indigo-500/10 text-[11px] leading-relaxed">
+            🤖 <b>ملخص الذكاء الاصطناعي التنفيذي:</b> صافي السيولة الجاهزة بعد خصم الزكاة التقريبية (<span class="ltr">${fmtNum(zakatEstNow, 0)}</span>) هو <b class="ltr text-indigo-300">${fmtNum(freeZakatNow, 0)} ج.م</b> • الأولوية القصوى الآن لـ <b class="ltr text-emerald-400">${esc(activeRows[0].sym)}</b> (${activeRows[0].shares.toLocaleString('en-US')} سهم، عائد/مخاطرة <b class="ltr">${activeRows[0].rr.toFixed(2)}:1</b>).
+          </div>`
+        : '';
+
       body.innerHTML = `
+        ${aiCoPilotNote}
         ${rowsHtml}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]" style="color:var(--muted)">
           <span>الموزّع فعلياً (شامل عمولة شراء ${(plan.feePct / 2).toFixed(3)}%): <b class="ltr text-teal-400">${fmtNum(plan.deployed, 2)} ج.م</b></span>
@@ -3745,10 +4107,14 @@
               if ($('decStop')) $('decStop').value = picked.stop.toFixed(2);
               if ($('decT1')) $('decT1').value = picked.t1.toFixed(2);
               if ($('decT2')) $('decT2').value = picked.t2.toFixed(2);
-              if ($('decCap') && picked.suggestedBudget > 0) $('decCap').value = picked.suggestedBudget;
+              if ($('decCap') && picked.suggestedBudget > 0) {
+                $('decCap').value = picked.suggestedBudget;
+                delete $('decCap').dataset.userEdited;
+              }
               renderDecisionBuyRadar();
               calcDecision();
               if ($('decCalculatorAnchor')) $('decCalculatorAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+              showToast(`✔ تم تحميل خطة ${picked.sym} في حاسبة القرار`);
             },
             plugins: {
               legend: { display: false },
@@ -4362,7 +4728,237 @@
       }
     }
 
+
+    function parseMahfazatiWlt1(wlt) {
+      if (!wlt || typeof wlt !== 'object' || !Array.isArray(wlt.tx) || !wlt.egx || typeof wlt.egx !== 'object') return null;
+      const round2 = v => Math.round((Number(v) || 0) * 100) / 100;
+      const tx = wlt.tx;
+      const im = Array.isArray(wlt.im) ? wlt.im : [];
+      const cashList = Array.isArray(wlt.cash) ? wlt.cash : [];
+      const u = Number(wlt.usd) > 0 ? Number(wlt.usd) : 50;
+      const FX = { USD: u, QAR: u / 3.64, SAR: u / 3.75, EGP: 1 };
+
+      const ops = round2(tx.filter(x => x && x[0] === 'Stocks').reduce((s, x) => s + (Number(x[5]) || 0), 0));
+      const monthly = round2(im.reduce((s, m) => s + (Number(m?.a?.Stocks) || 0), 0));
+      const fees = round2(tx.filter(x => x && x[0] === 'Fee').reduce((s, x) => s + (Number(x[5]) || 0), 0));
+      const purif = round2(tx.filter(x => x && x[0] === 'Tathir').reduce((s, x) => s + (Number(x[5]) || 0), 0));
+      const cash = round2(wlt.man?.sc ?? 0);
+      const divs = round2(tx.filter(x => x && x[0] === 'Profit' && /توزيع/.test(String(x[2] || ''))).reduce((s, x) => s + (Number(x[5]) || 0), 0));
+      const realized = round2(tx.filter(x => x && x[0] === 'Profit' && !/توزيع/.test(String(x[2] || ''))).reduce((s, x) => s + (Number(x[5]) || 0), 0));
+      const extCash = round2(
+        cashList.reduce((s, c) => s + (Number(c?.[2]) || 0) * (FX[c?.[1]] || 1), 0) +
+        im.reduce((s, m) => s + (Number(m?.a?.Cash) || 0), 0)
+      );
+
+      const qMap = wlt.egx.q && typeof wlt.egx.q === 'object' ? wlt.egx.q : {};
+      const holdings = (Array.isArray(wlt.egx.h) ? wlt.egx.h : []).map(h => {
+        if (!Array.isArray(h) || !h[0]) return null;
+        const rawSym = String(h[0]).trim().toUpperCase();
+        const sym = rawSym.replace(/\.CA$/, '');
+        const q = qMap[rawSym] || qMap[sym] || {};
+        return {
+          sym,
+          name: String(h[1] || sym),
+          qty: Number(h[2]) || 0,
+          sector: String(h[3] || 'عام'),
+          cost: Number(h[4]) || 0,
+          price: Number(q.price) || 0,
+          prev: Number(q.prev) || 0
+        };
+      }).filter(x => x && x.sym && x.qty > 0);
+
+      return {
+        capital: {
+          ops,
+          monthly,
+          fees,
+          purif,
+          cash,
+          extCash,
+          divs,
+          realized,
+          limitPct: wlt.egx.lim != null ? Number(wlt.egx.lim) : undefined,
+          proxy: wlt.egx.px ? String(wlt.egx.px).trim() : undefined
+        },
+        holdings
+      };
+    }
+
+    function extractMahfazatiFromHtml(htmlText) {
+      if (!htmlText || typeof htmlText !== 'string') return null;
+      const m = htmlText.match(/const\s+INITIAL_BACKUP\s*=\s*(\{[\s\S]*?\});/);
+      if (!m) return null;
+      try {
+        return JSON.parse(m[1]);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function applyExternalPortfolioPayload(payload, sourceLabel = 'GitHub') {
+      if (!payload || typeof payload !== 'object') return false;
+      const normalized = (Array.isArray(payload.tx) && payload.egx) ? parseMahfazatiWlt1(payload) : payload;
+      if (!normalized || typeof normalized !== 'object') return false;
+      const cap = normalized.capital && typeof normalized.capital === 'object' ? normalized.capital : normalized;
+      let changed = false;
+      const numOr = (kList, cur) => {
+        for (const k of kList) {
+          if (cap[k] != null && !isNaN(Number(cap[k]))) return Number(cap[k]);
+        }
+        return cur;
+      };
+      const nextOps = numOr(['ops', 'opsDeposits', 'operations'], state.capital.ops);
+      const nextMonthly = numOr(['monthly', 'monthlyIncome', 'salaryDeposits'], state.capital.monthly);
+      const nextFees = numOr(['fees', 'subFees', 'subscriptionFees'], state.capital.fees);
+      const nextPurif = numOr(['purif', 'purification', 'purificationPaid'], state.capital.purif);
+      const nextCash = numOr(['cash', 'appCash', 'cashBalance'], state.capital.cash);
+      const nextExtCash = numOr(['extCash', 'externalCash', 'zakatCash'], state.capital.extCash);
+      const nextDivs = numOr(['divs', 'dividends', 'realizedDividends'], state.capital.divs);
+      const nextReal = numOr(['realized', 'realizedPnl', 'realizedProfit'], state.capital.realized);
+      if ([nextOps, nextMonthly, nextFees, nextPurif, nextCash, nextExtCash, nextDivs, nextReal].some((v, i) =>
+        v !== [state.capital.ops, state.capital.monthly, state.capital.fees, state.capital.purif, state.capital.cash, state.capital.extCash, state.capital.divs, state.capital.realized][i]
+      )) changed = true;
+
+      state.capital.ops = nextOps;
+      state.capital.monthly = nextMonthly;
+      state.capital.fees = nextFees;
+      state.capital.purif = nextPurif;
+      state.capital.cash = nextCash;
+      state.capital.extCash = nextExtCash;
+      state.capital.divs = nextDivs;
+      state.capital.realized = nextReal;
+      if (cap.limitPct != null && !isNaN(Number(cap.limitPct))) {
+        const nextLim = Math.max(5, Math.min(100, Number(cap.limitPct)));
+        if (nextLim !== state.limitPct) { state.limitPct = nextLim; changed = true; }
+      }
+      if (cap.proxy && typeof cap.proxy === 'string' && cap.proxy.startsWith('http') && cap.proxy !== state.proxy) {
+        state.proxy = cap.proxy;
+        changed = true;
+      }
+
+      if (Array.isArray(normalized.holdings) && normalized.holdings.length) {
+        normalized.holdings.forEach(extH => {
+          if (!extH || !extH.sym) return;
+          const sym = String(extH.sym).trim().toUpperCase().replace(/\.CA$/, '');
+          const cur = state.holdings.find(x => x.sym === sym);
+          if (cur) {
+            if (extH.qty > 0 && cur.qty !== Number(extH.qty)) { cur.qty = Number(extH.qty); changed = true; }
+            if (extH.cost > 0 && cur.cost !== Number(extH.cost)) { cur.cost = Number(extH.cost); changed = true; }
+            if (extH.price > 0 && cur.price !== Number(extH.price)) { cur.price = Number(extH.price); changed = true; }
+            if (extH.prev > 0 && cur.prev !== Number(extH.prev)) { cur.prev = Number(extH.prev); changed = true; }
+          } else if (extH.qty > 0) {
+            state.holdings.push({
+              sym,
+              name: extH.name || sym,
+              sector: extH.sector || 'عام',
+              qty: Number(extH.qty),
+              cost: Number(extH.cost) || Number(extH.price) || 0,
+              price: Number(extH.price) || Number(extH.cost) || 0,
+              prev: Number(extH.prev) || Number(extH.price) || Number(extH.cost) || 0
+            });
+            changed = true;
+          }
+        });
+      }
+      if (changed) {
+        saveState();
+        renderAll();
+      }
+      if ($('capGitHubStatus')) {
+        $('capGitHubStatus').textContent = `✔ تمت المزامنة من ${sourceLabel} (${new Date().toLocaleTimeString('ar-EG')})`;
+      }
+      return true;
+    }
+
+    async function syncCapitalFromGitHub(silent = false) {
+      const btn = $('btnSyncGitHub');
+      const customUrl = ($('capGitHubUrl') ? $('capGitHubUrl').value : state.capital.githubUrl || '').trim();
+      if (customUrl) {
+        state.capital.githubUrl = customUrl;
+        saveState();
+      }
+      if (btn && !silent) { btn.disabled = true; btn.textContent = 'جارٍ الجلب من محفظتي / GitHub...'; }
+      try {
+        // 1. أولوية أولى: قراءة بيانات محفظتي الحية (wlt1) من نفس النطاق (github.io) عند عدم تحديد رابط مخصص
+        if (!customUrl) {
+          try {
+            const rawWlt = localStorage.getItem('wlt1');
+            if (rawWlt && rawWlt[0] === '{') {
+              const parsedWlt = JSON.parse(rawWlt);
+              if (applyExternalPortfolioPayload(parsedWlt, 'محفظتي الحية (wlt1)')) {
+                if (!silent) showToast('✔ تم جلب وتحديث البيانات تلقائياً من محفظتي (wlt1)');
+                return true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 2. جلب من الرابط المخصص أو المسارات الشقيقة على GitHub (يدعم JSON وملف index.html الخاص بمحفظتي)
+        const candidates = customUrl
+          ? [customUrl]
+          : (location.protocol.startsWith('http')
+              ? ['../index.html', '../mahfazati/index.html', './mahfazati/index.html', './portfolio.json', '../portfolio.json', '../data/portfolio.json']
+              : []);
+        for (const url of candidates) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 5000);
+            const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+            clearTimeout(timer);
+            if (res.ok) {
+              const text = await res.text();
+              let payload = null;
+              if (text.trim().startsWith('{')) {
+                payload = JSON.parse(text);
+              } else if (text.includes('INITIAL_BACKUP')) {
+                payload = extractMahfazatiFromHtml(text);
+              }
+              if (payload && applyExternalPortfolioPayload(payload, url.startsWith('http') ? 'GitHub' : `GitHub (${url})`)) {
+                if (!silent) showToast('✔ تم جلب وتحديث بيانات محفظتي من GitHub بنجاح');
+                return true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        // 3. مسح احتياطي لأي مفاتيح محفظة مشتركة أخرى في localStorage
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || k === STORAGE_KEY || k === SEC_KEY || k === 'u_flows_v1') continue;
+            const raw = localStorage.getItem(k);
+            if (!raw || raw[0] !== '{') continue;
+            const obj = JSON.parse(raw);
+            if (obj && ((Array.isArray(obj.tx) && obj.egx) || obj.capital || (obj.ops != null && obj.monthly != null) || (obj.opsDeposits != null && obj.monthlyIncome != null))) {
+              if (applyExternalPortfolioPayload(obj, `بيانات المحفظة المشتركة (${k})`)) {
+                if (!silent) showToast(`✔ تمت المزامنة من بيانات المحفظة المشتركة (${k})`);
+                return true;
+              }
+            }
+          }
+        } catch (_) {}
+
+        if (!silent) {
+          if ($('capGitHubStatus')) $('capGitHubStatus').textContent = 'لم يُعثر على بيانات wlt1 أو ملف محفظتي تلقائياً — أدخل رابط index.html أو JSON على GitHub أعلاه ثم اضغط جلب.';
+          showToast('أدخل رابط محفظتي (index.html أو JSON) على GitHub أعلاه للمزامنة', true);
+        }
+        return false;
+      } finally {
+        if (btn && !silent) { btn.disabled = false; btn.innerHTML = '<span>🔄</span><span>جلب تلقائي من GitHub</span>'; }
+      }
+    }
+
     function renderCapitalTab(totals) {
+      if ($('capTopStrip')) {
+        const zakatVal = Math.max(0, totals.totalBalance * 0.025);
+        const extVal = Math.max(0, +(state.capital.extCash || 0));
+        const freeDeploy = Math.max(0, extVal - zakatVal);
+        $('capTopStrip').innerHTML = `
+          <div class="card p-3 sm:p-3.5 min-w-0"><div class="text-[11px]" style="color:var(--muted)">صافي المستثمر</div><div class="text-sm sm:text-base font-black mt-0.5 whitespace-nowrap sensitive-num"><span class="inline-block ltr">${fmtNum(totals.invested, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
+          <div class="card p-3 sm:p-3.5 min-w-0"><div class="text-[11px]" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-sm sm:text-base font-black mt-0.5 whitespace-nowrap text-teal-400 sensitive-num"><span class="inline-block ltr">${fmtNum(zakatVal, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
+          <div class="col-span-2 sm:col-span-1 card p-3 sm:p-3.5 min-w-0"><div class="text-[11px]" style="color:var(--muted)">سيولة متاحة بعد الزكاة</div><div class="text-sm sm:text-base font-black mt-0.5 whitespace-nowrap ${freeDeploy > 0 ? 'text-emerald-400' : 'text-amber-400'} sensitive-num"><span class="inline-block ltr">${fmtNum(freeDeploy, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
+        `;
+      }
       $('capOps').value = state.capital.ops;
       $('capMonthly').value = state.capital.monthly;
       $('capFees').value = state.capital.fees;
@@ -4372,6 +4968,7 @@
       $('capDivs').value = state.capital.divs;
       $('capLimit').value = state.limitPct;
       $('capProxy').value = state.proxy;
+      if ($('capGitHubUrl')) $('capGitHubUrl').value = state.capital.githubUrl || '';
       renderZakat(totals);
     }
 
@@ -4932,6 +5529,7 @@
 
     $('btnOpenTrade').addEventListener('click', () => openTradeModal());
     if ($('btnOpenDcaSim')) $('btnOpenDcaSim').addEventListener('click', () => openDcaModal());
+    if ($('btnSyncGitHub')) $('btnSyncGitHub').addEventListener('click', () => syncCapitalFromGitHub(false));
     $('btnSaveCapital').addEventListener('click', () => syncCapitalInputs(true));
 
     $('btnExportJson').addEventListener('click', () => {
@@ -5020,6 +5618,8 @@
       if (e.key === STORAGE_KEY || e.key === 'u_flows_v1') {
         state = loadState();
         renderAll();
+      } else if (e.key === 'wlt1') {
+        syncCapitalFromGitHub(true);
       }
     });
 
@@ -5124,6 +5724,7 @@
       state.capital.divs = +$('capDivs').value || 0;
       state.limitPct = Math.max(5, Math.min(100, +$('capLimit').value || 30));
       state.proxy = $('capProxy').value.trim();
+      if ($('capGitHubUrl')) state.capital.githubUrl = $('capGitHubUrl').value.trim();
       saveState();
       const totals = computeTotals();
       renderPulseBar(totals);
@@ -5133,7 +5734,7 @@
       calcDecision();
       if (showNotice) showToast('✔ تم حفظ وتحديث بيانات رأس المال');
     }
-    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capExtCash', 'capDivs', 'capLimit', 'capProxy'].forEach(id => {
+    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capExtCash', 'capDivs', 'capLimit', 'capProxy', 'capGitHubUrl'].forEach(id => {
       $(id).addEventListener('input', () => syncCapitalInputs(false));
     });
     $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
@@ -5590,6 +6191,12 @@
     }
 
     renderAll();
+    try {
+      const hasWlt1 = !!localStorage.getItem('wlt1');
+      if (hasWlt1 || state.capital.githubUrl || (typeof location !== 'undefined' && location.hostname.endsWith('github.io'))) {
+        setTimeout(() => syncCapitalFromGitHub(true), 250);
+      }
+    } catch (_) {}
     try {
       const pTab = new URLSearchParams(location.search).get('tab');
       if (pTab && document.getElementById('tab-' + pTab)) switchTab(pTab);

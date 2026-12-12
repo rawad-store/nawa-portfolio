@@ -1400,10 +1400,49 @@
       }
     }
 
+    function pushStocksToWlt1() {
+      try {
+        const rawWlt = localStorage.getItem('wlt1');
+        if (!rawWlt || rawWlt[0] !== '{') return;
+        const w = JSON.parse(rawWlt);
+        if (!w || typeof w !== 'object') return;
+        w.egx = w.egx && typeof w.egx === 'object' ? w.egx : {};
+        w.egx.q = w.egx.q && typeof w.egx.q === 'object' ? w.egx.q : {};
+        const now = Date.now();
+        let totalMv = 0, totalCost = 0;
+        w.egx.h = (Array.isArray(state.holdings) ? state.holdings : []).map(h => {
+          const sym = String(h.sym || '').trim().toUpperCase().replace(/\.CA$/, '');
+          const qty = Number(h.qty) || 0;
+          const cost = Number(h.cost) || 0;
+          const price = Number(h.price) || cost;
+          const prev = Number(h.prev) > 0 ? Number(h.prev) : price;
+          totalMv += qty * price;
+          totalCost += qty * cost;
+          w.egx.q[sym] = Object.assign(w.egx.q[sym] || {}, {
+            price,
+            prev,
+            cachedAt: now,
+            source: 'بصيرة (تلقائي)'
+          });
+          return [sym, h.name || sym, qty, h.sector || 'أخرى', cost];
+        });
+        if (state.limitPct >= 5 && state.limitPct <= 100) w.egx.lim = Number(state.limitPct);
+        if (state.proxy && String(state.proxy).startsWith('http')) w.egx.px = state.proxy;
+        w.egx.lastFetch = now;
+        w.egx.lastSaveAt = now;
+        w.man = w.man && typeof w.man === 'object' ? w.man : {};
+        w.man.sc = Math.round((Number(state.capital?.cash) || 0) * 100) / 100;
+        if (!w.egx.ovSm) w.man.sm = Math.round(totalMv * 100) / 100;
+        if (!w.egx.ovCb && totalCost > 0) w.man.cb = Math.round(totalCost * 100) / 100;
+        localStorage.setItem('wlt1', JSON.stringify(w));
+      } catch (_) {}
+    }
+
     function saveState() {
       try {
         state.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        pushStocksToWlt1();
         return true;
       } catch (err) {
         if (typeof showToast === 'function') showToast('⚠ تعذر الحفظ: مساحة التخزين المحلية ممتلئة', true);
@@ -4780,7 +4819,8 @@
           limitPct: wlt.egx.lim != null ? Number(wlt.egx.lim) : undefined,
           proxy: wlt.egx.px ? String(wlt.egx.px).trim() : undefined
         },
-        holdings
+        holdings,
+        replaceHoldings: true
       };
     }
 
@@ -4837,6 +4877,12 @@
       }
 
       if (Array.isArray(normalized.holdings) && normalized.holdings.length) {
+        if (normalized.replaceHoldings) {
+          const extSyms = new Set(normalized.holdings.map(x => String(x?.sym || '').trim().toUpperCase().replace(/\.CA$/, '')).filter(Boolean));
+          const beforeLen = state.holdings.length;
+          state.holdings = state.holdings.filter(x => extSyms.has(x.sym));
+          if (state.holdings.length !== beforeLen) changed = true;
+        }
         normalized.holdings.forEach(extH => {
           if (!extH || !extH.sym) return;
           const sym = String(extH.sym).trim().toUpperCase().replace(/\.CA$/, '');
@@ -4885,7 +4931,19 @@
             const rawWlt = localStorage.getItem('wlt1');
             if (rawWlt && rawWlt[0] === '{') {
               const parsedWlt = JSON.parse(rawWlt);
-              if (applyExternalPortfolioPayload(parsedWlt, 'محفظتي الحية (wlt1)')) {
+              const bTs = Number(state.updatedAt || 0);
+              // بصيرة هي المرجع الأساسي للأسهم والصفقات؛ عند المزامنة الصامتة نجلب بيانات رأس المال والزكاة فقط دون مسح أسهم بصيرة
+              const payloadToApply = (silent && bTs > 0)
+                ? (() => {
+                    const p = parseMahfazatiWlt1(parsedWlt);
+                    if (!p) return null;
+                    p.capital.cash = state.capital.cash;
+                    p.holdings = [];
+                    p.replaceHoldings = false;
+                    return p;
+                  })()
+                : parsedWlt;
+              if (payloadToApply && applyExternalPortfolioPayload(payloadToApply, 'محفظتي الحية (wlt1)')) {
                 if (!silent) showToast('✔ تم جلب وتحديث البيانات تلقائياً من محفظتي (wlt1)');
                 return true;
               }
@@ -5479,7 +5537,8 @@
         `);
         $('btnConfirmDel').onclick = () => {
           state.holdings = state.holdings.filter(x => x.sym !== sym);
-          saveState(); closeModal(); renderAll(); showToast(`تم حذف ${sym}`);
+          saveState();
+          closeModal(); renderAll(); showToast(`تم حذف ${sym} ومزامنة محفظتي`);
         };
         $('btnCancelDel').onclick = closeModal;
       }
@@ -5489,28 +5548,81 @@
 
     $('btnOpenAddStock').addEventListener('click', () => {
       openModal('إضافة سهم جديد للمحفظة', `
-        <div><label class="block text-xs mb-1">الرمز (مثل COMI)</label><input id="addSym" type="text" class="inp ltr uppercase" /></div>
-        <div><label class="block text-xs mb-1">اسم الشركة</label><input id="addName" type="text" class="inp" /></div>
+        <div><label class="block text-xs mb-1">الرمز (مثل COMI أو ABUK)</label><input id="addSym" type="text" class="inp ltr uppercase" placeholder="ABUK" /></div>
+        <div><label class="block text-xs mb-1">اسم الشركة</label><input id="addName" type="text" class="inp" placeholder="تلقائي أو اختياري" /></div>
         <div><label class="block text-xs mb-1">القطاع</label><input id="addSec" type="text" class="inp" value="بنوك وخدمات مالية" /></div>
         <div class="grid grid-cols-3 gap-2">
           <div><label class="block text-xs mb-1">الكمية</label><input id="addQty" type="number" class="inp ltr" value="100" /></div>
-          <div><label class="block text-xs mb-1">التكلفة</label><input id="addCost" type="number" step="0.01" class="inp ltr" value="50" /></div>
-          <div><label class="block text-xs mb-1">السعر</label><input id="addPrice" type="number" step="0.01" class="inp ltr" value="52" /></div>
+          <div><label class="block text-xs mb-1">التكلفة (للسهم)</label><input id="addCost" type="number" step="0.01" class="inp ltr" value="50" /></div>
+          <div><label class="block text-xs mb-1">السعر (تلقائي)</label><input id="addPrice" type="number" step="0.01" class="inp ltr" placeholder="تلقائي" /></div>
         </div>
+        <div id="addPriceStatus" class="text-[11px] min-h-[16px]" style="color:var(--muted)">أدخل رمز السهم لجلب آخر سعر لحظي تلقائياً</div>
         <button id="btnConfirmAdd" type="button" class="w-full py-2 rounded-xl font-bold bg-teal-600 text-white">إضافة للمحفظة</button>
       `);
+
+      let addPriceTimer = null;
+      let lastFetchedSym = '';
+      let fetchedPrev = 0;
+
+      async function autoFetchAddPrice() {
+        const symEl = $('addSym'), priceEl = $('addPrice'), stEl = $('addPriceStatus');
+        if (!symEl || !priceEl) return;
+        const sym = (symEl.value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '');
+        if (sym.length < 3 || sym === lastFetchedSym) return;
+        lastFetchedSym = sym;
+
+        const ex = state.holdings.find(x => x.sym === sym);
+        if (ex && ex.price > 0) {
+          priceEl.value = ex.price.toFixed(2);
+          fetchedPrev = ex.prev || ex.price;
+          if ($('addName') && !$('addName').value.trim()) $('addName').value = ex.name || sym;
+          if ($('addSec') && ex.sector) $('addSec').value = ex.sector;
+        }
+        if (stEl) stEl.textContent = `⏳ جارٍ جلب آخر سعر لحظي لسهم ${sym}...`;
+
+        let q = await fetchTvQuote(sym);
+        if (!q || !(q.price > 0)) {
+          try {
+            const chart = await fetchChartData(sym, '5d', '1d');
+            const meta = chart?.chart?.result?.[0]?.meta;
+            if (meta && meta.regularMarketPrice > 0) {
+              q = {
+                price: +meta.regularMarketPrice,
+                prev: +(meta.previousClose || meta.chartPreviousClose || meta.regularMarketPrice),
+                source: 'Yahoo'
+              };
+            }
+          } catch (_) {}
+        }
+        if (!$('addSym') || ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '') !== sym) return;
+        if (q && q.price > 0) {
+          priceEl.value = q.price.toFixed(2);
+          fetchedPrev = q.prev > 0 ? q.prev : q.price;
+          if (stEl) stEl.innerHTML = `<span class="text-emerald-400">✔ آخر سعر لحظي لـ ${sym}: <b class="ltr">${q.price.toFixed(2)} ج.م</b> (${q.source})</span>`;
+        } else if (stEl) {
+          stEl.textContent = `تعذر الجلب التلقائي لـ ${sym} — يمكنك كتابة السعر يدوياً أو سيتم تحديثه مع البورصة الحية`;
+        }
+      }
+
+      $('addSym').addEventListener('input', () => {
+        clearTimeout(addPriceTimer);
+        addPriceTimer = setTimeout(autoFetchAddPrice, 450);
+      });
+      $('addSym').addEventListener('blur', autoFetchAddPrice);
+
       $('btnConfirmAdd').onclick = () => {
-        const sym = ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
+        const sym = ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '');
         if (!sym) return showToast('أدخل رمز السهم الصحيح', true);
         const addQty = Math.max(1, +$('addQty').value || 0);
         const addCost = Math.max(0, +$('addCost').value || 0);
-        const addPrice = Math.max(0, +$('addPrice').value || 0);
+        const addPrice = Math.max(0, +$('addPrice').value || addCost);
         const existing = state.holdings.find(x => x.sym === sym);
         if (existing) {
           const totalQty = existing.qty + addQty;
           existing.cost = ((existing.qty * existing.cost) + (addQty * addCost)) / totalQty;
           existing.qty = totalQty;
           if (addPrice > 0) existing.price = addPrice;
+          if (fetchedPrev > 0) existing.prev = fetchedPrev;
           saveState(); closeModal(); renderAll(); showToast(`✔ تم دمج الكمية وتحديث متوسط ${sym}`);
         } else {
           state.holdings.push({
@@ -5520,9 +5632,10 @@
             qty: addQty,
             cost: addCost,
             price: addPrice,
-            prev: addPrice
+            prev: fetchedPrev > 0 ? fetchedPrev : addPrice
           });
           saveState(); closeModal(); renderAll(); showToast(`✔ تمت إضافة ${sym}`);
+          setTimeout(() => fetchLivePrices(true), 200);
         }
       };
     });

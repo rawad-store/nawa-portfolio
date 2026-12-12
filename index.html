@@ -5546,17 +5546,68 @@
     $('holdingsBody').addEventListener('click', handleHoldingsAction);
     if ($('holdingsMobileCards')) $('holdingsMobileCards').addEventListener('click', handleHoldingsAction);
 
+    const EGX_DIR = {
+      ABUK: ['أبو قير للأسمدة', 'كيماويات وأسمدة'],
+      AMOC: ['الإسكندرية للزيوت المعدنية – أموك', 'بتروكيماويات / طاقة'],
+      VLMRA: ['فالمور القابضة', 'خدمات مالية وتنوع'],
+      VALU: ['فاليو – يو للتمويل الاستهلاكي', 'خدمات مالية وتكنولوجيا'],
+      MPCI: ['ممفيس للأدوية', 'أدوية ورعاية صحية'],
+      SUGR: ['الدلتا للسكر', 'أغذية ومشروبات'],
+      MICH: ['مصر لصناعة الكيماويات', 'كيماويات وأسمدة'],
+      ETEL: ['المصرية للاتصالات', 'اتصالات وتكنولوجيا'],
+      OLFI: ['عبور لاند للصناعات الغذائية', 'أغذية ومشروبات'],
+      SWDY: ['السويدي إليكتريك', 'صناعة ومقاولات / طاقة'],
+      EGAL: ['مصر للألومنيوم', 'موارد أساسية وتعدين'],
+      POUL: ['القاهرة للدواجن', 'أغذية ومشروبات'],
+      KZPC: ['كفر الزيات للمبيدات والكيماويات', 'كيماويات وأسمدة'],
+      ORWE: ['النساجون الشرقيون', 'غزل ونسيج'],
+      ORAS: ['أوراسكوم للإنشاء', 'مقاولات وإنشاءات'],
+      MASR: ['مدينة مصر للإسكان والتعمير', 'عقارات وإنشاءات'],
+      COMI: ['البنك التجاري الدولي (CIB)', 'بنوك وخدمات مالية'],
+      HRHO: ['مجموعة إي إف جي القابضة (هيرميس)', 'خدمات مالية غير مصرفية'],
+      TMGH: ['مجموعة طلعت مصطفى القابضة', 'عقارات وإنشاءات'],
+      EAST: ['الشرقية للدخان (إيسترن كومباني)', 'أغذية ومشروبات'],
+      EFIH: ['إي فاينانس للاستثمارات المالية', 'تكنولوجيا ومدفوعات'],
+      FWRY: ['فوري لتكنولوجيا البنوك والمدفوعات', 'تكنولوجيا ومدفوعات'],
+      ADIB: ['مصرف أبوظبي الإسلامي – مصر', 'بنوك وخدمات مالية'],
+      JUFO: ['جهينة للصناعات الغذائية', 'أغذية ومشروبات'],
+      EMFD: ['إعمار مصر للتنمية', 'عقارات وإنشاءات'],
+      OCDI: ['سوديك (السادس من أكتوبر للتنمية)', 'عقارات وإنشاءات'],
+      PHDC: ['بالم هيلز للتعمير', 'عقارات وإنشاءات'],
+      SKPC: ['سيدي كرير للبتروكيماويات', 'بتروكيماويات / طاقة'],
+      MFPC: ['مصر لإنتاج الأسمدة – موبكو', 'كيماويات وأسمدة'],
+      ALCN: ['الإسكندرية لتداول الحاويات', 'نقل ولوجستيات'],
+      HELI: ['مصر الجديدة للإسكان والتعمير', 'عقارات وإنشاءات'],
+      CIRA: ['القاهرة للاستثمار والتنمية العقارية', 'تعليم وخدمات'],
+      ISPH: ['ابن سينا فارما', 'أدوية ورعاية صحية'],
+      RMDA: ['العاشر من رمضان – راميدا', 'أدوية ورعاية صحية'],
+      CIEB: ['بنك كريدي أجريكول – مصر', 'بنوك وخدمات مالية'],
+      FAIT: ['بنك فيصل الإسلامي المصري', 'بنوك وخدمات مالية'],
+      BTFH: ['بلتون القابضة', 'خدمات مالية غير مصرفية'],
+      EKHO: ['القابضة المصرية الكويتية (دولار)', 'استثمار وتنوع'],
+      EKHOA: ['القابضة المصرية الكويتية (جنيه)', 'استثمار وتنوع'],
+      ESRS: ['حديد عز', 'موارد أساسية وتعدين'],
+      CCAP: ['القلعة للاستثمارات المالية', 'استثمار وتنوع'],
+      GBCO: ['جي بي كوربوريشن', 'سيارات وتمويل'],
+      TAQA: ['طاقة عربية', 'طاقة ومرافق'],
+      MPRC: ['مدينة الإنتاج الإعلامي', 'إعلام وترفيه'],
+      CSAG: ['القناة للتوكيلات الملاحية', 'نقل ولوجستيات'],
+      ETRS: ['المصرية لخدمات النقل (إيجيترانس)', 'نقل ولوجستيات']
+    };
+
     $('btnOpenAddStock').addEventListener('click', () => {
+      const dlOpts = Object.entries(EGX_DIR).map(([s, [n]]) => `<option value="${s}">${esc(n)}</option>`).join('');
       openModal('إضافة سهم جديد للمحفظة', `
-        <div><label class="block text-xs mb-1">الرمز (مثل COMI أو ABUK)</label><input id="addSym" type="text" class="inp ltr uppercase" placeholder="ABUK" /></div>
-        <div><label class="block text-xs mb-1">اسم الشركة</label><input id="addName" type="text" class="inp" placeholder="تلقائي أو اختياري" /></div>
-        <div><label class="block text-xs mb-1">القطاع</label><input id="addSec" type="text" class="inp" value="بنوك وخدمات مالية" /></div>
+        <datalist id="egxAddSymList">${dlOpts}</datalist>
+        <div><label class="block text-xs mb-1">الرمز (مثل COMI أو KZPC)</label><input id="addSym" list="egxAddSymList" type="text" class="inp ltr uppercase" placeholder="اكتب الرمز مثل KZPC" autocomplete="off" /></div>
+        <div><label class="block text-xs mb-1">اسم الشركة (تلقائي)</label><input id="addName" type="text" class="inp" placeholder="يُجلب تلقائياً عند كتابة الرمز" /></div>
+        <div><label class="block text-xs mb-1">القطاع (تلقائي)</label><input id="addSec" type="text" class="inp" placeholder="يُجلب تلقائياً أو اكتبه يدوياً" /></div>
         <div class="grid grid-cols-3 gap-2">
           <div><label class="block text-xs mb-1">الكمية</label><input id="addQty" type="number" class="inp ltr" value="100" /></div>
           <div><label class="block text-xs mb-1">التكلفة (للسهم)</label><input id="addCost" type="number" step="0.01" class="inp ltr" value="50" /></div>
           <div><label class="block text-xs mb-1">السعر (تلقائي)</label><input id="addPrice" type="number" step="0.01" class="inp ltr" placeholder="تلقائي" /></div>
         </div>
-        <div id="addPriceStatus" class="text-[11px] min-h-[16px]" style="color:var(--muted)">أدخل رمز السهم لجلب آخر سعر لحظي تلقائياً</div>
+        <div id="addPriceStatus" class="text-[11px] min-h-[16px]" style="color:var(--muted)">أدخل رمز السهم لجلب الاسم والقطاع وآخر سعر لحظي تلقائياً</div>
         <button id="btnConfirmAdd" type="button" class="w-full py-2 rounded-xl font-bold bg-teal-600 text-white">إضافة للمحفظة</button>
       `);
 
@@ -5564,49 +5615,75 @@
       let lastFetchedSym = '';
       let fetchedPrev = 0;
 
-      async function autoFetchAddPrice() {
-        const symEl = $('addSym'), priceEl = $('addPrice'), stEl = $('addPriceStatus');
-        if (!symEl || !priceEl) return;
-        const sym = (symEl.value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '');
-        if (sym.length < 3 || sym === lastFetchedSym) return;
-        lastFetchedSym = sym;
+      ['addName', 'addSec', 'addPrice'].forEach(id => {
+        const el = $(id);
+        if (el) el.addEventListener('input', () => { el.dataset.manual = el.value.trim() ? '1' : ''; });
+      });
 
+      function applyDirInfo(sym) {
         const ex = state.holdings.find(x => x.sym === sym);
-        if (ex && ex.price > 0) {
+        const dir = EGX_DIR[sym];
+        const nameEl = $('addName'), secEl = $('addSec'), priceEl = $('addPrice');
+        if (nameEl && !nameEl.dataset.manual) {
+          const autoName = (ex && ex.name) || (dir && dir[0]) || '';
+          if (autoName) nameEl.value = autoName;
+        }
+        if (secEl && !secEl.dataset.manual) {
+          const autoSec = (ex && ex.sector) || (dir && dir[1]) || '';
+          if (autoSec) secEl.value = autoSec;
+        }
+        if (ex && ex.price > 0 && priceEl && !priceEl.dataset.manual) {
           priceEl.value = ex.price.toFixed(2);
           fetchedPrev = ex.prev || ex.price;
-          if ($('addName') && !$('addName').value.trim()) $('addName').value = ex.name || sym;
-          if ($('addSec') && ex.sector) $('addSec').value = ex.sector;
         }
-        if (stEl) stEl.textContent = `⏳ جارٍ جلب آخر سعر لحظي لسهم ${sym}...`;
+      }
+
+      async function autoFetchAddPrice() {
+        const symEl = $('addSym'), priceEl = $('addPrice'), stEl = $('addPriceStatus'), nameEl = $('addName'), secEl = $('addSec');
+        if (!symEl || !priceEl) return;
+        const sym = (symEl.value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '');
+        if (sym.length < 3) return;
+        applyDirInfo(sym);
+        if (sym === lastFetchedSym) return;
+        lastFetchedSym = sym;
+
+        if (stEl) stEl.textContent = `⏳ جارٍ جلب بيانات وسعر ${sym} اللحظي...`;
 
         let q = await fetchTvQuote(sym);
-        if (!q || !(q.price > 0)) {
+        let yahooMeta = null;
+        if (!q || !(q.price > 0) || (nameEl && !nameEl.value.trim())) {
           try {
             const chart = await fetchChartData(sym, '5d', '1d');
-            const meta = chart?.chart?.result?.[0]?.meta;
-            if (meta && meta.regularMarketPrice > 0) {
+            yahooMeta = chart?.chart?.result?.[0]?.meta || null;
+            if ((!q || !(q.price > 0)) && yahooMeta && yahooMeta.regularMarketPrice > 0) {
               q = {
-                price: +meta.regularMarketPrice,
-                prev: +(meta.previousClose || meta.chartPreviousClose || meta.regularMarketPrice),
+                price: +yahooMeta.regularMarketPrice,
+                prev: +(yahooMeta.previousClose || yahooMeta.chartPreviousClose || yahooMeta.regularMarketPrice),
                 source: 'Yahoo'
               };
             }
           } catch (_) {}
         }
         if (!$('addSym') || ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '') !== sym) return;
+        if (nameEl && !nameEl.value.trim() && yahooMeta) {
+          const yName = yahooMeta.longName || yahooMeta.shortName || '';
+          if (yName) nameEl.value = yName;
+        }
+        if (secEl && !secEl.value.trim()) secEl.value = 'السوق المصري (EGX)';
         if (q && q.price > 0) {
-          priceEl.value = q.price.toFixed(2);
+          if (!priceEl.dataset.manual) priceEl.value = q.price.toFixed(2);
           fetchedPrev = q.prev > 0 ? q.prev : q.price;
-          if (stEl) stEl.innerHTML = `<span class="text-emerald-400">✔ آخر سعر لحظي لـ ${sym}: <b class="ltr">${q.price.toFixed(2)} ج.م</b> (${q.source})</span>`;
+          if (stEl) stEl.innerHTML = `<span class="text-emerald-400">✔ تم جلب بيانات وسعر ${sym}: <b class="ltr">${q.price.toFixed(2)} ج.م</b> (${q.source})</span>`;
         } else if (stEl) {
-          stEl.textContent = `تعذر الجلب التلقائي لـ ${sym} — يمكنك كتابة السعر يدوياً أو سيتم تحديثه مع البورصة الحية`;
+          stEl.textContent = `تعذر الجلب التلقائي لسعر ${sym} — يمكنك كتابته يدوياً أو سيتم تحديثه مع البورصة الحية`;
         }
       }
 
       $('addSym').addEventListener('input', () => {
+        const sym = ($('addSym').value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/\.CA$/, '');
+        if (sym.length >= 3) applyDirInfo(sym);
         clearTimeout(addPriceTimer);
-        addPriceTimer = setTimeout(autoFetchAddPrice, 450);
+        addPriceTimer = setTimeout(autoFetchAddPrice, 400);
       });
       $('addSym').addEventListener('blur', autoFetchAddPrice);
 

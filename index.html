@@ -403,37 +403,308 @@
       border-color: #14b8a6;
       box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
     }
-    /* ===== Basira v45 Executive Header & Pulse Bento ===== */
+    /* ===== Basira v46 Executive Header, Motion & Pulse Bento ===== */
     #mainHeader.bs-hdr-v45 {
       position: relative;
       overflow: hidden;
+      --mood-rgb: 20, 184, 166;
+      transition: border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
     }
+    #mainHeader.bs-hdr-v45[data-mood="up"] { --mood-rgb: 16, 185, 129; }
+    #mainHeader.bs-hdr-v45[data-mood="down"] { --mood-rgb: 244, 63, 94; }
     body:not(.light-mode) #mainHeader.bs-hdr-v45 {
       background:
-        radial-gradient(520px 220px at 92% -10%, rgba(20, 184, 166, 0.16), transparent 65%),
-        radial-gradient(420px 200px at 8% 0%, rgba(56, 189, 248, 0.10), transparent 65%),
-        linear-gradient(160deg, rgba(16, 29, 55, 0.94) 0%, rgba(8, 15, 31, 0.98) 100%);
-      border-color: rgba(20, 184, 166, 0.28);
+        radial-gradient(560px 240px at 90% -12%, rgba(var(--mood-rgb), 0.19), transparent 64%),
+        radial-gradient(440px 220px at 8% 0%, rgba(56, 189, 248, 0.11), transparent 65%),
+        linear-gradient(160deg, rgba(16, 29, 55, 0.95) 0%, rgba(7, 13, 28, 0.98) 100%);
+      border-color: rgba(var(--mood-rgb), 0.32);
     }
     .bs-hdr-hero {
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: 1rem;
-      padding: 0.75rem 0.9rem;
+      position: relative;
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
+      background: linear-gradient(145deg, rgba(15, 25, 46, 0.72), rgba(10, 18, 35, 0.62));
+      border: 1px solid rgba(148, 163, 184, 0.17);
+      border-radius: 1.05rem;
+      padding: 0.85rem 0.95rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 28px -18px rgba(0, 0, 0, 0.7);
+      transition: border-color 0.25s ease, box-shadow 0.35s ease;
+    }
+    .bs-hdr-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(340px circle at var(--mx) var(--my), rgba(var(--mood-rgb), 0.14), transparent 62%);
+      transition: opacity 0.28s ease;
+    }
+    .bs-hdr-hero:hover::before,
+    .bs-hdr-hero:focus-within::before {
+      opacity: 1;
     }
     body.light-mode .bs-hdr-hero {
-      background: rgba(241, 245, 249, 0.85);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 249, 0.88));
       border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 24px -16px rgba(15, 23, 42, 0.14);
     }
+    .bs-wealth-trigger {
+      cursor: pointer;
+      border-radius: 0.8rem;
+      padding: 0.2rem 0.35rem;
+      margin: -0.2rem -0.35rem;
+      transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bs-wealth-trigger:hover {
+      background: rgba(148, 163, 184, 0.08);
+    }
+    .bs-wealth-trigger:active {
+      transform: scale(0.985);
+    }
+    .bs-chev {
+      display: inline-block;
+      font-size: 10px;
+      line-height: 1;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [aria-expanded="true"] .bs-chev,
+    .bs-pulse-card[aria-expanded="true"] .bs-chev {
+      transform: rotate(180deg);
+    }
+    /* Accordion drawer using GPU-friendly grid-template-rows */
+    .bs-accordion {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bs-accordion > .bs-accordion-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+    .bs-accordion.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    /* Session timeline track + shimmer + live beacon + interactive scrubber */
+    .bs-session-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.17);
+      overflow: visible;
+      cursor: ew-resize;
+      touch-action: pan-y;
+    }
+    .bs-session-clip {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bs-session-fill {
+      position: relative;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(270deg, #34d399 0%, #14b8a6 55%, #0ea5e9 100%);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .bs-session-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+      transform: translateX(100%);
+      animation: bsShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes bsShimmer {
+      0% { transform: translateX(110%); }
+      100% { transform: translateX(-110%); }
+    }
+    .bs-session-beacon {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.28), 0 0 12px rgba(52, 211, 153, 0.75);
+      transform: translate(50%, -50%);
+      pointer-events: none;
+      transition: inset-inline-start 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .bs-session-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(255, 255, 255, 0.26);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .bs-scrub-tip {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      transform: translateX(50%);
+      background: rgba(6, 12, 26, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      border-radius: 0.55rem;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 20;
+      box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.75);
+    }
+    /* Primary Live CTA with magnetic sheen & 60s auto-refresh sweep */
+    #btnFetchLive {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
+    }
+    #btnFetchLive:hover {
+      box-shadow: 0 12px 26px -10px rgba(16, 185, 129, 0.65);
+      filter: brightness(1.04);
+    }
+    #btnFetchLive:active {
+      transform: scale(0.972);
+    }
+    #btnFetchLive::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+      transform: translateX(120%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    #btnFetchLive:hover::before {
+      transform: translateX(-120%);
+    }
+    #btnFetchLive::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: var(--refresh-pct, 0%);
+      background: rgba(255, 255, 255, 0.72);
+      pointer-events: none;
+      transition: width 0.9s linear;
+    }
+    /* Utility pill LED status indicators (pure CSS so textContent stays untouched) */
+    .bs-util-pill {
+      position: relative;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .bs-util-pill:active {
+      transform: scale(0.94);
+    }
+    .bs-util-pill[data-led]::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      inset-inline-start: 6px;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .bs-util-pill[data-led="teal"]::after {
+      opacity: 1;
+      background: #2dd4bf;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.85);
+    }
+    .bs-util-pill[data-led="amber"]::after {
+      opacity: 1;
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+    }
+    .bs-util-pill[data-led="emerald"]::after {
+      opacity: 1;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+    }
+    /* Pulse Bento Cards v46: zero truncation + spotlight + micro-chart + active ring */
     .bs-pulse-card {
       position: relative;
-      border-radius: 1rem;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
+      --card-rgb: 20, 184, 166;
+      border-radius: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.38rem;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.24s ease;
+    }
+    .bs-pulse-card[data-tone="up"] { --card-rgb: 16, 185, 129; }
+    .bs-pulse-card[data-tone="down"] { --card-rgb: 244, 63, 94; }
+    .bs-pulse-card[data-tone="teal"] { --card-rgb: 20, 184, 166; }
+    .bs-pulse-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(210px circle at var(--mx) var(--my), rgba(var(--card-rgb), 0.16), transparent 68%);
+      transition: opacity 0.24s ease;
     }
     .bs-pulse-card:hover {
-      transform: translateY(-1px);
-      border-color: rgba(20, 184, 166, 0.45);
-      box-shadow: 0 10px 22px -14px rgba(20, 184, 166, 0.45);
+      transform: translateY(-2px);
+      border-color: rgba(var(--card-rgb), 0.5);
+      box-shadow: 0 12px 26px -14px rgba(var(--card-rgb), 0.48);
+    }
+    .bs-pulse-card:hover::before {
+      opacity: 1;
+    }
+    .bs-pulse-card:active {
+      transform: scale(0.975);
+    }
+    .bs-pulse-card.is-selected {
+      border-color: rgba(var(--card-rgb), 0.72) !important;
+      box-shadow: 0 0 0 1px rgba(var(--card-rgb), 0.35), 0 14px 28px -16px rgba(var(--card-rgb), 0.58);
+    }
+    .bs-pulse-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 0.45rem;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    @keyframes bsFlashUp {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+    }
+    @keyframes bsFlashDn {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(244, 63, 94, 0); }
+    }
+    .bs-flash-up { animation: bsFlashUp 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+    .bs-flash-dn { animation: bsFlashDn 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes bsFadeSlide {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bs-drawer-swap {
+      animation: bsFadeSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bs-session-fill::after, .bs-flash-up, .bs-flash-dn, .bs-drawer-swap { animation: none !important; }
+      .bs-pulse-card, .bs-hdr-hero, .bs-accordion, .bs-chev, #btnFetchLive { transition: none !important; }
     }
     .bs-conc-alert {
       background: rgba(245, 158, 11, 0.11);
@@ -534,48 +805,79 @@
         </span>
       </div>
 
-      <!-- Portfolio Hero Strip + Session Progress + Unified Controls -->
-      <div class="bs-hdr-hero flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 min-w-0 flex-1">
-          <div class="min-w-0">
-            <div class="text-[11px] font-semibold" style="color: var(--muted)">إجمالي قيمة المحفظة</div>
-            <div id="hdrWealthBadge" class="mt-0.5 flex flex-wrap items-baseline gap-2 text-xl sm:text-2xl font-black tracking-tight sensitive-num">
-              —
+      <!-- Portfolio Hero Strip + Interactive Session Timeline + Unified Controls -->
+      <div id="hdrHeroCard" class="bs-hdr-hero space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 min-w-0 flex-1">
+            <button id="btnHeroBreakdown" type="button" aria-expanded="false" class="bs-wealth-trigger text-right min-w-0 flex flex-col items-start">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" style="color: var(--muted)">
+                <span>إجمالي قيمة المحفظة</span>
+                <span class="px-1.5 py-0.2 rounded-md text-[9.5px] font-bold bg-teal-500/12 text-teal-400 inline-flex items-center gap-1">تفاصيل <span class="bs-chev">▾</span></span>
+              </span>
+              <span id="hdrWealthBadge" class="mt-0.5 flex flex-wrap items-baseline gap-2 text-2xl sm:text-[1.6rem] font-black tracking-tight sensitive-num">
+                —
+              </span>
+            </button>
+
+            <div class="sm:border-r sm:pr-4 flex-1 max-w-sm space-y-1.5" style="border-color: var(--border)">
+              <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--muted)">
+                <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span>الجلسة (10:00 – 14:30)</span>
+                  <span id="hdrCairoClock" class="ltr text-[10px] font-semibold opacity-80"></span>
+                </span>
+                <span id="hdrSessionPct" class="font-extrabold ltr text-teal-400 whitespace-nowrap">—</span>
+              </div>
+              <div id="hdrSessionTrack" class="bs-session-track" role="slider" aria-label="خط زمن جلسة البورصة المصرية" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                <div class="bs-session-clip">
+                  <div id="hdrSessionBarFill" class="bs-session-fill" style="width: 0%"></div>
+                  <span class="bs-session-tick" style="inset-inline-start: 50%" title="منتصف الجلسة 12:15"></span>
+                  <span class="bs-session-tick" style="inset-inline-start: 94.4%" title="مزاد الإغلاق 14:15"></span>
+                </div>
+                <span id="hdrSessionBeacon" class="bs-session-beacon" style="inset-inline-start: 0%; opacity: 0"></span>
+                <div id="hdrSessionScrubTip" class="bs-scrub-tip hidden"></div>
+              </div>
+              <div class="relative h-3.5 text-[9.5px] opacity-75 select-none" style="color: var(--muted)" dir="rtl">
+                <span class="absolute top-0" style="right: 0%; unicode-bidi: isolate">10:00</span>
+                <span class="absolute top-0 translate-x-1/2" style="right: 50%; unicode-bidi: isolate">12:15</span>
+                <span class="absolute top-0 whitespace-nowrap translate-x-1/2 hidden sm:inline" style="left: 11%">مزاد 14:15</span>
+                <span class="absolute top-0" style="left: 0%; unicode-bidi: isolate">14:30</span>
+              </div>
             </div>
           </div>
-          <div class="sm:border-r sm:pr-4 flex-1 max-w-xs space-y-1.5" style="border-color: var(--border)">
-            <div class="flex items-center justify-between text-[10.5px]" style="color: var(--muted)">
-              <span>تقدّم الجلسة (10:00 – 14:30)</span>
-              <span id="hdrSessionPct" class="font-bold ltr text-teal-400">—</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: rgba(148,163,184,0.18)">
-              <div id="hdrSessionBarFill" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
-            </div>
+
+          <div class="grid grid-cols-4 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
+            <button id="btnFetchLive" type="button" class="col-span-4 sm:col-span-1 min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 text-white shadow-lg shadow-teal-900/30 flex items-center justify-center gap-1.5">
+              <span id="liveSpin">↻</span>
+              <span>تحديث الأسعار الحية</span>
+            </button>
+            <button id="btnAutoToggle" type="button" data-led="teal" class="bs-util-pill min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 text-center">
+              🔄 تلقائي
+            </button>
+            <button id="btnPrivacy" type="button" class="bs-util-pill min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 text-center">
+              👁 إخفاء
+            </button>
+            <button id="btnTheme" type="button" class="bs-util-pill min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 text-center">
+              ☀ نهاري
+            </button>
+            <button id="btnLockApp" type="button" class="bs-util-pill min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 text-center">
+              🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الأمان</span>
+            </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-4 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
-          <button id="btnFetchLive" type="button" class="col-span-4 sm:col-span-1 min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 text-white shadow-lg shadow-teal-900/30 transition flex items-center justify-center gap-1.5">
-            <span id="liveSpin">↻</span>
-            <span>تحديث الأسعار الحية</span>
-          </button>
-          <button id="btnAutoToggle" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
-            🔄 تلقائي
-          </button>
-          <button id="btnPrivacy" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
-            👁 إخفاء
-          </button>
-          <button id="btnTheme" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
-            ☀ نهاري
-          </button>
-          <button id="btnLockApp" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
-            🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الأمان</span>
-          </button>
+        <!-- Expandable Hero Wealth Breakdown Drawer -->
+        <div id="heroBreakdownDrawer" class="bs-accordion">
+          <div id="heroBreakdownContent" class="bs-accordion-inner"></div>
         </div>
       </div>
 
-      <!-- Market & Portfolio Pulse Bento Bar -->
-      <div id="pulseBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+      <!-- Market & Portfolio Pulse Bento Bar + Inline Deep Inspector -->
+      <div class="space-y-2.5">
+        <div id="pulseBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+        <div id="pulseInspector" class="bs-accordion">
+          <div id="pulseInspectorInner" class="bs-accordion-inner"></div>
+        </div>
+      </div>
 
       <!-- Live Status & Concentration Risk Alert -->
       <div id="liveStatusBar" class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px]" style="border-color: var(--border); color: var(--muted)">
@@ -2363,28 +2665,111 @@
       }).join('') || `<tr><td colspan="8" class="p-4 text-center" style="color:var(--muted)">السجل فارغ حالياً</td></tr>`;
     }
 
+    let bsHeroExpanded = false;
+    let bsActivePulseDrawer = null;
+    let bsLastHeroVal = null;
+    let bsHeroRaf = null;
+    let bsRefreshTickSec = 0;
+
+    function animateHeroNumber(el, targetVal, suffixHtml) {
+      if (!el) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const startVal = (bsLastHeroVal != null && Number.isFinite(bsLastHeroVal)) ? bsLastHeroVal : targetVal;
+      bsLastHeroVal = targetVal;
+      if (reduced || Math.abs(targetVal - startVal) < 0.5) {
+        el.innerHTML = `<bdi dir="ltr">${fmtNum(targetVal, 0)}</bdi> ${suffixHtml}`;
+        return;
+      }
+      if (bsHeroRaf) cancelAnimationFrame(bsHeroRaf);
+      const t0 = performance.now();
+      const dur = 480;
+      const step = now => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = startVal + (targetVal - startVal) * eased;
+        el.innerHTML = `<bdi dir="ltr">${fmtNum(cur, 0)}</bdi> ${suffixHtml}`;
+        if (p < 1) bsHeroRaf = requestAnimationFrame(step);
+      };
+      bsHeroRaf = requestAnimationFrame(step);
+    }
+
+    function buildSparklineSvg(values, strokeCol, gradId) {
+      const clean = values.filter(v => Number.isFinite(v));
+      if (clean.length < 2) return '';
+      const w = 132, h = 24, pad = 3;
+      const minV = Math.min(...clean);
+      const maxV = Math.max(...clean);
+      const span = Math.max(0.0001, maxV - minV);
+      const pts = clean.map((v, i) => {
+        const x = pad + (i / (clean.length - 1)) * (w - pad * 2);
+        const y = (h - pad) - ((v - minV) / span) * (h - pad * 2);
+        return [x, y];
+      });
+      const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const areaD = `${lineD} L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`;
+      const last = pts[pts.length - 1];
+      return `<svg class="w-full h-6 overflow-visible" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.32"/><stop offset="100%" stop-color="${strokeCol}" stop-opacity="0"/></linearGradient></defs>
+        <path d="${areaD}" fill="url(#${gradId})"/>
+        <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.6" fill="${strokeCol}"/>
+      </svg>`;
+    }
+
+    function buildDivergingBarsSvg(values) {
+      const clean = values.filter(v => Number.isFinite(v));
+      if (!clean.length) return `<div class="h-6 flex items-center text-[9.5px] opacity-60" style="color:var(--muted)">بانتظار حركة الجلسات</div>`;
+      const w = 132, h = 24, mid = h / 2;
+      const maxAbs = Math.max(1, ...clean.map(v => Math.abs(v)));
+      const gap = 2;
+      const bw = Math.max(3, (w - gap * (clean.length - 1)) / clean.length);
+      const bars = clean.map((v, i) => {
+        const mag = Math.max(2, (Math.abs(v) / maxAbs) * (mid - 2));
+        const x = i * (bw + gap);
+        const y = v >= 0 ? (mid - mag) : mid;
+        const fill = v >= 0 ? '#10b981' : '#f43f5e';
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${mag.toFixed(1)}" rx="1.2" fill="${fill}" opacity="0.88"/>`;
+      }).join('');
+      return `<svg class="w-full h-6" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="${mid}" x2="${w}" y2="${mid}" stroke="rgba(148,163,184,0.28)" stroke-width="0.8"/>
+        ${bars}
+      </svg>`;
+    }
+
     function updateSessionPill() {
       try {
         const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+          timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
         }).formatToParts(new Date());
         const get = t => (parts.find(p => p.type === t) || {}).value || '';
         const wd = get('weekday');
-        const mins = (+get('hour')) * 60 + (+get('minute'));
+        const hr = (+get('hour')) % 24;
+        const mn = +get('minute');
+        const sc = +get('second');
+        const mins = hr * 60 + mn + sc / 60;
         const isDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
-        const hh = String(get('hour')).padStart(2, '0');
-        const mm = String(get('minute')).padStart(2, '0');
+        const hh = String(hr).padStart(2, '0');
+        const mm = String(mn).padStart(2, '0');
+        const ss = String(sc).padStart(2, '0');
+        if ($('hdrCairoClock')) $('hdrCairoClock').textContent = `${hh}:${mm}:${ss}`;
         let pct = 0;
+        let showBeacon = false;
         if (isDay && mins >= 600 && mins < 870) {
-          const rem = 870 - mins;
+          const rem = Math.max(1, Math.ceil(870 - mins));
           const rH = Math.floor(rem / 60), rM = rem % 60;
           pct = Math.max(0, Math.min(100, Math.round(((mins - 600) / 270) * 100)));
-          $('sessionText').textContent = `مفتوحة الآن • متبقٍ ${rH}س ${rM}د`;
-          $('sessionDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-          if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-emerald-500/35 bg-emerald-500/12 text-emerald-300 shrink-0';
-          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = `${pct}%`;
+          const isAuction = mins >= 855;
+          showBeacon = true;
+          $('sessionText').textContent = isAuction
+            ? `مزاد الإغلاق • متبقٍ ${rM}د`
+            : `مفتوحة الآن • متبقٍ ${rH}س ${rM}د`;
+          $('sessionDot').className = `w-2 h-2 rounded-full ${isAuction ? 'bg-amber-400' : 'bg-emerald-400'} animate-pulse`;
+          if ($('sessionPill')) $('sessionPill').className = isAuction
+            ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-amber-500/35 bg-amber-500/12 text-amber-300 shrink-0'
+            : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-emerald-500/35 bg-emerald-500/12 text-emerald-300 shrink-0';
+          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = isAuction ? `مزاد ${pct}%` : `${pct}%`;
         } else if (isDay && mins >= 570 && mins < 600) {
-          $('sessionText').textContent = `ما قبل الافتتاح • تفتح خلال ${600 - mins}د`;
+          $('sessionText').textContent = `ما قبل الافتتاح • تفتح خلال ${Math.ceil(600 - mins)}د`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
           if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-amber-500/35 bg-amber-500/12 text-amber-300 shrink-0';
           if ($('hdrSessionPct')) $('hdrSessionPct').textContent = '0%';
@@ -2396,80 +2781,183 @@
           if ($('hdrSessionPct')) $('hdrSessionPct').textContent = pct === 100 ? 'اكتملت 100%' : 'مغلقة';
         }
         if ($('hdrSessionBarFill')) $('hdrSessionBarFill').style.width = `${pct}%`;
+        if ($('hdrSessionBeacon')) {
+          $('hdrSessionBeacon').style.insetInlineStart = `${pct}%`;
+          $('hdrSessionBeacon').style.opacity = showBeacon ? '1' : '0';
+        }
+        if ($('hdrSessionTrack')) $('hdrSessionTrack').setAttribute('aria-valuenow', String(pct));
       } catch (_) {}
     }
 
-    function renderPulseBar(totals) {
+    function renderHeroBreakdown(totals) {
+      const box = $('heroBreakdownContent');
+      const drawer = $('heroBreakdownDrawer');
+      const btn = $('btnHeroBreakdown');
+      if (!box || !drawer || !btn) return;
+      btn.setAttribute('aria-expanded', bsHeroExpanded ? 'true' : 'false');
+      drawer.classList.toggle('is-open', bsHeroExpanded);
+      const zakatDue = Math.max(0, totals.totalBalance * 0.025);
+      const netZakat = Math.max(0, totals.totalBalance - zakatDue);
+      const eqPct = totals.totalBalance > 0 ? Math.max(0, Math.min(100, (totals.marketVal / totals.totalBalance) * 100)) : 100;
       const uPos = totals.unrealized >= 0;
-      const wHtml = `<bdi dir="ltr">${fmtNum(totals.totalBalance, 0)}</bdi> <span class="text-xs sm:text-sm font-bold" style="color:var(--muted)">ج.م</span> <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${uPos ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'}"><bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi></span>`;
-      if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
-      if ($('compactWealthSub')) $('compactWealthSub').innerHTML = `<bdi dir="ltr">${fmtNum(totals.totalBalance, 0)}</bdi> ج.م <span class="font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(<bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi>)</span>`;
-      const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
-      const liveIdx = state.idx30 && state.idx30.price > 0 ? state.idx30 : null;
-      const egx30Val = liveIdx ? fmtNum(liveIdx.price, 1) : (idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—');
-      const idxPct = liveIdx && liveIdx.chgPct != null ? liveIdx.chgPct : null;
-      const idxPctBadge = idxPct != null
-        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${idxPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${idxPct >= 0 ? '+' : ''}${idxPct.toFixed(2)}%</bdi></span>`
-        : '';
-      const egx30Date = liveIdx ? 'حي' : (idxFlow?.date ? idxFlow.date.slice(5) : 'إغلاق');
-      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<bdi dir="ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</bdi> مليار` : 'اضغط للتدفقات';
+      box.innerHTML = `
+        <div class="pt-3 border-t space-y-2.5 text-[11px]" style="border-color: var(--border)">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="card-soft p-2.5">
+              <div style="color:var(--muted)">قيمة الأسهم</div>
+              <b class="text-xs sm:text-sm ltr sensitive-num">${fmtNum(totals.marketVal, 0)} ج.م</b>
+            </div>
+            <div class="card-soft p-2.5">
+              <div style="color:var(--muted)">كاش الوساطة</div>
+              <b class="text-xs sm:text-sm ltr sensitive-num text-teal-400">${fmtNum(totals.cash, 0)} ج.م</b>
+            </div>
+            <div class="card-soft p-2.5">
+              <div style="color:var(--muted)">الربح غير المحقق</div>
+              <b class="text-xs sm:text-sm ltr sensitive-num ${uPos ? 'text-emerald-400' : 'text-rose-400'}">${uPos ? '+' : ''}${fmtNum(totals.unrealized, 0)} ج.م</b>
+            </div>
+            <div class="card-soft p-2.5">
+              <div style="color:var(--muted)">الصافي بعد الزكاة (2.5%)</div>
+              <b class="text-xs sm:text-sm ltr sensitive-num">${fmtNum(netZakat, 0)} ج.م</b>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10.5px]" style="color:var(--muted)">
+              <span>توزيع الرصيد: أسهم <b class="ltr text-teal-400">${eqPct.toFixed(1)}%</b></span>
+              <span>كاش <b class="ltr">${(100 - eqPct).toFixed(1)}%</b></span>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
+              <div class="h-full bg-gradient-to-l from-emerald-400 to-teal-500 transition-all duration-500" style="width:${eqPct.toFixed(1)}%"></div>
+              <div class="h-full bg-indigo-400 transition-all duration-500" style="width:${(100 - eqPct).toFixed(1)}%"></div>
+            </div>
+          </div>
+        </div>`;
+    }
 
-      const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
-      const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
-      const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
-      const dSign = totals.dayPnl >= 0 ? '+' : '';
-      const alphaVsIdx = idxPct != null ? (totals.dayPnlPct - idxPct) : null;
-      const cashStatus = totals.cashRatio < 2 ? 'سيولة منخفضة' : totals.cashRatio > 30 ? 'سيولة مرتفعة' : 'نطاق متوازن';
+    function renderPulseInspector(totals) {
+      const wrap = $('pulseInspector');
+      const inner = $('pulseInspectorInner');
+      if (!wrap || !inner) return;
+      if (!bsActivePulseDrawer) {
+        wrap.classList.remove('is-open');
+        return;
+      }
+      wrap.classList.add('is-open');
+      const last10 = (state.flows || []).slice(-10);
+      let html = '';
 
-      $('pulseBar').innerHTML = `
-        <div data-pulse-tab="flows" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">📊 مؤشر EGX30 <span class="text-[10px] opacity-80">(${esc(egx30Date)})</span></span>
-            ${idxPctBadge}
-          </div>
-          <div class="text-base sm:text-[15px] font-black tracking-tight"><bdi dir="ltr">${egx30Val}</bdi></div>
-          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">سيولة السوق</span>
-            <span class="font-semibold shrink-0">${turnVal}</span>
-          </div>
-        </div>
-        <div data-pulse-tab="holdings-chg" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">⚡ تغيّر الجلسة</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${totals.dayPnlPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${dSign}${totals.dayPnlPct.toFixed(2)}%</bdi></span>
-          </div>
-          <div class="text-base sm:text-[15px] font-black tracking-tight sensitive-num ${dCls} whitespace-nowrap"><bdi dir="ltr">${dSign}${fmtNum(totals.dayPnl, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
-          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">${alphaVsIdx != null ? 'مقابل المؤشر' : 'الأداء اليومي'}</span>
-            <span class="font-bold shrink-0 ${alphaVsIdx != null ? (alphaVsIdx >= 0 ? 'text-emerald-400' : 'text-rose-400') : dCls}"><bdi dir="ltr">${alphaVsIdx != null ? `${alphaVsIdx >= 0 ? '+' : ''}${alphaVsIdx.toFixed(2)}%` : `${dSign}${totals.dayPnlPct.toFixed(2)}%`}</bdi></span>
-          </div>
-        </div>
-        <div data-pulse-tab="capital" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">💧 نسبة الكاش</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-500/15 text-teal-400">${cashStatus}</span>
-          </div>
-          <div class="text-base sm:text-[15px] font-black tracking-tight sensitive-num text-teal-400"><bdi dir="ltr">${totals.cashRatio.toFixed(1)}%</bdi></div>
-          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">كاش الوساطة</span>
-            <span class="font-semibold shrink-0 sensitive-num whitespace-nowrap"><bdi dir="ltr">${fmtNum(totals.cash, 0)}</bdi> ج.م</span>
-          </div>
-        </div>
-        <div data-pulse-tab="flows" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">🌊 الأجانب (10ج)</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${cumFo10 >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${cumFo10 >= 0 ? 'شراء' : 'بيع'}</span>
-          </div>
-          <div class="text-base sm:text-[15px] font-black tracking-tight whitespace-nowrap ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)}</bdi> <span class="text-[11px] font-bold">م</span></div>
-          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">صافي المؤسسات</span>
-            <span class="font-bold shrink-0 whitespace-nowrap ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)}</bdi> م</span>
-          </div>
-        </div>
-      `;
-      $('pulseBar').querySelectorAll('[data-pulse-tab]').forEach(el => {
-        el.onclick = () => {
-          const t = el.dataset.pulseTab;
+      if (bsActivePulseDrawer === 'egx30') {
+        const rows = last10.filter(r => +r.egx30 > 0);
+        const vals = rows.map(r => +r.egx30);
+        const liveIdx = state.idx30 && state.idx30.price > 0 ? state.idx30 : null;
+        if (liveIdx) vals.push(+liveIdx.price);
+        const minV = vals.length ? Math.min(...vals) : 0;
+        const maxV = vals.length ? Math.max(...vals) : 0;
+        const curV = vals.length ? vals[vals.length - 1] : 0;
+        const posPct = maxV > minV ? Math.max(2, Math.min(98, ((curV - minV) / (maxV - minV)) * 100)) : 50;
+        const maxTurn = Math.max(1, ...rows.map(r => +(r.turnoverB ?? r.turn ?? 0)));
+        html = `
+          <div class="card-soft p-3.5 space-y-3 bs-drawer-swap border-teal-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">📊 تفصيل مؤشر EGX30 وسيولة السوق (${rows.length} جلسات)</div>
+              <div class="flex items-center gap-2">
+                <span id="egxBarReadout" class="text-[10.5px] ltr px-2 py-0.5 rounded-md card text-teal-400 font-bold">مرّر أو اضغط على أي جلسة</span>
+                <button type="button" data-inspector-jump="flows" class="text-[11px] font-bold text-teal-400 hover:underline">التدفقات ←</button>
+                <button type="button" data-inspector-close class="text-xs px-2 py-0.5 rounded-lg card hover:border-rose-500/40" aria-label="إغلاق">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-10 gap-1.5 items-end h-14 pt-1">
+              ${rows.map(r => {
+                const t = +(r.turnoverB ?? r.turn ?? 0);
+                const bh = Math.max(18, Math.min(100, (t / maxTurn) * 100));
+                return `<button type="button" data-egx-bar="${esc(r.date)}" data-egx-val="${fmtNum(r.egx30, 0)}" data-egx-turn="${fmtNum(t, 2)}" class="group flex flex-col items-center justify-end h-full gap-1 focus:outline-none">
+                  <span class="w-full rounded-t bg-teal-500/55 group-hover:bg-emerald-400 transition-all" style="height:${bh.toFixed(0)}%"></span>
+                  <span class="text-[9px] ltr opacity-65">${esc(r.date.slice(8))}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            ${vals.length >= 2 ? `<div class="space-y-1 text-[10.5px]" style="color:var(--muted)">
+              <div class="flex justify-between ltr"><span>أدنى: ${fmtNum(minV, 0)}</span><span>الحالي: <b class="text-teal-400">${fmtNum(curV, 1)}</b></span><span>أعلى: ${fmtNum(maxV, 0)}</span></div>
+              <div class="relative w-full h-1.5 rounded-full" style="background:rgba(148,163,184,0.18)"><span class="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-teal-400 shadow" style="inset-inline-start:calc(${posPct.toFixed(1)}% - 5px)"></span></div>
+            </div>` : ''}
+          </div>`;
+      } else if (bsActivePulseDrawer === 'session') {
+        const upCnt = totals.enriched.filter(h => h.chgPct > 0.005).length;
+        const dnCnt = totals.enriched.filter(h => h.chgPct < -0.005).length;
+        const flatCnt = totals.enriched.length - upCnt - dnCnt;
+        const sorted = [...totals.enriched].sort((a, b) => b.dPnl - a.dPnl).slice(0, 4);
+        html = `
+          <div class="card-soft p-3.5 space-y-2.5 bs-drawer-swap border-teal-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">⚡ اتساع الجلسة وأكبر المؤثرين اليوم</div>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="text-emerald-400 font-bold">${upCnt} صاعد</span>
+                <span class="text-rose-400 font-bold">${dnCnt} هابط</span>
+                <span style="color:var(--muted)">${flatCnt} مستقر</span>
+                <button type="button" data-inspector-jump="holdings-chg" class="font-bold text-teal-400 hover:underline mr-1">الأسهم ←</button>
+                <button type="button" data-inspector-close class="text-xs px-2 py-0.5 rounded-lg card" aria-label="إغلاق">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              ${sorted.map(h => {
+                const pos = h.dPnl >= 0;
+                return `<button type="button" data-inspector-sym="${esc(h.sym)}" class="card p-2 text-right hover:border-teal-500/50 transition">
+                  <div class="flex items-center justify-between"><b class="ltr">${esc(h.sym)}</b><span class="ltr font-bold ${pos ? 'text-emerald-400' : 'text-rose-400'}">${pos ? '+' : ''}${h.chgPct.toFixed(2)}%</span></div>
+                  <div class="ltr text-[10.5px] sensitive-num mt-0.5 ${pos ? 'text-emerald-400' : 'text-rose-400'}">${pos ? '+' : ''}${fmtNum(h.dPnl, 0)} ج.م</div>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      } else if (bsActivePulseDrawer === 'cash') {
+        const extCash = Math.max(0, +(state.capital.extCash || 0));
+        const zakatEst = Math.max(0, totals.totalBalance * 0.025);
+        const freeCash = extCash - zakatEst;
+        html = `
+          <div class="card-soft p-3.5 space-y-2.5 bs-drawer-swap border-teal-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">💧 تفصيل السيولة وجاهزية الزكاة (النطاق المثالي 5% – 20%)</div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-inspector-jump="capital" class="text-[11px] font-bold text-teal-400 hover:underline">رأس المال والتطهير ←</button>
+                <button type="button" data-inspector-close class="text-xs px-2 py-0.5 rounded-lg card" aria-label="إغلاق">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <div class="card p-2"><div style="color:var(--muted)">كاش الوساطة</div><b class="ltr sensitive-num text-teal-400">${fmtNum(totals.cash, 0)} ج.م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">سيولة خارجية</div><b class="ltr sensitive-num">${fmtNum(extCash, 0)} ج.م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">الزكاة التقديرية</div><b class="ltr sensitive-num text-amber-400">${fmtNum(zakatEst, 0)} ج.م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">الحر بعد الزكاة</div><b class="ltr sensitive-num ${freeCash >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(freeCash, 0)} ج.م</b></div>
+            </div>
+          </div>`;
+      } else if (bsActivePulseDrawer === 'flows') {
+        const sumK = k => last10.reduce((a, b) => a + (+b[k] || 0), 0);
+        const fo10 = sumK('fo'), ar10 = sumK('ar'), eg10 = sumK('eg'), inst10 = sumK('inst');
+        const buyDays = last10.filter(r => (+r.fo || 0) > 0).length;
+        html = `
+          <div class="card-soft p-3.5 space-y-2.5 bs-drawer-swap border-teal-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">🌊 ملخص تدفقات المستثمرين (${last10.length} جلسات • شراء أجنبي ${buyDays}/${last10.length})</div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-inspector-jump="flows" class="text-[11px] font-bold text-teal-400 hover:underline">التحليل الكامل ←</button>
+                <button type="button" data-inspector-close class="text-xs px-2 py-0.5 rounded-lg card" aria-label="إغلاق">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <div class="card p-2"><div style="color:var(--muted)">صافي الأجانب</div><b class="ltr ${fo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo10 >= 0 ? '+' : ''}${fmtNum(fo10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي العرب</div><b class="ltr ${ar10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ar10 >= 0 ? '+' : ''}${fmtNum(ar10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي المصريين</div><b class="ltr ${eg10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${eg10 >= 0 ? '+' : ''}${fmtNum(eg10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي المؤسسات</div><b class="ltr ${inst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${inst10 >= 0 ? '+' : ''}${fmtNum(inst10, 0)} م</b></div>
+            </div>
+          </div>`;
+      }
+
+      inner.innerHTML = html;
+      const closeBtn = inner.querySelector('[data-inspector-close]');
+      if (closeBtn) closeBtn.onclick = () => {
+        bsActivePulseDrawer = null;
+        renderPulseBar(computeTotals());
+      };
+      inner.querySelectorAll('[data-inspector-jump]').forEach(btn => {
+        btn.onclick = () => {
+          const t = btn.dataset.inspectorJump;
           if (t === 'holdings-chg') {
             holdQuickFilter = 'all';
             if ($('holdSector')) $('holdSector').value = '';
@@ -2482,6 +2970,127 @@
           }
         };
       });
+      inner.querySelectorAll('[data-inspector-sym]').forEach(btn => {
+        btn.onclick = () => openStockAnalysis(btn.dataset.inspectorSym);
+      });
+      inner.querySelectorAll('[data-egx-bar]').forEach(btn => {
+        const show = () => {
+          const ro = $('egxBarReadout');
+          if (ro) ro.textContent = `${btn.dataset.egxBar.slice(5)} • ${btn.dataset.egxVal} • ${btn.dataset.egxTurn} مليار`;
+        };
+        btn.onmouseenter = show;
+        btn.onclick = show;
+      });
+    }
+
+    function renderPulseBar(totals) {
+      const uPos = totals.unrealized >= 0;
+      const suffixHtml = `<span class="text-xs sm:text-sm font-bold" style="color:var(--muted)">ج.م</span> <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${uPos ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'}"><bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi></span>`;
+      animateHeroNumber($('hdrWealthBadge'), totals.totalBalance, suffixHtml);
+      if ($('compactWealthSub')) $('compactWealthSub').innerHTML = `<bdi dir="ltr">${fmtNum(totals.totalBalance, 0)}</bdi> ج.م <span class="font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(<bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi>)</span>`;
+      if ($('mainHeader')) {
+        $('mainHeader').dataset.mood = totals.dayPnl > 0.5 ? 'up' : totals.dayPnl < -0.5 ? 'down' : 'neutral';
+      }
+      if ($('btnAutoToggle')) $('btnAutoToggle').dataset.led = state.autoRefresh ? 'teal' : '';
+      if ($('btnPrivacy')) $('btnPrivacy').dataset.led = state.privacy ? 'amber' : '';
+      renderHeroBreakdown(totals);
+
+      const last10 = (state.flows || []).slice(-10);
+      const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
+      const liveIdx = state.idx30 && state.idx30.price > 0 ? state.idx30 : null;
+      const egx30Val = liveIdx ? fmtNum(liveIdx.price, 1) : (idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—');
+      const idxPct = liveIdx && liveIdx.chgPct != null ? liveIdx.chgPct : null;
+      const idxPctBadge = idxPct != null
+        ? `<span class="bs-pulse-badge ${idxPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${idxPct >= 0 ? '+' : ''}${idxPct.toFixed(2)}%</bdi></span>`
+        : `<span class="bs-pulse-badge bg-slate-500/15 text-slate-300">${idxFlow?.date ? esc(idxFlow.date.slice(5)) : 'إغلاق'}</span>`;
+      const egxSeries = last10.map(r => +r.egx30).filter(v => v > 0);
+      if (liveIdx) egxSeries.push(+liveIdx.price);
+      const egxTone = idxPct != null ? (idxPct >= 0 ? 'up' : 'down') : 'teal';
+      const egxStroke = idxPct != null ? (idxPct >= 0 ? '#10b981' : '#f43f5e') : '#14b8a6';
+      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<bdi dir="ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</bdi> مليار` : 'عرض التفاصيل';
+
+      const cumFo10 = last10.reduce((a, b) => a + (+b.fo || 0), 0);
+      const cumInst10 = last10.reduce((a, b) => a + (+b.inst || 0), 0);
+      const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      const dSign = totals.dayPnl >= 0 ? '+' : '';
+      const alphaVsIdx = idxPct != null ? (totals.dayPnlPct - idxPct) : null;
+      const sessionBars = [...totals.enriched].sort((a, b) => b.dPnl - a.dPnl).map(h => h.dPnl);
+
+      const cashStatus = totals.cashRatio < 2 ? 'منخفضة' : totals.cashRatio > 30 ? 'مرتفعة' : 'متوازن';
+      const cashBadgeCls = totals.cashRatio < 2 ? 'bg-teal-500/15 text-teal-400' : totals.cashRatio > 30 ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400';
+      const cashBarPos = Math.max(2, Math.min(98, (totals.cashRatio / 40) * 100));
+      const foBars = last10.map(r => +r.fo || 0);
+
+      $('pulseBar').innerHTML = `
+        <button type="button" data-pulse-drawer="egx30" aria-expanded="${bsActivePulseDrawer === 'egx30'}" data-tone="${egxTone}" class="card-soft bs-pulse-card ${bsActivePulseDrawer === 'egx30' ? 'is-selected' : ''} p-3 cursor-pointer text-right min-w-0">
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap" style="color:var(--muted)">
+              ${liveIdx ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>' : '📊'}
+              <bdi dir="ltr">EGX30</bdi>
+            </span>
+            ${idxPctBadge}
+          </div>
+          <div class="text-base sm:text-[15.5px] font-black tracking-tight w-full"><bdi dir="ltr">${egx30Val}</bdi></div>
+          <div class="w-full">${buildSparklineSvg(egxSeries, egxStroke, 'bsEgxSpk')}</div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] w-full min-w-0" style="color:var(--muted)">
+            <span class="truncate">سيولة السوق</span>
+            <span class="font-semibold shrink-0 whitespace-nowrap">${turnVal}</span>
+          </div>
+        </button>
+
+        <button type="button" data-pulse-drawer="session" aria-expanded="${bsActivePulseDrawer === 'session'}" data-tone="${totals.dayPnl >= 0 ? 'up' : 'down'}" class="card-soft bs-pulse-card ${bsActivePulseDrawer === 'session' ? 'is-selected' : ''} p-3 cursor-pointer text-right min-w-0">
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="text-[11px] font-bold whitespace-nowrap" style="color:var(--muted)">⚡ تغيّر الجلسة</span>
+            <span class="bs-pulse-badge ${totals.dayPnlPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${dSign}${totals.dayPnlPct.toFixed(2)}%</bdi></span>
+          </div>
+          <div class="text-base sm:text-[15.5px] font-black tracking-tight sensitive-num ${dCls} whitespace-nowrap w-full"><bdi dir="ltr">${dSign}${fmtNum(totals.dayPnl, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="w-full">${buildDivergingBarsSvg(sessionBars)}</div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] w-full min-w-0" style="color:var(--muted)">
+            <span class="truncate">${alphaVsIdx != null ? 'مقابل المؤشر' : 'الأداء اليومي'}</span>
+            <span class="font-bold shrink-0 whitespace-nowrap ${alphaVsIdx != null ? (alphaVsIdx >= 0 ? 'text-emerald-400' : 'text-rose-400') : dCls}"><bdi dir="ltr">${alphaVsIdx != null ? `${alphaVsIdx >= 0 ? '+' : ''}${alphaVsIdx.toFixed(2)}%` : `${dSign}${totals.dayPnlPct.toFixed(2)}%`}</bdi></span>
+          </div>
+        </button>
+
+        <button type="button" data-pulse-drawer="cash" aria-expanded="${bsActivePulseDrawer === 'cash'}" data-tone="teal" class="card-soft bs-pulse-card ${bsActivePulseDrawer === 'cash' ? 'is-selected' : ''} p-3 cursor-pointer text-right min-w-0">
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="text-[11px] font-bold whitespace-nowrap" style="color:var(--muted)">💧 نسبة الكاش</span>
+            <span class="bs-pulse-badge ${cashBadgeCls}">${cashStatus}</span>
+          </div>
+          <div class="text-base sm:text-[15.5px] font-black tracking-tight sensitive-num text-teal-400 w-full"><bdi dir="ltr">${totals.cashRatio.toFixed(1)}%</bdi></div>
+          <div class="w-full h-6 flex items-center" aria-hidden="true">
+            <div class="relative w-full h-2 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.16)">
+              <div class="absolute top-0 bottom-0 bg-emerald-500/28" style="inset-inline-start:12.5%; width:37.5%"></div>
+              <div class="h-full rounded-full bg-gradient-to-l from-teal-400 to-emerald-400 transition-all duration-500" style="width:${cashBarPos.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] w-full min-w-0" style="color:var(--muted)">
+            <span class="truncate">كاش الوساطة</span>
+            <span class="font-semibold shrink-0 sensitive-num whitespace-nowrap"><bdi dir="ltr">${fmtNum(totals.cash, 0)}</bdi> ج.م</span>
+          </div>
+        </button>
+
+        <button type="button" data-pulse-drawer="flows" aria-expanded="${bsActivePulseDrawer === 'flows'}" data-tone="${cumFo10 >= 0 ? 'up' : 'down'}" class="card-soft bs-pulse-card ${bsActivePulseDrawer === 'flows' ? 'is-selected' : ''} p-3 cursor-pointer text-right min-w-0">
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="text-[11px] font-bold whitespace-nowrap" style="color:var(--muted)">🌊 الأجانب (10ج)</span>
+            <span class="bs-pulse-badge ${cumFo10 >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${cumFo10 >= 0 ? 'شراء' : 'بيع'}</span>
+          </div>
+          <div class="text-base sm:text-[15.5px] font-black tracking-tight whitespace-nowrap w-full ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)}</bdi> <span class="text-[11px] font-bold">م</span></div>
+          <div class="w-full">${buildDivergingBarsSvg(foBars)}</div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] w-full min-w-0" style="color:var(--muted)">
+            <span class="truncate">صافي المؤسسات</span>
+            <span class="font-bold shrink-0 whitespace-nowrap ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)}</bdi> م</span>
+          </div>
+        </button>
+      `;
+
+      $('pulseBar').querySelectorAll('[data-pulse-drawer]').forEach(el => {
+        el.onclick = () => {
+          const key = el.dataset.pulseDrawer;
+          bsActivePulseDrawer = (bsActivePulseDrawer === key) ? null : key;
+          renderPulseBar(computeTotals());
+        };
+      });
+      renderPulseInspector(totals);
     }
 
     function renderAll() {
@@ -5461,9 +6070,20 @@
       $('liveSpin').classList.remove('animate-spin');
       isFetchingLive = false;
       if (ok > 0) {
+        bsRefreshTickSec = 0;
         state.lastLiveTime = new Date().toISOString();
         saveState();
         renderAll();
+        try {
+          const hero = $('hdrHeroCard');
+          const dayUp = computeTotals().dayPnl >= 0;
+          const cls = dayUp ? 'bs-flash-up' : 'bs-flash-dn';
+          if (hero) {
+            hero.classList.remove('bs-flash-up', 'bs-flash-dn');
+            void hero.offsetWidth;
+            hero.classList.add(cls);
+          }
+        } catch (_) {}
         $('liveStatusText').textContent = `تم تحديث ${ok} من ${state.holdings.length} أسهم بنجاح (${new Date().toLocaleTimeString('ar-EG')}).`;
         if (!silent) showToast(`✔ تم تحديث ${ok} أسعار حية`);
       } else {
@@ -6771,6 +7391,74 @@
   document.querySelectorAll('.m-tab-btn').forEach(b=>b.addEventListener('click',()=>{
     setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),40);
   }));
+})();
+</script>
+<script id="bs-header-v46-js">
+(function(){
+  const hero = document.getElementById('hdrHeroCard');
+  const btnHero = document.getElementById('btnHeroBreakdown');
+  if (btnHero) {
+    btnHero.addEventListener('click', () => {
+      bsHeroExpanded = !bsHeroExpanded;
+      renderHeroBreakdown(computeTotals());
+    });
+  }
+
+  // Pointer-reactive specular spotlight across hero & pulse cards
+  const header = document.getElementById('mainHeader');
+  if (header) {
+    header.addEventListener('pointermove', e => {
+      const target = e.target.closest('.bs-pulse-card, .bs-hdr-hero');
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      target.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+      target.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+    }, { passive: true });
+  }
+
+  // Interactive RTL timeline scrubber on EGX session bar (10:00 -> 14:30 Cairo)
+  const track = document.getElementById('hdrSessionTrack');
+  const tip = document.getElementById('hdrSessionScrubTip');
+  if (track && tip) {
+    const showScrub = clientX => {
+      const r = track.getBoundingClientRect();
+      if (r.width <= 0) return;
+      // RTL: 0% starts at right edge, 100% reaches left edge
+      const ratio = Math.max(0, Math.min(1, (r.right - clientX) / r.width));
+      const totalMins = 600 + Math.round(ratio * 270);
+      const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const mm = String(totalMins % 60).padStart(2, '0');
+      const phase = totalMins >= 855 ? 'مزاد الإغلاق' : totalMins >= 735 ? 'النصف الثاني' : 'النصف الأول';
+      tip.textContent = `${hh}:${mm} • ${phase} (${Math.round(ratio * 100)}%)`;
+      tip.style.insetInlineStart = `${Math.max(8, Math.min(92, ratio * 100)).toFixed(1)}%`;
+      tip.classList.remove('hidden');
+    };
+    const hideScrub = () => tip.classList.add('hidden');
+    track.addEventListener('pointermove', e => showScrub(e.clientX), { passive: true });
+    track.addEventListener('pointerdown', e => showScrub(e.clientX), { passive: true });
+    track.addEventListener('pointerleave', hideScrub, { passive: true });
+    track.addEventListener('blur', hideScrub);
+  }
+
+  // Live 1-second Cairo clock & 60s auto-refresh sweep progress indicator
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    updateSessionPill();
+    const fetchBtn = document.getElementById('btnFetchLive');
+    if (fetchBtn && typeof state !== 'undefined') {
+      if (state.autoRefresh) {
+        bsRefreshTickSec = (bsRefreshTickSec + 1) % 60;
+        fetchBtn.style.setProperty('--refresh-pct', `${((bsRefreshTickSec / 60) * 100).toFixed(1)}%`);
+      } else {
+        bsRefreshTickSec = 0;
+        fetchBtn.style.setProperty('--refresh-pct', '0%');
+      }
+    }
+    const lockBtn = document.getElementById('btnLockApp');
+    if (lockBtn && typeof hasPinConfigured === 'function') {
+      lockBtn.dataset.led = hasPinConfigured() ? 'emerald' : '';
+    }
+  }, 1000);
 })();
 </script>
 </body>

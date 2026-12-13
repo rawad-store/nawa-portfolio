@@ -724,6 +724,440 @@
       border-color: rgba(217, 119, 6, 0.35);
     }
   </style>
+  <style id="bs-app-v47-css">
+    /* ===== Basira v47 App-Wide Interactive, Visual & Motion System ===== */
+    :root {
+      --bs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bs-spot-rgb: 20, 184, 166;
+    }
+    /* Unified pointer-reactive spotlight across all cards & bento tiles */
+    .tab-panel .card,
+    .kpi-card,
+    .rec-card,
+    #compactTopBar,
+    #holdingsQuickStrip > div,
+    #ovInsightStrip > div,
+    #highlightsGrid > div,
+    #flowSmartVerdict > div,
+    #recTopBanner > div,
+    #capTopStrip > div {
+      position: relative;
+      --mx: 50%;
+      --my: 50%;
+    }
+    .tab-panel .card::after,
+    .rec-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(300px circle at var(--mx) var(--my), rgba(var(--bs-spot-rgb), 0.11), transparent 65%);
+      transition: opacity 0.28s ease;
+    }
+    .tab-panel .card:hover::after,
+    .rec-card:hover::after {
+      opacity: 1;
+    }
+    .kpi-card {
+      transition: transform 0.24s var(--bs-ease), border-color 0.22s ease, box-shadow 0.26s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px -18px rgba(var(--bs-spot-rgb), 0.42);
+    }
+    .kpi-card:active {
+      transform: scale(0.985);
+    }
+    /* Prevent awkward wrapping of small status badges & numbers across all 6 tabs */
+    .tab-panel .rounded-full,
+    #holdFilterPills button,
+    #recFilterPills button,
+    [data-tech-chip],
+    [data-risk-preset],
+    [data-alloc-preset] {
+      white-space: nowrap;
+    }
+    .tab-panel b,
+    .tab-panel td,
+    .tab-panel .font-black,
+    .tab-panel .font-extrabold {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Sliding active indicator pill on desktop sticky nav */
+    nav[aria-label="أقسام المنصة"] {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+    #bsNavGlide {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 0;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, #14b8a6, #0f766e);
+      box-shadow: 0 8px 22px -6px rgba(20, 184, 166, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: transform 0.34s var(--bs-ease), width 0.34s var(--bs-ease), opacity 0.2s ease;
+    }
+    nav[aria-label="أقسام المنصة"] .tab-btn {
+      position: relative;
+      z-index: 1;
+      transition: color 0.2s ease, transform 0.16s var(--bs-ease);
+    }
+    nav[aria-label="أقسام المنصة"] .tab-btn.active.has-glide {
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #ffffff;
+    }
+    nav[aria-label="أقسام المنصة"] .tab-btn:active {
+      transform: scale(0.96);
+    }
+    /* Sliding laser bar & icon spring bounce on mobile bottom navigation */
+    nav[aria-label="التنقل السريع للجوال"] {
+      position: fixed;
+    }
+    #bsMobGlide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #14b8a6);
+      box-shadow: 0 0 10px rgba(45, 212, 191, 0.75);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.32s var(--bs-ease), width 0.32s var(--bs-ease), opacity 0.2s ease;
+    }
+    .m-tab-btn.active.has-glide::before {
+      display: none !important;
+    }
+    .m-tab-btn > span:first-child {
+      display: inline-block;
+      transition: transform 0.28s var(--bs-ease);
+    }
+    .m-tab-btn.active > span:first-child {
+      transform: translateY(-2px) scale(1.14);
+    }
+    /* Choreographed tab switch & staggered card reveal */
+    @keyframes bsPanelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel:not(.hidden) {
+      animation: bsPanelIn 0.28s var(--bs-ease);
+    }
+    .bs-stagger-in {
+      animation: bsPanelIn 0.3s var(--bs-ease) both;
+      animation-delay: var(--bs-delay, 0ms);
+    }
+    /* Health ring smooth stroke animation in Overview Hero */
+    #ovExecutiveHero svg circle:nth-of-type(2) {
+      transition: stroke-dashoffset 0.7s var(--bs-ease), stroke 0.35s ease;
+      filter: drop-shadow(0 0 6px rgba(20, 184, 166, 0.35));
+    }
+    /* Tactile spring press across segmented pills, buttons & chips */
+    .seg-btn,
+    [data-tech-chip],
+    [data-risk-preset],
+    [data-alloc-preset],
+    [data-ov-act],
+    #compactTopBar button {
+      transition: transform 0.16s var(--bs-ease), border-color 0.2s ease, background-color 0.2s ease, color 0.18s ease, box-shadow 0.22s ease;
+    }
+    .seg-btn:active,
+    [data-tech-chip]:active,
+    [data-risk-preset]:active,
+    [data-alloc-preset]:active,
+    [data-ov-act]:active,
+    #compactTopBar button:active {
+      transform: scale(0.95);
+    }
+    /* Crisp interactive row cue across all data tables */
+    .tab-panel tbody tr {
+      transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .tab-panel tbody tr:hover {
+      box-shadow: inset -3px 0 0 #14b8a6;
+    }
+    /* Modal & bottom sheet spring choreography */
+    @keyframes bsBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes bsSheetUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #modalBackdrop:not(.hidden),
+    #aiCopilotModal:not(.hidden),
+    #lockOverlay:not(.hidden) {
+      animation: bsBackdropIn 0.2s ease;
+    }
+    #modalBackdrop:not(.hidden) > div,
+    #aiCopilotModal:not(.hidden) > div,
+    #lockOverlay:not(.hidden) > div {
+      animation: bsSheetUp 0.28s var(--bs-ease);
+    }
+    /* Glass toast slide-in */
+    #toast:not(.hidden) {
+      animation: bsSheetUp 0.24s var(--bs-ease);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(20, 184, 166, 0.35);
+    }
+    /* Custom glowing range slider for AI Stress Test */
+    #aiShockSlider {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.45), rgba(148, 163, 184, 0.22), rgba(16, 185, 129, 0.45));
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    #aiShockSlider::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #14b8a6;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.75);
+      transition: transform 0.15s var(--bs-ease);
+    }
+    #aiShockSlider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+    /* Scroll-progress ring on floating Back-to-Top button */
+    #bsTopBtn {
+      background:
+        radial-gradient(closest-side, rgba(11, 19, 38, 0.94) 78%, transparent 80% 100%),
+        conic-gradient(#14b8a6 calc(var(--scroll-pct, 0) * 1%), rgba(148, 163, 184, 0.2) 0) !important;
+      border: none !important;
+    }
+    body.light-mode #bsTopBtn {
+      background:
+        radial-gradient(closest-side, rgba(255, 255, 255, 0.96) 78%, transparent 80% 100%),
+        conic-gradient(#0d9488 calc(var(--scroll-pct, 0) * 1%), rgba(15, 23, 42, 0.12) 0) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #bsNavGlide, #bsMobGlide, .kpi-card, .tab-panel:not(.hidden), .bs-stagger-in,
+      #modalBackdrop:not(.hidden), #aiCopilotModal:not(.hidden), #toast:not(.hidden) {
+        animation: none !important;
+        transition: none !important;
+      }
+      .tab-panel .card::after, .rec-card::after { display: none !important; }
+    }
+  </style>
+  <style id="bs-shadows-v48-css">
+    /* ===== Basira v49 Crisp 360° Luminous Perimeter Outline & Outer Glow System ===== */
+    :root {
+      --bs-outline-rgb: 45, 212, 191;
+      --bs-frame-border: rgba(var(--bs-outline-rgb), 0.52);
+      --bs-soft-border: rgba(var(--bs-outline-rgb), 0.38);
+      --bs-table-border: rgba(var(--bs-outline-rgb), 0.46);
+      --bs-glow-frame:
+        0 0 0 1px rgba(var(--bs-outline-rgb), 0.28),
+        0 0 16px -3px rgba(var(--bs-outline-rgb), 0.34),
+        0 14px 32px -14px rgba(2, 6, 23, 0.9),
+        inset 0 0 12px -6px rgba(var(--bs-outline-rgb), 0.16);
+      --bs-glow-soft:
+        0 0 0 1px rgba(var(--bs-outline-rgb), 0.20),
+        0 0 12px -3px rgba(var(--bs-outline-rgb), 0.28),
+        0 10px 24px -12px rgba(2, 6, 23, 0.78),
+        inset 0 0 10px -6px rgba(var(--bs-outline-rgb), 0.12);
+      --bs-glow-table:
+        0 0 0 1px rgba(var(--bs-outline-rgb), 0.28),
+        0 0 16px -3px rgba(var(--bs-outline-rgb), 0.34),
+        0 14px 30px -12px rgba(2, 6, 23, 0.86),
+        inset 0 0 12px -6px rgba(var(--bs-outline-rgb), 0.14);
+      --bs-glow-hover:
+        0 0 0 1.5px rgba(var(--bs-outline-rgb), 0.62),
+        0 0 22px -2px rgba(var(--bs-outline-rgb), 0.48),
+        0 18px 36px -14px rgba(2, 6, 23, 0.92),
+        inset 0 0 14px -5px rgba(var(--bs-outline-rgb), 0.22);
+    }
+    body.light-mode {
+      --bs-outline-rgb: 13, 148, 136;
+      --bs-frame-border: rgba(13, 148, 136, 0.42);
+      --bs-soft-border: rgba(13, 148, 136, 0.30);
+      --bs-table-border: rgba(13, 148, 136, 0.38);
+      --bs-glow-frame:
+        0 0 0 1px rgba(13, 148, 136, 0.20),
+        0 0 14px -3px rgba(13, 148, 136, 0.22),
+        0 12px 26px -12px rgba(15, 23, 42, 0.14);
+      --bs-glow-soft:
+        0 0 0 1px rgba(13, 148, 136, 0.14),
+        0 0 10px -3px rgba(13, 148, 136, 0.18),
+        0 8px 18px -10px rgba(15, 23, 42, 0.10);
+      --bs-glow-table:
+        0 0 0 1px rgba(13, 148, 136, 0.22),
+        0 0 14px -3px rgba(13, 148, 136, 0.22),
+        0 12px 24px -10px rgba(15, 23, 42, 0.12);
+      --bs-glow-hover:
+        0 0 0 1.5px rgba(13, 148, 136, 0.48),
+        0 0 18px -2px rgba(13, 148, 136, 0.32),
+        0 14px 28px -10px rgba(15, 23, 42, 0.16);
+    }
+
+    /* 360° crisp perimeter outline + outer glow around ALL primary frames & containers */
+    body:not(.light-mode) .card,
+    body.light-mode .card,
+    #mainHeader.bs-hdr-v45,
+    #compactTopBar,
+    nav[aria-label="أقسام المنصة"],
+    #modalBackdrop > div,
+    #aiCopilotModal > div,
+    #lockOverlay > div,
+    #toast {
+      border: 1.5px solid var(--bs-frame-border) !important;
+      box-shadow: var(--bs-glow-frame) !important;
+    }
+    #mainHeader.bs-hdr-v45 {
+      border: 1.5px solid rgba(var(--mood-rgb, 45, 212, 191), 0.56) !important;
+      box-shadow:
+        0 0 0 1px rgba(var(--mood-rgb, 45, 212, 191), 0.28),
+        0 0 20px -3px rgba(var(--mood-rgb, 45, 212, 191), 0.36),
+        0 18px 38px -16px rgba(2, 6, 23, 0.92),
+        inset 0 0 16px -8px rgba(var(--mood-rgb, 45, 212, 191), 0.18) !important;
+    }
+    .bs-hdr-hero {
+      border: 1.5px solid rgba(var(--mood-rgb, 45, 212, 191), 0.46) !important;
+      box-shadow:
+        0 0 0 1px rgba(var(--mood-rgb, 45, 212, 191), 0.22),
+        0 0 15px -3px rgba(var(--mood-rgb, 45, 212, 191), 0.30),
+        0 12px 26px -12px rgba(2, 6, 23, 0.8),
+        inset 0 0 12px -6px rgba(var(--mood-rgb, 45, 212, 191), 0.14) !important;
+    }
+
+    /* 360° crisp perimeter outline + outer glow around ALL inner boxes, KPI cards & sub-frames */
+    body:not(.light-mode) .card-soft,
+    body.light-mode .card-soft,
+    .rec-card,
+    #ovInsightStrip > div,
+    #highlightsGrid > div,
+    #holdingsQuickStrip > div,
+    #flowSmartVerdict > div,
+    #recTopBanner > div,
+    #capTopStrip > div {
+      border: 1.25px solid var(--bs-soft-border) !important;
+      box-shadow: var(--bs-glow-soft) !important;
+    }
+    .bs-pulse-card {
+      border: 1.5px solid rgba(var(--card-rgb, 45, 212, 191), 0.52) !important;
+      box-shadow:
+        0 0 0 1px rgba(var(--card-rgb, 45, 212, 191), 0.26),
+        0 0 16px -3px rgba(var(--card-rgb, 45, 212, 191), 0.38),
+        0 12px 26px -12px rgba(2, 6, 23, 0.84),
+        inset 0 0 12px -6px rgba(var(--card-rgb, 45, 212, 191), 0.16) !important;
+    }
+    .bs-pulse-card:hover,
+    .bs-pulse-card.is-selected {
+      border-color: rgba(var(--card-rgb, 45, 212, 191), 0.82) !important;
+      box-shadow:
+        0 0 0 1.5px rgba(var(--card-rgb, 45, 212, 191), 0.56),
+        0 0 24px -2px rgba(var(--card-rgb, 45, 212, 191), 0.54),
+        0 16px 32px -12px rgba(2, 6, 23, 0.9),
+        inset 0 0 14px -5px rgba(var(--card-rgb, 45, 212, 191), 0.24) !important;
+    }
+    .card:hover,
+    .card-soft:hover,
+    .kpi-card:hover,
+    .rec-card:hover,
+    #ovInsightStrip > div:hover,
+    #highlightsGrid > div:hover {
+      border-color: rgba(var(--bs-outline-rgb), 0.72) !important;
+      box-shadow: var(--bs-glow-hover) !important;
+    }
+
+    /* 360° crisp perimeter outline + outer glow around ALL tables, table wrappers & table grid borders */
+    .tab-panel .overflow-x-auto {
+      border-radius: 1rem;
+      border: 1.5px solid var(--bs-table-border) !important;
+      background: linear-gradient(180deg, rgba(16, 28, 52, 0.56), rgba(9, 16, 32, 0.72));
+      box-shadow: var(--bs-glow-table) !important;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    body.light-mode .tab-panel .overflow-x-auto {
+      background: rgba(255, 255, 255, 0.95);
+    }
+    .tab-panel .overflow-x-auto:hover {
+      border-color: rgba(var(--bs-outline-rgb), 0.76) !important;
+      box-shadow: var(--bs-glow-hover) !important;
+    }
+    .tab-panel table {
+      border-radius: 0.92rem;
+      overflow: hidden;
+      border: 1px solid rgba(var(--bs-outline-rgb), 0.34);
+      box-shadow:
+        0 0 0 1px rgba(var(--bs-outline-rgb), 0.16),
+        0 0 12px -4px rgba(var(--bs-outline-rgb), 0.26);
+    }
+    .tab-panel thead th {
+      border-bottom: 1.5px solid rgba(var(--bs-outline-rgb), 0.36) !important;
+      box-shadow: 0 4px 12px -6px rgba(2, 6, 23, 0.65);
+    }
+    .tab-panel tbody td {
+      border-bottom: 1px solid rgba(var(--bs-outline-rgb), 0.15);
+    }
+    .tab-panel tfoot td {
+      border-top: 1.5px solid rgba(var(--bs-outline-rgb), 0.36) !important;
+      box-shadow: 0 -4px 12px -6px rgba(2, 6, 23, 0.55);
+    }
+    .mobile-nav {
+      border-top: 1.5px solid rgba(var(--bs-outline-rgb), 0.45) !important;
+      box-shadow:
+        0 -2px 18px -4px rgba(var(--bs-outline-rgb), 0.28),
+        0 -14px 32px -12px rgba(2, 6, 23, 0.9) !important;
+    }
+  
+    /* ===== Basira v50 Mobile Hero & Utility Pill Alignment Fixes ===== */
+    .bs-util-pill {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-sizing: border-box;
+    }
+    .bs-util-pill[data-led="teal"],
+    .bs-util-pill[data-led="amber"],
+    .bs-util-pill[data-led="emerald"] {
+      padding-inline-start: 14px !important;
+    }
+    .bs-util-pill[data-led]::after {
+      top: 50% !important;
+      inset-inline-start: 6.5px !important;
+      transform: translateY(-50%);
+    }
+    #btnFetchLive::after {
+      inset-inline-start: 8px !important;
+      bottom: 2px !important;
+      height: 2px !important;
+      max-width: calc(100% - 16px) !important;
+      border-radius: 999px !important;
+    }
+    @media (max-width: 639px) {
+      #mainHeader.bs-hdr-v45 {
+        margin-inline: 2px;
+      }
+      .bs-hdr-hero {
+        overflow: hidden;
+      }
+      .bs-util-pill {
+        font-size: 10.5px !important;
+        padding-inline: 4px !important;
+      }
+      .bs-util-pill[data-led="teal"],
+      .bs-util-pill[data-led="amber"],
+      .bs-util-pill[data-led="emerald"] {
+        padding-inline-start: 13px !important;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">
@@ -825,7 +1259,7 @@
                   <span>الجلسة (10:00 – 14:30)</span>
                   <span id="hdrCairoClock" class="ltr text-[10px] font-semibold opacity-80"></span>
                 </span>
-                <span id="hdrSessionPct" class="font-extrabold ltr text-teal-400 whitespace-nowrap">—</span>
+                <span id="hdrSessionPct" dir="rtl" class="font-extrabold text-teal-400 whitespace-nowrap">—</span>
               </div>
               <div id="hdrSessionTrack" class="bs-session-track" role="slider" aria-label="خط زمن جلسة البورصة المصرية" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
                 <div class="bs-session-clip">
@@ -2767,7 +3201,7 @@
           if ($('sessionPill')) $('sessionPill').className = isAuction
             ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-amber-500/35 bg-amber-500/12 text-amber-300 shrink-0'
             : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-emerald-500/35 bg-emerald-500/12 text-emerald-300 shrink-0';
-          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = isAuction ? `مزاد ${pct}%` : `${pct}%`;
+          if ($('hdrSessionPct')) $('hdrSessionPct').innerHTML = isAuction ? `مزاد <bdi dir="ltr">${pct}%</bdi>` : `<bdi dir="ltr">${pct}%</bdi>`;
         } else if (isDay && mins >= 570 && mins < 600) {
           $('sessionText').textContent = `ما قبل الافتتاح • تفتح خلال ${Math.ceil(600 - mins)}د`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
@@ -2778,7 +3212,7 @@
           $('sessionText').textContent = `مغلقة • القاهرة ${hh}:${mm}`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-slate-400';
           if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-slate-500/30 bg-slate-500/10 text-slate-300 shrink-0';
-          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = pct === 100 ? 'اكتملت 100%' : 'مغلقة';
+          if ($('hdrSessionPct')) $('hdrSessionPct').innerHTML = pct === 100 ? 'اكتملت <bdi dir="ltr">100%</bdi>' : 'مغلقة';
         }
         if ($('hdrSessionBarFill')) $('hdrSessionBarFill').style.width = `${pct}%`;
         if ($('hdrSessionBeacon')) {
@@ -7028,13 +7462,13 @@
           : `مفعّل: رقم مرور (${secState.pinLen} أرقام)`;
         bdg.textContent = 'محمي';
         bdg.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400';
-        if (btnHdr) btnHdr.textContent = '🔒 قفل الآن';
+        if (btnHdr) btnHdr.innerHTML = '🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الآن</span>';
         if (btnSetup) btnSetup.textContent = '🔑 تغيير رقم المرور';
       } else {
         txt.textContent = 'غير مفعّل — يمكنك تعيين رقم مرور وتفعيل البصمة';
         bdg.textContent = 'مفتوح';
         bdg.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400';
-        if (btnHdr) btnHdr.textContent = '🔒 قفل الأمان';
+        if (btnHdr) btnHdr.innerHTML = '🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الأمان</span>';
         if (btnSetup) btnSetup.textContent = '🔑 تعيين رقم مرور';
       }
       if (btnBio) {
@@ -7459,6 +7893,108 @@
       lockBtn.dataset.led = hasPinConfigured() ? 'emerald' : '';
     }
   }, 1000);
+})();
+</script>
+<script id="bs-app-v47-js">
+(function(){
+  const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Delegated pointer spotlight across every card & bento tile in all 6 tabs
+  document.addEventListener('pointermove', e => {
+    if (reduced() || e.pointerType === 'touch') return;
+    const el = e.target.closest('.tab-panel .card, .rec-card, #compactTopBar');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(0)}px`);
+    el.style.setProperty('--my', `${(e.clientY - r.top).toFixed(0)}px`);
+  }, { passive: true });
+
+  // 2. Elastic gliding active indicator pills for desktop & mobile navigation
+  const deskNav = document.querySelector('nav[aria-label="أقسام المنصة"]');
+  let deskGlide = null;
+  if (deskNav) {
+    deskGlide = document.createElement('span');
+    deskGlide.id = 'bsNavGlide';
+    deskGlide.setAttribute('aria-hidden', 'true');
+    deskNav.insertBefore(deskGlide, deskNav.firstChild);
+  }
+  const mobNav = document.querySelector('nav[aria-label="التنقل السريع للجوال"]');
+  let mobGlide = null;
+  if (mobNav) {
+    mobGlide = document.createElement('span');
+    mobGlide.id = 'bsMobGlide';
+    mobGlide.setAttribute('aria-hidden', 'true');
+    mobNav.insertBefore(mobGlide, mobNav.firstChild);
+  }
+
+  function syncNavGliders() {
+    if (deskNav && deskGlide) {
+      const act = deskNav.querySelector('.tab-btn.active');
+      if (act && act.offsetWidth > 0) {
+        deskNav.querySelectorAll('.tab-btn').forEach(b => b.classList.add('has-glide'));
+        deskGlide.style.width = `${act.offsetWidth}px`;
+        deskGlide.style.transform = `translate3d(${act.offsetLeft}px, 0, 0)`;
+        deskGlide.style.opacity = '1';
+      }
+    }
+    if (mobNav && mobGlide) {
+      const mAct = mobNav.querySelector('.m-tab-btn.active');
+      if (mAct && mAct.offsetWidth > 0) {
+        mobNav.querySelectorAll('.m-tab-btn').forEach(b => b.classList.add('has-glide'));
+        const w = Math.max(20, Math.round(mAct.offsetWidth * 0.48));
+        const x = Math.round(mAct.offsetLeft + (mAct.offsetWidth - w) / 2);
+        mobGlide.style.width = `${w}px`;
+        mobGlide.style.transform = `translate3d(${x}px, 0, 0)`;
+        mobGlide.style.opacity = '1';
+      }
+    }
+  }
+
+  function staggerActiveTab(tabKey) {
+    if (reduced()) return;
+    const panel = document.getElementById('tab-' + tabKey);
+    if (!panel) return;
+    const blocks = panel.querySelectorAll(':scope > div:not(.hidden), :scope > [data-ov-group]:not(.hidden) > div');
+    blocks.forEach((b, idx) => {
+      if (idx > 6) return;
+      b.classList.remove('bs-stagger-in');
+      b.style.setProperty('--bs-delay', `${idx * 32}ms`);
+      void b.offsetWidth;
+      b.classList.add('bs-stagger-in');
+    });
+  }
+
+  // Wrap switchTab non-destructively so every navigation trigger (clicks, KPI jumps, Alt+1..6) glides smoothly
+  if (typeof window.switchTab === 'function' && !window.switchTab._bsV47) {
+    const origSwitch = window.switchTab;
+    const wrapped = function(tabKey) {
+      const out = origSwitch.apply(this, arguments);
+      requestAnimationFrame(() => {
+        syncNavGliders();
+        staggerActiveTab(tabKey);
+      });
+      return out;
+    };
+    wrapped._bsV47 = true;
+    window.switchTab = wrapped;
+    if (typeof switchTab !== 'undefined') switchTab = wrapped;
+  }
+
+  // 3. Scroll-progress ring on floating Back-to-Top button
+  const topBtn = document.getElementById('bsTopBtn');
+  if (topBtn) {
+    const updateScrollRing = () => {
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.max(0, Math.min(100, ((window.scrollY || doc.scrollTop) / max) * 100));
+      topBtn.style.setProperty('--scroll-pct', pct.toFixed(1));
+    };
+    window.addEventListener('scroll', updateScrollRing, { passive: true });
+    updateScrollRing();
+  }
+
+  window.addEventListener('resize', () => requestAnimationFrame(syncNavGliders), { passive: true });
+  setTimeout(syncNavGliders, 60);
 })();
 </script>
 </body>

@@ -263,6 +263,34 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
+    html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-y: contain; }
+    @media (max-width: 768px) {
+      body { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
+      input, select, textarea { font-size: 16px !important; }
+      #recFilterPills { scroll-snap-type: x proximity; }
+      #recFilterPills > * { scroll-snap-align: start; flex-shrink: 0; }
+      .m-tab-btn { min-height: 48px; }
+      #modalBackdrop > div {
+        max-height: 92dvh !important;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #bsTopBtn { bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+    }
+    #bsTopBtn {
+      position: fixed; inset-inline-end: 14px; bottom: 20px; z-index: 38;
+      width: 42px; height: 42px; border-radius: 999px;
+      display: grid; place-items: center;
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+      opacity: 0; pointer-events: none; transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    body.light-mode #bsTopBtn { background: rgba(255,255,255,0.92); color: #0f172a; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }
+    #bsTopBtn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    #bsTopBtn:active { transform: scale(0.92); }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -6463,5 +6491,18 @@
       }
     }, 60000);
   </script>
+<button type="button" id="bsTopBtn" aria-label="العودة للأعلى" title="العودة للأعلى">↑</button>
+<script id="bs-mobile-first-js">
+(function(){
+  const tb=document.getElementById('bsTopBtn');
+  if(!tb)return;
+  const onScr=()=>tb.classList.toggle('show',(window.scrollY||document.documentElement.scrollTop)>300);
+  window.addEventListener('scroll',onScr,{passive:true});
+  tb.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+  document.querySelectorAll('.m-tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),40);
+  }));
+})();
+</script>
 </body>
 </html>

@@ -403,6 +403,55 @@
       border-color: #14b8a6;
       box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
     }
+    /* ===== Basira v45 Executive Header & Pulse Bento ===== */
+    #mainHeader.bs-hdr-v45 {
+      position: relative;
+      overflow: hidden;
+    }
+    body:not(.light-mode) #mainHeader.bs-hdr-v45 {
+      background:
+        radial-gradient(520px 220px at 92% -10%, rgba(20, 184, 166, 0.16), transparent 65%),
+        radial-gradient(420px 200px at 8% 0%, rgba(56, 189, 248, 0.10), transparent 65%),
+        linear-gradient(160deg, rgba(16, 29, 55, 0.94) 0%, rgba(8, 15, 31, 0.98) 100%);
+      border-color: rgba(20, 184, 166, 0.28);
+    }
+    .bs-hdr-hero {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 1rem;
+      padding: 0.75rem 0.9rem;
+    }
+    body.light-mode .bs-hdr-hero {
+      background: rgba(241, 245, 249, 0.85);
+      border-color: rgba(15, 23, 42, 0.1);
+    }
+    .bs-pulse-card {
+      position: relative;
+      border-radius: 1rem;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .bs-pulse-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(20, 184, 166, 0.45);
+      box-shadow: 0 10px 22px -14px rgba(20, 184, 166, 0.45);
+    }
+    .bs-conc-alert {
+      background: rgba(245, 158, 11, 0.11);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: 0.85rem;
+      padding: 0.5rem 0.75rem;
+      color: #fbbf24;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .bs-conc-alert:hover {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    body.light-mode .bs-conc-alert {
+      background: rgba(245, 158, 11, 0.12);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -442,11 +491,12 @@
     </div>
 
     <!-- Top Header (Full Executive Header on Overview only) -->
-    <header id="mainHeader" class="card p-4 sm:p-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5">
-          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-xl shadow-teal-500/15">
-            <svg class="w-12 h-12 sm:w-14 sm:h-14" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار بصيرة">
+    <header id="mainHeader" class="card bs-hdr-v45 p-3.5 sm:p-5 space-y-3.5">
+      <!-- Top Row: Brand Identity + Live Session Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-teal-500/20">
+            <svg class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار بصيرة">
       <defs>
         <linearGradient id="bg_hdr" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#0f293a"/>
@@ -467,52 +517,73 @@
       <circle cx="32.2" cy="15.5" r="1.8" fill="#fbbf24"/>
     </svg>
           </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2">
-                <span class="bg-gradient-to-l from-teal-300 via-emerald-400 to-amber-300 bg-clip-text text-transparent">بصيرة</span><span class="px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-teal-500/15 text-teal-300 border border-teal-400/30">AI</span>
-                <span class="text-sm sm:text-lg font-bold" style="color: var(--text)">قيادة المحفظة والبورصة المصرية</span>
-              </h1>
-              <span id="sessionPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border border-teal-500/30 bg-teal-500/10 text-teal-400">
-                <span id="sessionDot" class="w-2 h-2 rounded-full bg-teal-400"></span>
-                <span id="sessionText">البورصة المصرية</span>
-              </span>
-              <span id="hdrWealthBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border border-slate-500/25 card-soft ltr sensitive-num">
-                —
-              </span>
-            </div>
-            <p class="hidden sm:block text-sm mt-1" style="color: var(--muted)">
-              متابعة حية للأسهم، تحليل فني فوري (<span class="ltr">RSI / EMA / ATR</span>)، مختبر القرار الكمي، وسجل التدفقات والتطهير
+          <div class="min-w-0">
+            <h1 class="flex items-center gap-2 text-xl sm:text-2xl font-black tracking-tight">
+              <span class="bg-gradient-to-l from-teal-300 via-emerald-400 to-amber-300 bg-clip-text text-transparent">بصيرة</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-teal-500/15 text-teal-300 border border-teal-400/30">AI</span>
+            </h1>
+            <p class="text-[11px] sm:text-xs font-medium truncate" style="color: var(--muted)">
+              قيادة المحفظة والبورصة المصرية • تحليل كمي لحظي
             </p>
           </div>
         </div>
 
+        <span id="sessionPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-teal-500/30 bg-teal-500/10 text-teal-300 shrink-0">
+          <span id="sessionDot" class="w-2 h-2 rounded-full bg-teal-400"></span>
+          <span id="sessionText">البورصة المصرية</span>
+        </span>
+      </div>
+
+      <!-- Portfolio Hero Strip + Session Progress + Unified Controls -->
+      <div class="bs-hdr-hero flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 min-w-0 flex-1">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold" style="color: var(--muted)">إجمالي قيمة المحفظة</div>
+            <div id="hdrWealthBadge" class="mt-0.5 flex flex-wrap items-baseline gap-2 text-xl sm:text-2xl font-black tracking-tight sensitive-num">
+              —
+            </div>
+          </div>
+          <div class="sm:border-r sm:pr-4 flex-1 max-w-xs space-y-1.5" style="border-color: var(--border)">
+            <div class="flex items-center justify-between text-[10.5px]" style="color: var(--muted)">
+              <span>تقدّم الجلسة (10:00 – 14:30)</span>
+              <span id="hdrSessionPct" class="font-bold ltr text-teal-400">—</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: rgba(148,163,184,0.18)">
+              <div id="hdrSessionBarFill" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-4 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
-          <button id="btnFetchLive" type="button" class="col-span-4 sm:col-span-1 min-h-[42px] sm:min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-md shadow-teal-900/25 transition flex items-center justify-center gap-1.5">
+          <button id="btnFetchLive" type="button" class="col-span-4 sm:col-span-1 min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-l from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 text-white shadow-lg shadow-teal-900/30 transition flex items-center justify-center gap-1.5">
             <span id="liveSpin">↻</span>
             <span>تحديث الأسعار الحية</span>
           </button>
-          <button id="btnAutoToggle" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+          <button id="btnAutoToggle" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
             🔄 تلقائي
           </button>
-          <button id="btnPrivacy" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+          <button id="btnPrivacy" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
             👁 إخفاء
           </button>
-          <button id="btnTheme" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+          <button id="btnTheme" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
             ☀ نهاري
           </button>
-          <button id="btnLockApp" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-sm font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
+          <button id="btnLockApp" type="button" class="min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap card-soft hover:border-teal-500/50 transition text-center">
             🔒 <span class="sm:hidden">قفل</span><span class="hidden sm:inline">قفل الأمان</span>
           </button>
         </div>
       </div>
 
-      <!-- Market & Portfolio Pulse Bar -->
-      <div id="pulseBar" class="mt-3.5 pt-3 border-t grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs" style="border-color: var(--border)"></div>
+      <!-- Market & Portfolio Pulse Bento Bar -->
+      <div id="pulseBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
 
-      <div id="liveStatusBar" class="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--border); color: var(--muted)">
-        <span id="liveStatusText">البيانات محمّلة من سجل المحفظة الفعلي (8 أسهم). اضغط «تحديث الأسعار الحية» لجلب أحدث إغلاق/تداول.</span>
-        <button id="concentrationAlert" type="button" class="hidden font-bold text-amber-400 hover:underline text-right cursor-pointer"></button>
+      <!-- Live Status & Concentration Risk Alert -->
+      <div id="liveStatusBar" class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px]" style="border-color: var(--border); color: var(--muted)">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0"></span>
+          <span id="liveStatusText" class="truncate sm:whitespace-normal">البيانات محمّلة من سجل المحفظة الفعلي (8 أسهم). اضغط «تحديث الأسعار الحية» لجلب أحدث إغلاق/تداول.</span>
+        </div>
+        <button id="concentrationAlert" type="button" class="hidden bs-conc-alert font-bold text-right cursor-pointer text-[11px] leading-relaxed"></button>
       </div>
     </header>
 
@@ -2303,78 +2374,96 @@
         const isDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
         const hh = String(get('hour')).padStart(2, '0');
         const mm = String(get('minute')).padStart(2, '0');
+        let pct = 0;
         if (isDay && mins >= 600 && mins < 870) {
           const rem = 870 - mins;
           const rH = Math.floor(rem / 60), rM = rem % 60;
+          pct = Math.max(0, Math.min(100, Math.round(((mins - 600) / 270) * 100)));
           $('sessionText').textContent = `مفتوحة الآن • متبقٍ ${rH}س ${rM}د`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-emerald-500/35 bg-emerald-500/12 text-emerald-300 shrink-0';
+          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = `${pct}%`;
         } else if (isDay && mins >= 570 && mins < 600) {
           $('sessionText').textContent = `ما قبل الافتتاح • تفتح خلال ${600 - mins}د`;
-          $('sessionDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+          $('sessionDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-amber-500/35 bg-amber-500/12 text-amber-300 shrink-0';
+          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = '0%';
         } else {
+          pct = (isDay && mins >= 870) ? 100 : 0;
           $('sessionText').textContent = `مغلقة • القاهرة ${hh}:${mm}`;
           $('sessionDot').className = 'w-2 h-2 rounded-full bg-slate-400';
+          if ($('sessionPill')) $('sessionPill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border border-slate-500/30 bg-slate-500/10 text-slate-300 shrink-0';
+          if ($('hdrSessionPct')) $('hdrSessionPct').textContent = pct === 100 ? 'اكتملت 100%' : 'مغلقة';
         }
+        if ($('hdrSessionBarFill')) $('hdrSessionBarFill').style.width = `${pct}%`;
       } catch (_) {}
     }
 
     function renderPulseBar(totals) {
       const uPos = totals.unrealized >= 0;
-      const wHtml = `<span class="inline-block ltr">${fmtNum(totals.totalBalance, 0)}</span> ج.م <span class="inline-block ltr font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%)</span>`;
+      const wHtml = `<bdi dir="ltr">${fmtNum(totals.totalBalance, 0)}</bdi> <span class="text-xs sm:text-sm font-bold" style="color:var(--muted)">ج.م</span> <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${uPos ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'}"><bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi></span>`;
       if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
-      if ($('compactWealthSub')) $('compactWealthSub').innerHTML = wHtml;
+      if ($('compactWealthSub')) $('compactWealthSub').innerHTML = `<bdi dir="ltr">${fmtNum(totals.totalBalance, 0)}</bdi> ج.م <span class="font-bold ${uPos ? 'text-emerald-400' : 'text-rose-400'}">(<bdi dir="ltr">${uPos ? '+' : ''}${totals.unrealizedPct.toFixed(1)}%</bdi>)</span>`;
       const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
       const liveIdx = state.idx30 && state.idx30.price > 0 ? state.idx30 : null;
       const egx30Val = liveIdx ? fmtNum(liveIdx.price, 1) : (idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—');
-      const idxPctTxt = liveIdx && liveIdx.chgPct != null ? ` <span class="ltr ${liveIdx.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${liveIdx.chgPct >= 0 ? '+' : ''}${liveIdx.chgPct.toFixed(2)}%)</span>` : '';
-      const egx30Date = liveIdx ? 'حي' : (idxFlow?.date ? idxFlow.date.slice(5) : '');
-      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<span class="inline-block ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</span> مليار` : 'اضغط للتدفقات';
+      const idxPct = liveIdx && liveIdx.chgPct != null ? liveIdx.chgPct : null;
+      const idxPctBadge = idxPct != null
+        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${idxPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${idxPct >= 0 ? '+' : ''}${idxPct.toFixed(2)}%</bdi></span>`
+        : '';
+      const egx30Date = liveIdx ? 'حي' : (idxFlow?.date ? idxFlow.date.slice(5) : 'إغلاق');
+      const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<bdi dir="ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</bdi> مليار` : 'اضغط للتدفقات';
 
       const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
       const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
       const dCls = totals.dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
       const dSign = totals.dayPnl >= 0 ? '+' : '';
+      const alphaVsIdx = idxPct != null ? (totals.dayPnlPct - idxPct) : null;
       const cashStatus = totals.cashRatio < 2 ? 'سيولة منخفضة' : totals.cashRatio > 30 ? 'سيولة مرتفعة' : 'نطاق متوازن';
 
       $('pulseBar').innerHTML = `
-        <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-            <span class="text-[11px] truncate" style="color:var(--muted)">مؤشر EGX30 <span class="inline-block ltr">(${esc(egx30Date)})</span></span>
-            <b class="inline-block ltr text-sm sm:text-xs font-extrabold">${egx30Val}${idxPctTxt}</b>
+        <div data-pulse-tab="flows" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">📊 مؤشر EGX30 <span class="text-[10px] opacity-80">(${esc(egx30Date)})</span></span>
+            ${idxPctBadge}
           </div>
-          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+          <div class="text-base sm:text-[15px] font-black tracking-tight"><bdi dir="ltr">${egx30Val}</bdi></div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
             <span class="truncate">سيولة السوق</span>
             <span class="font-semibold shrink-0">${turnVal}</span>
           </div>
         </div>
-        <div data-pulse-tab="holdings-chg" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-            <span class="text-[11px] truncate" style="color:var(--muted)">تغيّر الجلسة</span>
-            <b class="text-sm sm:text-xs font-extrabold sensitive-num ${dCls} whitespace-nowrap"><span class="inline-block ltr">${dSign}${fmtNum(totals.dayPnl, 0)}</span> ج.م</b>
+        <div data-pulse-tab="holdings-chg" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">⚡ تغيّر الجلسة</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${totals.dayPnlPct >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}"><bdi dir="ltr">${dSign}${totals.dayPnlPct.toFixed(2)}%</bdi></span>
           </div>
-          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">الأداء اليومي</span>
-            <span class="inline-block ltr font-bold shrink-0 ${dCls}">${dSign}${totals.dayPnlPct.toFixed(2)}%</span>
-          </div>
-        </div>
-        <div data-pulse-tab="capital" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-            <span class="text-[11px] truncate" style="color:var(--muted)">نسبة الكاش</span>
-            <b class="ltr text-sm sm:text-xs font-extrabold sensitive-num text-teal-400">${totals.cashRatio.toFixed(1)}%</b>
-          </div>
-          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
-            <span class="truncate">${cashStatus}</span>
-            <span class="font-semibold shrink-0 sensitive-num whitespace-nowrap"><span class="inline-block ltr">${fmtNum(totals.cash, 0)}</span> ج.م</span>
+          <div class="text-base sm:text-[15px] font-black tracking-tight sensitive-num ${dCls} whitespace-nowrap"><bdi dir="ltr">${dSign}${fmtNum(totals.dayPnl, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">${alphaVsIdx != null ? 'مقابل المؤشر' : 'الأداء اليومي'}</span>
+            <span class="font-bold shrink-0 ${alphaVsIdx != null ? (alphaVsIdx >= 0 ? 'text-emerald-400' : 'text-rose-400') : dCls}"><bdi dir="ltr">${alphaVsIdx != null ? `${alphaVsIdx >= 0 ? '+' : ''}${alphaVsIdx.toFixed(2)}%` : `${dSign}${totals.dayPnlPct.toFixed(2)}%`}</bdi></span>
           </div>
         </div>
-        <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
-            <span class="text-[11px] truncate" style="color:var(--muted)">الأجانب (10 جلسات)</span>
-            <b class="text-sm sm:text-xs font-extrabold whitespace-nowrap ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)}</span> م</b>
+        <div data-pulse-tab="capital" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">💧 نسبة الكاش</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-500/15 text-teal-400">${cashStatus}</span>
           </div>
-          <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
+          <div class="text-base sm:text-[15px] font-black tracking-tight sensitive-num text-teal-400"><bdi dir="ltr">${totals.cashRatio.toFixed(1)}%</bdi></div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
+            <span class="truncate">كاش الوساطة</span>
+            <span class="font-semibold shrink-0 sensitive-num whitespace-nowrap"><bdi dir="ltr">${fmtNum(totals.cash, 0)}</bdi> ج.م</span>
+          </div>
+        </div>
+        <div data-pulse-tab="flows" class="card-soft bs-pulse-card p-3 cursor-pointer space-y-1.5 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-semibold truncate" style="color:var(--muted)">🌊 الأجانب (10ج)</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${cumFo10 >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${cumFo10 >= 0 ? 'شراء' : 'بيع'}</span>
+          </div>
+          <div class="text-base sm:text-[15px] font-black tracking-tight whitespace-nowrap ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)}</bdi> <span class="text-[11px] font-bold">م</span></div>
+          <div class="flex items-center justify-between gap-1 text-[10.5px] min-w-0" style="color:var(--muted)">
             <span class="truncate">صافي المؤسسات</span>
-            <span class="font-bold shrink-0 whitespace-nowrap ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)}</span> م</span>
+            <span class="font-bold shrink-0 whitespace-nowrap ${cumInst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><bdi dir="ltr">${cumInst10 >= 0 ? '+' : ''}${fmtNum(cumInst10, 0)}</bdi> م</span>
           </div>
         </div>
       `;

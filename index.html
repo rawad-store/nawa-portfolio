@@ -8092,5 +8092,61 @@
   setTimeout(syncNavGliders, 60);
 })();
 </script>
+<script id="mf-basira-sync-bridge">
+(function(){
+  const SYNC_KEYS = new Set(['wlt1', 'basira_egx_state_v1', 'u_flows_v1']);
+  if (!('BroadcastChannel' in window)) return;
+  try {
+    const ch = new BroadcastChannel('mf_basira_sync_v1');
+    const origSet = Storage.prototype.setItem;
+    if (!origSet._mfSyncWrapped) {
+      const wrapped = function(k, v) {
+        const out = origSet.call(this, k, v);
+        if (this === window.localStorage && SYNC_KEYS.has(k)) {
+          try { ch.postMessage({ key: k, ts: Date.now() }); } catch (_) {}
+        }
+        return out;
+      };
+      wrapped._mfSyncWrapped = true;
+      Storage.prototype.setItem = wrapped;
+    }
+    ch.addEventListener('message', (ev) => {
+      const k = ev && ev.data && ev.data.key;
+      if (!SYNC_KEYS.has(k)) return;
+      try {
+        window.dispatchEvent(new StorageEvent('storage', {
+          key: k,
+          newValue: window.localStorage.getItem(k),
+          storageArea: window.localStorage
+        }));
+      } catch (_) {}
+    });
+  } catch (_) {}
+})();
+</script>
+<script id="bs-v53-polish">
+(function(){
+  const tb = document.getElementById('bsTopBtn');
+  const syncRing = () => {
+    if (!tb) return;
+    const doc = document.documentElement;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.max(0, Math.min(100, ((window.scrollY || doc.scrollTop || 0) / max) * 100));
+    tb.style.setProperty('--scroll-pct', pct.toFixed(1));
+  };
+  const syncMeta = () => {
+    const isLight = document.body && document.body.classList.contains('light-mode');
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+      m.setAttribute('content', isLight ? '#f8fafc' : '#020617');
+    });
+  };
+  window.addEventListener('resize', syncRing, { passive: true });
+  window.addEventListener('load', () => { syncRing(); syncMeta(); });
+  if (document.body && 'MutationObserver' in window) {
+    new MutationObserver(syncMeta).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  syncMeta();
+})();
+</script>
 </body>
 </html>

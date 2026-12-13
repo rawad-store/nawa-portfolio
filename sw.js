@@ -1,5 +1,5 @@
 /* بصيرة PWA — Service Worker (Network-first for app shell, Cache-first for pinned CDNs, resilient offline fallback) */
-const CACHE_NAME = 'basira-egx-shell-v50';
+const CACHE_NAME = 'basira-egx-shell-v52';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
 const CDN_URLS = [
@@ -46,7 +46,7 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || !req.url || !req.url.startsWith('http')) return;
+  if (req.method !== 'GET' || req.cache === 'no-store' || !req.url || !req.url.startsWith('http')) return;
   let url;
   try { url = new URL(req.url); } catch (_) { return; }
 

@@ -1157,6 +1157,12 @@
         padding-inline-start: 13px !important;
       }
     }
+  
+    #bsTopBtn {
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+      width: 38px !important;
+      height: 38px !important;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2368,6 +2374,9 @@
         });
         if (state.limitPct >= 5 && state.limitPct <= 100) w.egx.lim = Number(state.limitPct);
         if (state.proxy && String(state.proxy).startsWith('http')) w.egx.px = state.proxy;
+        if (state.idx30 && Number(state.idx30.price) > 0) {
+          w.egx.idx30 = Object.assign({}, w.egx.idx30 || {}, state.idx30);
+        }
         w.egx.lastFetch = now;
         w.egx.lastSaveAt = now;
         w.man = w.man && typeof w.man === 'object' ? w.man : {};
@@ -2626,6 +2635,25 @@
       return { date, eg, ar, fo, inst, ind, hits };
     }
 
+    async function bsRaceFetch(urls, validateFn, timeoutMs = 6500) {
+      const ctrls = urls.map(() => new AbortController());
+      const timers = ctrls.map(c => setTimeout(() => c.abort(), timeoutMs));
+      try {
+        const result = await Promise.any(urls.map(async (u, idx) => {
+          const r = await fetch(u, { signal: ctrls[idx].signal, cache: 'no-store' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const txt = await r.text();
+          const val = validateFn(txt);
+          if (val === undefined || val === null || val === false) throw new Error('Invalid payload');
+          return val;
+        }));
+        ctrls.forEach(c => { try { c.abort(); } catch (_) {} });
+        return result;
+      } finally {
+        timers.forEach(clearTimeout);
+      }
+    }
+
     async function fetchTextViaProxy(url) {
       const enc = encodeURIComponent(url);
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
@@ -2633,25 +2661,15 @@
       if (px) tries.push(`${px}/?url=${enc}`);
       tries.push(
         `https://api.allorigins.win/raw?url=${enc}`,
-        `https://corsproxy.io/?${enc}`,
+        `https://corsproxy.io/?url=${enc}`,
         `https://api.codetabs.com/v1/proxy?quest=${enc}`,
         url
       );
-      for (const u of tries) {
-        const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 11000);
-        try {
-          const r = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
-          clearTimeout(tm);
-          if (r.ok) {
-            const txt = await r.text();
-            if (txt && txt.trim().length > 80) return txt;
-          }
-        } catch (_) {
-          clearTimeout(tm);
-        }
+      try {
+        return await bsRaceFetch(tries, txt => (txt && txt.trim().length > 80) ? txt : null, 6500);
+      } catch (_) {
+        throw new Error('تعذر جلب صفحة حركة المستثمرين');
       }
-      throw new Error('تعذر جلب صفحة حركة المستثمرين');
     }
 
     function isValidFlowRow(row) {
@@ -2680,6 +2698,7 @@
       else state.flows.push(row);
       state.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
       state.flows = state.flows.slice(-60);
+      try { localStorage.setItem('u_flows_v1', JSON.stringify(state.flows.slice(-30))); } catch (_) {}
       saveState();
       renderFlowsTab();
       return true;
@@ -2699,7 +2718,7 @@
       }).formatToParts(new Date());
       const get = t => (parts.find(p => p.type === t) || {}).value || '';
       const wd = get('weekday');
-      const mins = (+get('hour')) * 60 + (+get('minute'));
+      const mins = ((+get('hour')) % 24) * 60 + (+get('minute'));
       const todayStr = cairoDateStr(new Date());
       const isTradingDay = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(wd);
       let lastCompleted = todayStr;
@@ -2749,7 +2768,7 @@
             ind = parseFloat(mInd[1]) * mul(mInd[2]) * (subSell ? -1 : 1);
           }
           if (mInst) {
-            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*المؤسسات|بضغط\\s*من\\s*المؤسسات|صافي\\s*بيع\\s*بقيمة\\s*' + mInst[1].replace('.', '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*المؤسسات/.test(seg));
+            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*المؤسسات|بضغط\\s*من\\s*المؤسسات|صافي\\s*بيع\\s*بقيمة\\s*' + mInst[1].replace(/\./g, '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*المؤسسات/.test(seg));
             inst = parseFloat(mInst[1]) * mul(mInst[2]) * (subSell ? -1 : 1);
           }
           return { total: +total.toFixed(3), ind: ind != null ? +ind.toFixed(3) : null, inst: inst != null ? +inst.toFixed(3) : null };
@@ -2784,62 +2803,90 @@
       };
     }
 
+    let isFetchingFlows = false;
     async function fetchInvestorFlows(silent = false) {
+      if (isFetchingFlows) return;
+      isFetchingFlows = true;
+      const btnFl = $('btnFetchFlows');
+      if (btnFl && !silent) btnFl.disabled = true;
       if (!silent) showToast('جارٍ جلب وتحديث جلسات حركة المستثمرين...');
       let updatedCount = 0;
+      let maxFetchedDate = '';
+      const meta = getCairoSessionMeta();
       try {
-        const hapiApi = 'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30';
-        const rawJson = await fetchTextViaProxy(hapiApi);
-        const posts = JSON.parse(rawJson);
-        if (Array.isArray(posts)) {
-          posts.forEach(p => {
+        const hapiQueries = [
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('اختتمت البورصة'),
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('المستثمرين الأجانب')
+        ];
+        const results = await Promise.allSettled(hapiQueries.map(q => fetchTextViaProxy(q)));
+        const seenIds = new Set();
+        for (const r of results) {
+          if (r.status !== 'fulfilled') continue;
+          let posts = null;
+          try { posts = JSON.parse(r.value); } catch (_) { continue; }
+          if (!Array.isArray(posts)) continue;
+          for (const p of posts) {
+            if (p && p.id && seenIds.has(p.id)) continue;
+            if (p && p.id) seenIds.add(p.id);
             const parsed = parseHapiClosingPost(p);
-            if (parsed) {
-              upsertFlowRow(parsed);
+            if (parsed && upsertFlowRow(parsed)) {
               updatedCount++;
+              if (!maxFetchedDate || parsed.date > maxFetchedDate) maxFetchedDate = parsed.date;
             }
-          });
-          if (updatedCount > 0) {
-            state.flowsLastAutoDate = getCairoSessionMeta().todayStr;
-            saveState();
-            if (!silent) showToast(`✔ تم تحديث ${updatedCount} جلسات من بيانات الإغلاق بنجاح`);
+          }
+        }
+        if (updatedCount > 0) {
+          if (maxFetchedDate >= meta.lastCompleted) {
+            state.flowsLastAutoDate = meta.todayStr;
+          }
+          saveState();
+          if (maxFetchedDate >= meta.lastCompleted || !meta.isTradingDay || meta.mins < 880) {
+            if (!silent) showToast(`✔ تم تحديث ${updatedCount} جلسات (الأحدث: ${maxFetchedDate})`);
             return;
           }
         }
-      } catch (_) {}
 
-      const targets = [
-        state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
-        'https://www.mubasher.info/markets/EGX'
-      ];
-      for (const u of targets) {
-        try {
-          const raw = await fetchTextViaProxy(u);
-          let txt = raw;
-          if (/<\/?(html|body|table|tr)/i.test(raw)) {
-            const doc = new DOMParser().parseFromString(raw, 'text/html');
-            doc.querySelectorAll('script,style,noscript').forEach(n => n.remove());
-            doc.querySelectorAll('tr').forEach(tr => {
-              tr.textContent = '\n' + [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' ') + '\n';
-            });
-            txt = doc.body ? doc.body.textContent : raw;
-          }
-          const parsed = parseFlowsFromText(txt);
-          if (parsed.hits >= 2) {
-            upsertFlowRow({
+        const targets = [
+          state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
+          'https://www.mubasher.info/markets/EGX'
+        ];
+        for (const u of targets) {
+          try {
+            const raw = await fetchTextViaProxy(u);
+            let txt = raw;
+            if (/<\/?(html|body|table|tr)/i.test(raw)) {
+              const doc = new DOMParser().parseFromString(raw, 'text/html');
+              doc.querySelectorAll('script,style,noscript').forEach(n => n.remove());
+              doc.querySelectorAll('tr').forEach(tr => {
+                tr.textContent = '\n' + [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' ') + '\n';
+              });
+              txt = doc.body ? doc.body.textContent : raw;
+            }
+            const parsed = parseFlowsFromText(txt);
+            if (parsed.hits >= 2 && upsertFlowRow({
               date: parsed.date,
               eg: parsed.eg ?? 0, ar: parsed.ar ?? 0, fo: parsed.fo ?? 0,
               inst: parsed.inst, ind: parsed.ind,
               source: u.includes('mubasher') ? 'مباشر' : 'البورصة المصرية'
-            });
-            state.flowsLastAutoDate = getCairoSessionMeta().todayStr;
-            saveState();
-            if (!silent) showToast('✔ تم تحديث حركة المستثمرين بنجاح');
-            return;
-          }
-        } catch (_) {}
+            })) {
+              if (!maxFetchedDate || parsed.date > maxFetchedDate) maxFetchedDate = parsed.date;
+              if (parsed.date >= meta.lastCompleted) state.flowsLastAutoDate = meta.todayStr;
+              saveState();
+              if (!silent) showToast(`✔ تم تحديث حركة المستثمرين (${parsed.date})`);
+              return;
+            }
+          } catch (_) {}
+        }
+        if (!silent) {
+          showToast(updatedCount > 0
+            ? `تم فحص المصادر (أحدث جلسة منشورة حتى الآن: ${maxFetchedDate})`
+            : 'أحدث الجلسات الموثقة معروضة بالفعل — ستُعاد المحاولة تلقائياً عند نشر الإغلاق');
+        }
+      } finally {
+        isFetchingFlows = false;
+        if (btnFl && !silent) btnFl.disabled = false;
       }
-      if (!silent) showToast('أحدث الجلسات الموثقة معروضة بالفعل — التحديث التلقائي سيعيد المحاولة بعد الإغلاق (14:40 القاهرة)');
     }
 
     function analyzeFlows10(flows, cashAmt = 0) {
@@ -6418,28 +6465,22 @@
         if (px) urls.push(`${px}/?url=${enc}`);
         urls.push(
           `https://api.allorigins.win/raw?url=${enc}`,
-          `https://corsproxy.io/?${enc}`,
+          `https://corsproxy.io/?url=${enc}`,
           `https://api.codetabs.com/v1/proxy?quest=${enc}`,
           target
         );
-        for (const u of urls) {
-          const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 11000);
-          try {
-            const res = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
-            clearTimeout(tm);
-            if (!res.ok) continue;
-            const txt = await res.text();
-            const json = JSON.parse(txt);
-            const metaCur = json?.chart?.result?.[0]?.meta?.currency;
-            if (json?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP')) {
-              techCache[ck] = { ts: Date.now(), data: json };
-              return json;
-            }
-          } catch (_) {
-            clearTimeout(tm);
-          }
-        }
+        try {
+          const json = await bsRaceFetch(urls, txt => {
+            try {
+              const j = JSON.parse(txt);
+              const metaCur = j?.chart?.result?.[0]?.meta?.currency;
+              if (j?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP')) return j;
+            } catch (_) {}
+            return null;
+          }, 6500);
+          techCache[ck] = { ts: Date.now(), data: json };
+          return json;
+        } catch (_) {}
       }
       throw new Error('تعذر الاتصال بمصدر الأسعار');
     }
@@ -6465,64 +6506,95 @@
     }
 
     let isFetchingLive = false;
+    let bsLastLiveAttemptTs = 0;
+    let bsNextLiveFetchAt = Date.now() + 60000;
     async function fetchLivePrices(silent = false) {
       if (isFetchingLive) return;
       isFetchingLive = true;
-      $('liveSpin').classList.add('animate-spin');
-      $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية (TradingView)...';
+      bsLastLiveAttemptTs = Date.now();
+      bsNextLiveFetchAt = Date.now() + 60000;
+      if (!silent) {
+        Object.keys(techCache).forEach(k => delete techCache[k]);
+      }
+      if ($('liveSpin')) $('liveSpin').classList.add('animate-spin');
+      if ($('liveStatusText')) $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية (TradingView + Yahoo)...';
       let ok = 0;
-      const idxTask = fetchTvQuote('EGX:EGX30').then(q => {
-        if (q && q.price > 0) {
-          const chgPct = q.prev > 0 ? ((q.price - q.prev) / q.prev) * 100 : null;
-          state.idx30 = { price: q.price, prev: q.prev, chgPct, time: Date.now() };
-        }
-      }).catch(() => {});
-      await Promise.all([idxTask, ...state.holdings.map(async h => {
-        try {
-          const tv = await fetchTvQuote(h.sym);
-          if (tv && tv.price > 0) {
-            h.prev = tv.prev || h.price;
-            h.price = tv.price;
-            ok++;
+      let idxOk = false;
+      try {
+        const idxTask = (async () => {
+          const q = await fetchTvQuote('EGX:EGX30');
+          if (q && q.price > 0) {
+            const keepPrev = (q.prev === q.price && state.idx30 && state.idx30.prev > 0 && state.idx30.prev !== q.price)
+              ? state.idx30.prev : q.prev;
+            const chgPct = keepPrev > 0 ? ((q.price - keepPrev) / keepPrev) * 100 : null;
+            state.idx30 = { price: q.price, prev: keepPrev, chgPct, time: Date.now() };
+            idxOk = true;
             return;
           }
-          const json = await fetchYahooChart(h.sym, '5d', '1d');
-          const res0 = json?.chart?.result?.[0];
-          const meta = res0?.meta;
-          if (meta?.currency && meta.currency !== 'EGP') return;
-          const closes = (res0?.indicators?.quote?.[0]?.close || []).filter(v => v != null && v > 0);
-          const px = +(meta?.regularMarketPrice || closes[closes.length - 1] || 0);
-          const prevDay = +(meta?.previousClose || (closes.length >= 2 ? closes[closes.length - 2] : meta?.chartPreviousClose) || h.price);
-          const ref = h.price || h.cost || px;
-          if (px > 0 && ref > 0 && px >= ref * 0.35 && px <= ref * 2.8) {
-            h.prev = prevDay;
-            h.price = px;
-            ok++;
+          const yIdx = await fetchYahooChart('^CASE30', '5d', '1d');
+          const m = yIdx?.chart?.result?.[0]?.meta;
+          const cl = (yIdx?.chart?.result?.[0]?.indicators?.quote?.[0]?.close || []).filter(v => v != null && v > 0);
+          const p = +(m?.regularMarketPrice || cl[cl.length - 1] || 0);
+          const pr = +(m?.previousClose || (cl.length >= 2 ? cl[cl.length - 2] : m?.chartPreviousClose) || p);
+          if (p > 0) {
+            state.idx30 = { price: p, prev: pr, chgPct: pr > 0 ? ((p - pr) / pr) * 100 : null, time: Date.now() };
+            idxOk = true;
           }
-        } catch (_) {}
-      })]);
-      $('liveSpin').classList.remove('animate-spin');
-      isFetchingLive = false;
-      if (ok > 0) {
-        bsRefreshTickSec = 0;
-        state.lastLiveTime = new Date().toISOString();
-        saveState();
-        renderAll();
-        try {
-          const hero = $('hdrHeroCard');
-          const dayUp = computeTotals().dayPnl >= 0;
-          const cls = dayUp ? 'bs-flash-up' : 'bs-flash-dn';
-          if (hero) {
-            hero.classList.remove('bs-flash-up', 'bs-flash-dn');
-            void hero.offsetWidth;
-            hero.classList.add(cls);
+        })().catch(() => {});
+        await Promise.all([idxTask, ...state.holdings.map(async h => {
+          try {
+            const tv = await fetchTvQuote(h.sym);
+            if (tv && tv.price > 0) {
+              const keepPrev = (tv.prev === tv.price && h.prev > 0 && h.prev !== tv.price) ? h.prev : (tv.prev || h.price);
+              h.prev = keepPrev;
+              h.price = tv.price;
+              ok++;
+              return;
+            }
+            const json = await fetchYahooChart(h.sym, '5d', '1d');
+            const res0 = json?.chart?.result?.[0];
+            const meta = res0?.meta;
+            if (meta?.currency && meta.currency !== 'EGP') return;
+            const closes = (res0?.indicators?.quote?.[0]?.close || []).filter(v => v != null && v > 0);
+            const px = +(meta?.regularMarketPrice || closes[closes.length - 1] || 0);
+            const prevDay = +(meta?.previousClose || (closes.length >= 2 ? closes[closes.length - 2] : meta?.chartPreviousClose) || h.price);
+            const ref = h.price || h.cost || px;
+            if (px > 0 && ref > 0 && px >= ref * 0.35 && px <= ref * 2.8) {
+              h.prev = prevDay;
+              h.price = px;
+              ok++;
+            }
+          } catch (_) {}
+        })]);
+        if (ok > 0 || idxOk) {
+          bsRefreshTickSec = 0;
+          state.lastLiveTime = new Date().toISOString();
+          saveState();
+          renderAll();
+          try {
+            const hero = $('hdrHeroCard');
+            const dayUp = computeTotals().dayPnl >= 0;
+            const cls = dayUp ? 'bs-flash-up' : 'bs-flash-dn';
+            if (hero) {
+              hero.classList.remove('bs-flash-up', 'bs-flash-dn');
+              void hero.offsetWidth;
+              hero.classList.add(cls);
+            }
+          } catch (_) {}
+          if ($('liveStatusText')) {
+            $('liveStatusText').textContent = ok > 0
+              ? `تم تحديث ${ok} من ${state.holdings.length} أسهم بنجاح (${new Date().toLocaleTimeString('ar-EG')}).`
+              : `تم تحديث مؤشر EGX30 بنجاح (${new Date().toLocaleTimeString('ar-EG')}).`;
           }
-        } catch (_) {}
-        $('liveStatusText').textContent = `تم تحديث ${ok} من ${state.holdings.length} أسهم بنجاح (${new Date().toLocaleTimeString('ar-EG')}).`;
-        if (!silent) showToast(`✔ تم تحديث ${ok} أسعار حية`);
-      } else {
-        $('liveStatusText').textContent = 'تعذر الوصول للأسعار الحية الآن — تم الإبقاء على الأسعار المحفوظة.';
-        if (!silent) showToast('تعذر جلب الأسعار الحية؛ تم استخدام المحفوظة', true);
+          if (!silent) showToast(ok > 0 ? `✔ تم تحديث ${ok} أسعار حية` : '✔ تم تحديث مؤشر EGX30');
+        } else {
+          if ($('liveStatusText')) $('liveStatusText').textContent = 'تعذر الوصول للأسعار الحية الآن — تم الإبقاء على الأسعار المحفوظة.';
+          if (!silent) showToast('تعذر جلب الأسعار الحية؛ تم استخدام المحفوظة', true);
+        }
+      } finally {
+        if ($('liveSpin')) $('liveSpin').classList.remove('animate-spin');
+        isFetchingLive = false;
+        bsNextLiveFetchAt = Date.now() + 60000;
       }
     }
 
@@ -7003,7 +7075,6 @@
         if (sym.length < 3) return;
         applyDirInfo(sym);
         if (sym === lastFetchedSym) return;
-        lastFetchedSym = sym;
 
         if (stEl) stEl.textContent = `⏳ جارٍ جلب بيانات وسعر ${sym} اللحظي...`;
 
@@ -7029,6 +7100,7 @@
         }
         if (secEl && !secEl.value.trim()) secEl.value = 'السوق المصري (EGX)';
         if (q && q.price > 0) {
+          lastFetchedSym = sym;
           if (!priceEl.dataset.manual) priceEl.value = q.price.toFixed(2);
           fetchedPrev = q.prev > 0 ? q.prev : q.price;
           if (stEl) stEl.innerHTML = `<span class="text-emerald-400">✔ تم جلب بيانات وسعر ${sym}: <b class="ltr">${q.price.toFixed(2)} ج.م</b> (${q.source})</span>`;
@@ -7777,12 +7849,34 @@
       saveSecState();
       showToast('✔ تم تحديث مهلة القفل التلقائي');
     });
+    function bsRunCatchupSync() {
+      if (navigator.onLine === false) return;
+      if (state.autoRefresh && Date.now() - bsLastLiveAttemptTs >= 45000) {
+        fetchLivePrices(true);
+      }
+      try {
+        const m = getCairoSessionMeta();
+        const ld = state.flows.length ? state.flows[state.flows.length - 1].date : '';
+        if (ld < m.lastCompleted || (m.isTradingDay && m.mins >= 880 && ld < m.todayStr)) {
+          fetchInvestorFlows(true);
+        }
+      } catch (_) {}
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         lastActiveTs = Date.now();
-      } else if (document.visibilityState === 'visible' && secState.enabled && secState.autoLockMs >= 0 && Date.now() - lastActiveTs >= secState.autoLockMs) {
-        showLockScreen(true);
+      } else if (document.visibilityState === 'visible') {
+        if (secState.enabled && secState.autoLockMs >= 0 && Date.now() - lastActiveTs >= secState.autoLockMs) {
+          showLockScreen(true);
+        }
+        bsRunCatchupSync();
       }
+    });
+    window.addEventListener('online', () => {
+      bsRunCatchupSync();
+    });
+    window.addEventListener('pageshow', e => {
+      if (e && e.persisted) bsRunCatchupSync();
     });
     updateSecurityUI();
     if (pinCooldownUntil > Date.now()) {
@@ -7881,8 +7975,9 @@
     const fetchBtn = document.getElementById('btnFetchLive');
     if (fetchBtn && typeof state !== 'undefined') {
       if (state.autoRefresh) {
-        bsRefreshTickSec = (bsRefreshTickSec + 1) % 60;
-        fetchBtn.style.setProperty('--refresh-pct', `${((bsRefreshTickSec / 60) * 100).toFixed(1)}%`);
+        const rem = Math.max(0, Math.min(60000, (typeof bsNextLiveFetchAt === 'number' ? bsNextLiveFetchAt : Date.now() + 60000) - Date.now()));
+        const pct = ((60000 - rem) / 60000) * 100;
+        fetchBtn.style.setProperty('--refresh-pct', `${pct.toFixed(1)}%`);
       } else {
         bsRefreshTickSec = 0;
         fetchBtn.style.setProperty('--refresh-pct', '0%');

@@ -267,7 +267,106 @@
     @media (max-width: 768px) {
       body { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
       input, select, textarea { font-size: 16px !important; }
-      #recFilterPills { scroll-snap-type: x proximity; }
+      #bsHoldHub {
+      background: linear-gradient(180deg, rgba(13, 27, 42, 0.94), rgba(10, 21, 34, 0.96));
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 22px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px -18px rgba(0, 0, 0, 0.7);
+    }
+    html[data-theme="light"] #bsHoldHub {
+      background: #f4f8f7;
+      border-color: rgba(15, 118, 110, 0.22);
+      box-shadow: 0 8px 22px -16px rgba(15, 23, 42, 0.16);
+    }
+    #bsHoldHub #holdFilterPills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0;
+    }
+    #bsHoldHub #holdFilterPills button {
+      border-radius: 999px;
+      min-height: 40px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(18, 36, 56, 0.9);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      color: #e2f1ef;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    html[data-theme="light"] #bsHoldHub #holdFilterPills button {
+      background: #ffffff;
+      border-color: rgba(15, 118, 110, 0.22);
+      color: #0f172a;
+    }
+    #bsHoldHub #holdFilterPills button.active {
+      background: #2dd4bf !important;
+      border-color: #2dd4bf !important;
+      color: #052e2b !important;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.42);
+    }
+    #bsHoldHub .bs-hub-mid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+    #bsHoldHub .bs-hub-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      background: rgba(12, 26, 42, 0.92);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 999px;
+      padding: 3px;
+      min-height: 42px;
+    }
+    html[data-theme="light"] #bsHoldHub .bs-hub-seg {
+      background: #e6efed;
+      border-color: rgba(15, 118, 110, 0.22);
+    }
+    #bsHoldHub .bs-hub-seg button {
+      border-radius: 999px;
+      min-height: 34px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    html[data-theme="light"] #bsHoldHub .bs-hub-seg button {
+      color: #334155;
+    }
+    #bsHoldHub .bs-hub-seg button.active {
+      background: #2dd4bf;
+      color: #052e2b;
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.38);
+    }
+    #bsHoldHub #holdSector,
+    #bsHoldHub #holdSearch {
+      border-radius: 999px !important;
+      min-height: 42px !important;
+      padding-inline: 14px !important;
+      background: rgba(12, 26, 42, 0.92) !important;
+      border: 1px solid rgba(45, 212, 191, 0.28) !important;
+      color: #e2f1ef !important;
+      font-size: 12.5px !important;
+    }
+    html[data-theme="light"] #bsHoldHub #holdSector,
+    html[data-theme="light"] #bsHoldHub #holdSearch {
+      background: #ffffff !important;
+      border-color: rgba(15, 118, 110, 0.24) !important;
+      color: #0f172a !important;
+    }
+    #bsHoldHub #holdSearch {
+      width: 100%;
+    }
+    #recFilterPills { scroll-snap-type: x proximity; }
       #recFilterPills > * { scroll-snap-align: start; flex-shrink: 0; }
       .m-tab-btn { min-height: 48px; }
       #modalBackdrop > div {
@@ -1578,21 +1677,30 @@
     <section id="tab-holdings" class="tab-panel hidden space-y-4">
       <div id="holdingsQuickStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-      <div id="holdFilterPills" class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 pb-0.5">
-        <button type="button" data-hfilter="all" class="seg-btn active px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft transition text-center">الكل</button>
-        <button type="button" data-hfilter="win" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-emerald-400 transition text-center">رابحة</button>
-        <button type="button" data-hfilter="loss" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition text-center">خاسرة</button>
-        <button type="button" data-hfilter="dayUp" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-teal-400 transition text-center">صاعدة اليوم</button>
-        <button type="button" data-hfilter="dayDn" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-rose-400 transition text-center">هابطة اليوم</button>
-        <button type="button" data-hfilter="over" class="seg-btn px-2.5 py-1.5 rounded-xl sm:rounded-full text-xs font-bold whitespace-nowrap card-soft text-amber-400 transition text-center">تركّز عالٍ</button>
+      <div id="bsHoldHub">
+        <div id="holdFilterPills">
+          <button type="button" data-hfilter="all" class="seg-btn active">الكل</button>
+          <button type="button" data-hfilter="dayUp" class="seg-btn">صاعد</button>
+          <button type="button" data-hfilter="dayDn" class="seg-btn">هابط</button>
+          <button type="button" data-hfilter="win" class="seg-btn">رابح</button>
+          <button type="button" data-hfilter="loss" class="seg-btn">خاسر</button>
+          <button type="button" data-hfilter="over" class="seg-btn">تنبيهات</button>
+        </div>
+        <div class="bs-hub-mid">
+          <div id="holdViewSeg" class="bs-hub-seg" role="group" aria-label="نمط عرض الأسهم">
+            <button type="button" data-hview="all" class="active">شامل</button>
+            <button type="button" data-hview="live">لحظي</button>
+            <button type="button" data-hview="tech">فني AI</button>
+          </div>
+          <select id="holdSector" class="inp w-full">
+            <option value="">كل القطاعات</option>
+          </select>
+        </div>
+        <input id="holdSearch" type="text" placeholder="بحث بالرمز أو الاسم أو القطاع..." class="inp" />
       </div>
 
       <div class="card p-3.5 sm:p-4 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 flex-1">
-          <input id="holdSearch" type="text" placeholder="ابحث بالرمز أو اسم السهم..." class="inp col-span-2 sm:flex-1 sm:min-w-[180px]" />
-          <select id="holdSector" class="inp w-full sm:w-44">
-            <option value="">كل القطاعات</option>
-          </select>
           <select id="holdSort" class="inp w-full sm:w-48">
             <option value="valDesc">الأعلى قيمة سوقية</option>
             <option value="chgDesc">الأعلى صعوداً لحظياً %</option>
@@ -1793,7 +1901,7 @@
 
         <div id="recTopBanner" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
 
-        <div id="recFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+        <div id="recFilterPills" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 text-xs">
           <button type="button" data-rec-filter="all" class="seg-btn active px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft transition">كل أسهم المحفظة</button>
           <button type="button" data-rec-filter="buy" class="seg-btn px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft text-emerald-400 transition">أفضل فرص الشراء</button>
           <button type="button" data-rec-filter="staged" class="seg-btn px-3 py-1.5 rounded-full font-bold whitespace-nowrap card-soft text-teal-400 transition">تعزيز متدرج</button>
@@ -4665,11 +4773,11 @@
           const fk = b.dataset.hfilter;
           b.classList.toggle('active', fk === holdQuickFilter);
           if (fk === 'all') b.textContent = `الكل (${totals.enriched.length})`;
-          else if (fk === 'win') b.textContent = `رابحة (${winCnt})`;
-          else if (fk === 'loss') b.textContent = `خاسرة (${lossCnt})`;
-          else if (fk === 'dayUp') b.textContent = `صاعدة اليوم (${dayUpCnt})`;
-          else if (fk === 'dayDn') b.textContent = `هابطة اليوم (${dayDnCnt})`;
-          else if (fk === 'over') b.textContent = `تركّز عالٍ (${overCnt})`;
+          else if (fk === 'win') b.textContent = `رابح (${winCnt})`;
+          else if (fk === 'loss') b.textContent = `خاسر (${lossCnt})`;
+          else if (fk === 'dayUp') b.textContent = `صاعد (${dayUpCnt})`;
+          else if (fk === 'dayDn') b.textContent = `هابط (${dayDnCnt})`;
+          else if (fk === 'over') b.textContent = `تنبيهات (${overCnt})`;
         });
       }
       let list = totals.enriched.filter(h => {
@@ -5239,23 +5347,24 @@
           badgeCls = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
         }
 
+        const iso = s => `\u2066${s}\u2069`;
         const reasons = [];
         if (headroomPct <= 0) {
-          reasons.push(`أداء فعلي قوي (${h.pnlPct >= 0 ? '+' : ''}${h.pnlPct.toFixed(1)}%) لكن وزنه (${h.weight.toFixed(1)}%) تجاوز سقف ${limitPct}%؛ لا يُنصح بالزيادة.`);
+          reasons.push(`أداء فعلي قوي (${iso((h.pnlPct >= 0 ? '+' : '') + h.pnlPct.toFixed(1) + '%')}) لكن وزنه (${iso(h.weight.toFixed(1) + '%')}) تجاوز سقف ${iso(limitPct + '%')}؛ لا يُنصح بالزيادة.`);
         } else {
           reasons.push(h.pnlPct >= 0
-            ? `مركز رابح (${h.pnlPct >= 0 ? '+' : ''}${h.pnlPct.toFixed(1)}%) وسعة متاحة +${headroomPct.toFixed(1)}% ضمن سقف ${limitPct}%.`
-            : `تحت المتوسط بنسبة ${Math.abs(h.pnlPct).toFixed(1)}% مع سعة تركّز +${headroomPct.toFixed(1)}%.`);
+            ? `مركز رابح (${iso('+' + h.pnlPct.toFixed(1) + '%')}) وسعة متاحة ${iso('+' + headroomPct.toFixed(1) + '%')} ضمن سقف ${iso(limitPct + '%')}.`
+            : `تحت المتوسط بنسبة ${iso(Math.abs(h.pnlPct).toFixed(1) + '%')} مع سعة تركّز ${iso('+' + headroomPct.toFixed(1) + '%')}.`);
         }
         if (tech) {
-          reasons.push(`فني حي: RSI=${tech.rsi.toFixed(1)} • ${tech.ema20 >= tech.ema50 ? 'اتجاه صاعد (EMA20≥50)' : 'ضغط فني (EMA20<50)'}.`);
+          reasons.push(`فني حي: ${iso('RSI=' + tech.rsi.toFixed(1))} • ${tech.ema20 >= tech.ema50 ? `اتجاه صاعد (${iso('EMA20≥50')})` : `ضغط فني (${iso('EMA20<50')})`}.`);
         } else if (alertDistPct != null) {
           reasons.push(alertDistPct >= 0
-            ? `قريب من دعم التنبيه ${h.alert.toFixed(2)} ج.م (فوقه بـ ${alertDistPct.toFixed(1)}%).`
-            : `يتداول أسفل مستوى التنبيه ${h.alert.toFixed(2)} ج.م — يُفضّل تأكيد الارتداد.`);
+            ? `قريب من دعم التنبيه ${iso(h.alert.toFixed(2))} ج.م (فوقه بـ ${iso(alertDistPct.toFixed(1) + '%')}).`
+            : `يتداول أسفل مستوى التنبيه ${iso(h.alert.toFixed(2))} ج.م — يُفضّل تأكيد الارتداد.`);
         }
         if (isInstFav && cumFo10 > 200) {
-          reasons.push(`قطاع مفضل لتدفقات الأجانب (+${fmtNum(cumFo10, 0)} م خلال 10 جلسات).`);
+          reasons.push(`قطاع مفضل لتدفقات الأجانب (${iso('+' + fmtNum(cumFo10, 0))} م خلال 10 جلسات).`);
         }
 
         const suggestedBudget = headroomEgp > 0
@@ -5386,22 +5495,22 @@
                 </div>
                 <div class="text-left shrink-0">
                   <div class="text-lg font-black ltr ${it.totalScore >= 73 ? 'text-emerald-400' : it.totalScore >= 61 ? 'text-teal-400' : 'text-amber-400'}">${it.totalScore}<span class="text-[10px] opacity-65">/100</span></div>
-                  <div class="text-[10px] ltr" style="color:var(--muted)">الوزن ${it.weight.toFixed(1)}%</div>
+                  <div class="text-[10px] tabular-nums" style="color:var(--muted)">الوزن <bdi dir="ltr">${it.weight.toFixed(1)}%</bdi></div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-5 gap-1 text-[10px] text-center">
-                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">الأداء</div><b class="ltr">${it.sPerf}</b>${fBar(it.sPerf)}</div>
-                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">لحظي</div><b class="ltr">${it.sLive}</b>${fBar(it.sLive)}</div>
-                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">فني</div><b class="ltr">${it.sTech}</b>${fBar(it.sTech)}</div>
-                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">تدفقات</div><b class="ltr">${it.sFlow}</b>${fBar(it.sFlow)}</div>
-                <div class="rounded-lg py-1 px-1 card"><div style="color:var(--muted)">تركّز</div><b class="ltr">${it.sConc}</b>${fBar(it.sConc)}</div>
+              <div class="grid gap-1 text-[10px] text-center tabular-nums" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+                <div class="rounded-lg py-1 px-1 card min-w-0"><div class="truncate" style="color:var(--muted)">الأداء</div><b class="ltr">${it.sPerf}</b>${fBar(it.sPerf)}</div>
+                <div class="rounded-lg py-1 px-1 card min-w-0"><div class="truncate" style="color:var(--muted)">لحظي</div><b class="ltr">${it.sLive}</b>${fBar(it.sLive)}</div>
+                <div class="rounded-lg py-1 px-1 card min-w-0"><div class="truncate" style="color:var(--muted)">فني</div><b class="ltr">${it.sTech}</b>${fBar(it.sTech)}</div>
+                <div class="rounded-lg py-1 px-1 card min-w-0"><div class="truncate" style="color:var(--muted)">تدفقات</div><b class="ltr">${it.sFlow}</b>${fBar(it.sFlow)}</div>
+                <div class="rounded-lg py-1 px-1 card min-w-0"><div class="truncate" style="color:var(--muted)">تركّز</div><b class="ltr">${it.sConc}</b>${fBar(it.sConc)}</div>
               </div>
 
-              <div class="grid grid-cols-4 gap-1.5 text-[11px] text-center card p-2">
+              <div class="grid grid-cols-4 gap-1.5 items-center text-[11px] text-center card p-2 tabular-nums">
                 <div><div class="text-[10px]" style="color:var(--muted)">دخول</div><b class="ltr">${it.entry.toFixed(2)}</b></div>
                 <div><div class="text-[10px] text-rose-400">وقف</div><b class="ltr text-rose-400">${it.stop.toFixed(2)}</b></div>
-                <div><div class="text-[10px] text-emerald-400">T1 / T2</div><b class="ltr text-[10px] text-emerald-400">${it.t1.toFixed(2)} / ${it.t2.toFixed(2)}</b></div>
+                <div><div class="text-[10px] text-emerald-400">الأهداف</div><div class="ltr text-[10px] font-bold text-emerald-400 leading-tight whitespace-nowrap"><div>T1 ${it.t1.toFixed(2)}</div><div>T2 ${it.t2.toFixed(2)}</div></div></div>
                 <div><div class="text-[10px] text-teal-400">R:R</div><b class="ltr text-teal-400">${it.rr.toFixed(2)}:1</b></div>
               </div>
 
@@ -6759,6 +6868,15 @@
     });
     $('btnFetchLive').addEventListener('click', () => fetchLivePrices(false));
     $('holdSearch').addEventListener('input', () => renderHoldingsTable(computeTotals()));
+    if ($('holdViewSeg')) $('holdViewSeg').addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-hview]');
+      if (!b) return;
+      $('holdViewSeg').querySelectorAll('[data-hview]').forEach(x => x.classList.toggle('active', x === b));
+      const mode = b.dataset.hview;
+      if (mode === 'live' && $('holdSort')) { $('holdSort').value = 'chgDesc'; renderHoldingsTable(computeTotals()); }
+      else if (mode === 'all' && $('holdSort')) { $('holdSort').value = 'valDesc'; renderHoldingsTable(computeTotals()); }
+      else if (mode === 'tech' && typeof switchTab === 'function') { switchTab('tech'); }
+    });
     if ($('holdFilterPills')) $('holdFilterPills').addEventListener('click', e => {
       const btn = e.target.closest('[data-hfilter]');
       if (!btn) return;

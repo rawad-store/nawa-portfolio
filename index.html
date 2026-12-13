@@ -2314,8 +2314,17 @@
         });
         merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
         try {
-          const nw = JSON.parse(localStorage.getItem('u_flows_v1') || '{}');
-          if (nw && Array.isArray(nw.rows) && nw.rows.length) {
+          const nw = JSON.parse(localStorage.getItem('u_flows_v1') || 'null');
+          if (Array.isArray(nw) && nw.length) {
+            nw.slice(-30).forEach(r => {
+              if (!r || !r.date || merged.flows.some(f => f.date === r.date)) return;
+              merged.flows.push(Object.assign({}, r, {
+                turnoverB: r.turnoverB ?? r.turn ?? null,
+                source: r.source || 'مزامنة محفظتي'
+              }));
+            });
+            merged.flows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+          } else if (nw && Array.isArray(nw.rows) && nw.rows.length) {
             const netOf = l => !l ? null : (l.n != null ? l.n : (l.b != null && l.s != null ? l.b - l.s : null));
             const natNet = (v, n) => { const t = netOf(v[n + 'T']); if (t != null) return t; const i = netOf(v[n + 'I']), o = netOf(v[n + 'O']); return i == null && o == null ? null : (i || 0) + (o || 0); };
             nw.rows.slice(-30).forEach(r => {
@@ -2396,7 +2405,7 @@
         const w = JSON.parse(rawWlt);
         if (!w || typeof w !== 'object') return;
         w.tx = Array.isArray(w.tx) ? w.tx : [];
-        const dt = new Date().toISOString().slice(0, 10);
+        const dt = cairoDateStr();
         const normSym = String(sym || '').trim().toUpperCase();
         const pxStr = Number(price).toFixed(2);
         const recId = `${normSym}|${dt}|${qty}|${pxStr}|${pnl}`;
@@ -2989,10 +2998,11 @@
           <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي المصريين (${esc(latest.date.slice(5))})</div><b class="text-lg ltr ${(latest.eg||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.eg)}</b>${subRow(latest.egI, latest.egO)}</div>
           <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي العرب (${esc(latest.date.slice(5))})</div><b class="text-lg ltr ${(latest.ar||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.ar)}</b>${subRow(latest.arI, latest.arO)}</div>
           <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">صافي الأجانب (${esc(latest.date.slice(5))})</div><b class="text-lg ltr ${(latest.fo||0)>=0?'text-emerald-400':'text-rose-400'}">${sg(latest.fo)}</b>${subRow(latest.foI, latest.foO)}</div>
-          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة (${state.flows.length} جلسات)</div><b class="text-sm ${sigCls}">${signal}</b><div class="text-[11px] mt-1 ltr" style="color:var(--muted)">تراكمي أجانب: ${sg(cumFo)} • مؤسسات: ${sg(cumInst)}</div></div>
+          <div class="card-soft p-3"><div class="text-xs" style="color:var(--muted)">قراءة السيولة (${state.flows.length} جلسات)</div><b class="text-sm ${sigCls}">${signal}</b><div class="text-[11px] mt-1 ltr" style="color:var(--muted)">تراكمي أجانب: ${sg(cumFo)} • مؤسسات: ${sg(cumInst)}</div>${(() => { const bal = (+latest.eg || 0) + (+latest.ar || 0) + (+latest.fo || 0); const ok = Math.abs(bal) <= 1.5; return `<div class="text-[10px] mt-0.5 ${ok ? 'text-emerald-400' : 'text-amber-400'}">${ok ? '✓ توازن الفئات' : '⚠ فرق تجميع'}: <span class="ltr">${bal >= 0 ? '+' : ''}${bal.toFixed(1)} م</span></div>`; })()}</div>
         `;
 
         const intel = analyzeFlows10(state.flows, state.capital ? +state.capital.cash || 0 : 0);
+        window._lastFlowIntel10 = intel;
         if ($('flow10Intel') && intel) {
           const meta = getCairoSessionMeta();
           const autoStatus = state.flows.some(f => f.date === meta.todayStr)
@@ -3004,7 +3014,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-sm sm:text-base font-extrabold">🧠 تحليل وتلخيص آخر ${intel.n} جلسات والتوصيات</h3>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800/70 ${intel.verdict.cls}">${intel.verdict.label}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold card border ${intel.verdict.cls}" style="border-color:var(--border)">${intel.verdict.label}</span>
               </div>
               <span class="text-[11px]" style="color:var(--muted)">${esc(autoStatus)}</span>
             </div>
@@ -3029,7 +3039,7 @@
       }
 
       if ($('flowSmartMeter') && latest) {
-        const intelM = analyzeFlows10(state.flows, state.capital ? +state.capital.cash || 0 : 0);
+        const intelM = window._lastFlowIntel10 || analyzeFlows10(state.flows, state.capital ? +state.capital.cash || 0 : 0);
         if (intelM) {
           const foAbs = Math.abs(intelM.cumFo), instAbs = Math.abs(intelM.cumInst), indAbs = Math.abs(intelM.cumInd);
           const totMag = Math.max(1, foAbs + indAbs);

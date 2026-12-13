@@ -1735,23 +1735,25 @@
               <canvas id="chartFlows"></canvas>
             </div>
           </div>
-          <div class="card-soft p-4 lg:col-span-6 overflow-x-auto">
+          <div class="card-soft p-3.5 sm:p-4 lg:col-span-6 min-w-0">
             <h3 class="text-sm font-bold mb-2">سجل جلسات حركة المستثمرين</h3>
-            <table class="w-full text-right text-xs">
-              <thead>
-                <tr class="border-b whitespace-nowrap" style="border-color:var(--border);color:var(--muted)">
-                  <th class="p-2">التاريخ</th>
-                  <th class="p-2">مصريون</th>
-                  <th class="p-2">عرب</th>
-                  <th class="p-2">أجانب</th>
-                  <th class="p-2">مؤسسات</th>
-                  <th class="p-2">EGX30</th>
-                  <th class="p-2">سيولة (مليار)</th>
-                  <th class="p-2"></th>
-                </tr>
-              </thead>
-              <tbody id="flowsHistoryBody"></tbody>
-            </table>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-[11px] sm:text-xs tabular-nums">
+                <thead>
+                  <tr class="border-b whitespace-nowrap" style="border-color:var(--border);color:var(--muted)">
+                    <th class="py-2 px-1.5 sm:p-2">التاريخ</th>
+                    <th class="py-2 px-1.5 sm:p-2">مصريون</th>
+                    <th class="py-2 px-1.5 sm:p-2">عرب</th>
+                    <th class="py-2 px-1.5 sm:p-2">أجانب</th>
+                    <th class="py-2 px-1.5 sm:p-2">مؤسسات</th>
+                    <th class="py-2 px-1.5 sm:p-2">EGX30</th>
+                    <th class="py-2 px-1.5 sm:p-2">سيولة (مليار)</th>
+                    <th class="py-2 px-1 sm:p-2"></th>
+                  </tr>
+                </thead>
+                <tbody id="flowsHistoryBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -2250,7 +2252,8 @@
         { date: "2026-12-07", eg: -108.08, ar: 13.665, fo: 94.415, inst: 86.054, ind: -86.054, egI: -81.032, egO: -27.047, arI: -0.96, arO: 14.624, foI: -4.062, foO: 98.477, egx30: 51325, turnoverB: 7.794, source: "جريدة حابي" },
         { date: "2026-12-08", eg: -16.136, ar: 20.483, fo: -4.347, inst: 29.392, ind: -29.392, egI: -41.074, egO: 24.938, arI: 21.051, arO: -0.568, foI: -9.369, foO: 5.022, egx30: 51230, turnoverB: 6.717, source: "جريدة حابي / البورصة" },
         { date: "2026-12-09", eg: -189.481, ar: -12.35, fo: 201.832, inst: -17.886, ind: 17.886, egI: 23.284, egO: -212.766, arI: -7.408, arO: -4.941, foI: 2.01, foO: 199.821, egx30: 50947, turnoverB: 5.528, source: "جريدة حابي / البورصة" },
-        { date: "2026-12-10", eg: 438.9, ar: 10.8, fo: -449.7, inst: -252.92, ind: 252.92, egI: null, egO: null, arI: null, arO: null, foI: null, foO: null, egx30: 50725, turnoverB: 5.67, source: "البورصة المصرية / المال" }
+        { date: "2026-12-10", eg: 438.963, ar: 10.822, fo: -449.785, inst: -252.919, ind: 252.917, egI: 217.584, egO: 221.378, arI: 33.772, arO: -22.95, foI: 1.561, foO: -451.347, egx30: 50725, turnoverB: 5.805, source: "جريدة حابي (تلقائي)" },
+        { date: "2026-12-13", eg: 40.952, ar: 22.86, fo: -63.813, inst: 935.803, ind: -935.804, egI: -955.171, egO: 996.123, arI: 18.975, arO: 3.885, foI: 0.392, foO: -64.205, egx30: 50116, turnoverB: 6.008, source: "جريدة حابي (تلقائي)" }
       ],
       holdings: []
     };
@@ -2746,9 +2749,18 @@
     }
 
     function parseHapiClosingPost(post) {
-      const title = (post.title && post.title.rendered ? post.title.rendered : '').replace(/<[^>]+>/g, ' ');
+      const decodeEnt = s => String(s || '')
+        .replace(/&nbsp;|&#160;/gi, ' ')
+        .replace(/&#8211;|&#8212;|&ndash;|&mdash;/gi, '-')
+        .replace(/&amp;/gi, '&')
+        .replace(/&laquo;|&raquo;|&#8220;|&#8221;/gi, '"');
+      const title = decodeEnt((post.title && post.title.rendered ? post.title.rendered : '').replace(/<[^>]+>/g, ' '));
       const rawHtml = post.content && post.content.rendered ? post.content.rendered : '';
-      const plain = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+      const plain = decodeEnt(
+        rawHtml
+          .replace(/<\/?(?:p|div|li|br|tr|h[1-6]|blockquote)[^>]*>/gi, '\n')
+          .replace(/<[^>]+>/g, ' ')
+      );
       const full = title + '\n' + plain;
       if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي)/.test(full)) return null;
       if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(title)) return null;
@@ -2761,26 +2773,35 @@
         .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
 
       const mul = u => u === 'مليار' ? 1000 : u === 'الف' ? 0.001 : 1;
+      const extractSub = (seg, roleWord, defaultSell) => {
+        const mClause = seg.match(new RegExp(roleWord + '\\s+(?:الذين|التي)\\s+(?:حققوا|حققت|سجلوا|سجلت)\\s+صافي\\s*(شراء|مشتريات|بيع|مبيعات)?\\s*(?:بقيمة|قدره|قدرها|بنحو|نحو)?\\s*(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?'));
+        if (mClause) {
+          const s = /بيع|مبيعات/.test(mClause[1] || '') ? -1 : /شراء|مشتريات/.test(mClause[1] || '') ? 1 : (defaultSell ? -1 : 1);
+          return +(parseFloat(mClause[2]) * mul(mClause[3]) * s).toFixed(3);
+        }
+        const mOpp = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?صافي\\s*(شراء|مشتريات|بيع|مبيعات)\\s*(?:من|ل)\\s*' + roleWord));
+        if (mOpp) {
+          const s = /بيع|مبيعات/.test(mOpp[3]) ? -1 : 1;
+          return +(parseFloat(mOpp[1]) * mul(mOpp[2]) * s).toFixed(3);
+        }
+        const mFor = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?' + roleWord.replace(/^ال/, 'لل')));
+        if (mFor) {
+          return +(parseFloat(mFor[1]) * mul(mFor[2]) * (defaultSell ? -1 : 1)).toFixed(3);
+        }
+        return null;
+      };
       const extractGroup = (rxGrp) => {
-        const segs = norm.split(/\n|(?<=\d)\.(?!\d)/);
+        const segs = norm.split(/\n|\.(?=\s|$)/);
         for (const seg of segs) {
           if (!rxGrp.test(seg)) continue;
-          const mMain = seg.match(/صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:بقيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالية)?\s*(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
+          const mMain = seg.match(/صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:اجمالي(?:ة|ا)?\s*)?(?:بقيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالي(?:ة|ا)?\s*)?(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
           if (!mMain) continue;
-          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع/.test(seg);
-          let total = parseFloat(mMain[1]) * mul(mMain[2]) * (isSell ? -1 : 1);
-          let ind = null, inst = null;
-          const mInd = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للافراد|صافي\s*(?:شراء|بيع)\s*من\s*الافراد)/);
-          const mInst = seg.match(/(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?\s*(?:جنيه\s*)?(?:للمؤسسات|صافي\s*(?:شراء|بيع)\s*من\s*المؤسسات)/);
-          if (mInd) {
-            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*الافراد|بضغط\\s*من\\s*الافراد|صافي\\s*بيع\\s*بقيمة\\s*' + mInd[1].replace(/\./g, '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*الافراد/.test(seg));
-            ind = parseFloat(mInd[1]) * mul(mInd[2]) * (subSell ? -1 : 1);
-          }
-          if (mInst) {
-            const subSell = new RegExp('صافي\\s*بيع\\s*من\\s*المؤسسات|بضغط\\s*من\\s*المؤسسات|صافي\\s*بيع\\s*بقيمة\\s*' + mInst[1].replace(/\./g, '\\.')).test(seg) || (isSell && !/صافي\s*شراء\s*من\s*المؤسسات/.test(seg));
-            inst = parseFloat(mInst[1]) * mul(mInst[2]) * (subSell ? -1 : 1);
-          }
-          return { total: +total.toFixed(3), ind: ind != null ? +ind.toFixed(3) : null, inst: inst != null ? +inst.toFixed(3) : null };
+          const head = seg.slice(0, (mMain.index || 0) + mMain[0].length);
+          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع|مال [^\n]{0,20} للبيع/.test(head);
+          const total = parseFloat(mMain[1]) * mul(mMain[2]) * (isSell ? -1 : 1);
+          const ind = extractSub(seg, 'الافراد', isSell);
+          const inst = extractSub(seg, 'المؤسسات', isSell);
+          return { total: +total.toFixed(3), ind, inst };
         }
         return null;
       };
@@ -2790,7 +2811,7 @@
       const foG = extractGroup(/(?:المستثمرين\s+)?الاجانب/);
       if ([egG, arG, foG].filter(Boolean).length < 2) return null;
 
-      const mIdx = norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
+      const mIdx = norm.match(/EGX30[\s\S]{0,120}?عند\s*مستوى\s*(\d{4,6}(?:\.\d+)?)\s*نقط/i) || norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
       const mTurn = norm.match(/تداولات البورصة المصرية\s*(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
       const eg = egG ? egG.total : +(-((arG?.total || 0) + (foG?.total || 0))).toFixed(3);
       const ar = arG ? arG.total : +(-((egG?.total || 0) + (foG?.total || 0))).toFixed(3);
@@ -2823,11 +2844,12 @@
       let maxFetchedDate = '';
       const meta = getCairoSessionMeta();
       try {
+        const cb = Date.now();
         const hapiQueries = [
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=15&_fields=id,date,date_gmt,title,content&_cb=' + Date.now(),
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('اختتمت البورصة') + '&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('المستثمرين الأجانب') + '&_fields=id,date,date_gmt,title,content'
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=35&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb
         ];
         const fetchHapiFast = async (u) => {
           const direct = fetch(u, { cache: 'no-store' }).then(async r => {
@@ -3103,24 +3125,24 @@
           chartFlows = new Chart($('chartFlows'), {
             type: 'line',
             data: {
-              labels: series.map(r => r.date.slice(5)),
+              labels: series.map(r => '\u2066' + r.date.slice(5) + '\u2069'),
               datasets: [
-                { label: 'تراكمي أجانب (م)', data: cumFoArr, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.14)', fill: true, tension: 0.3, borderWidth: 2.2, yAxisID: 'y' },
-                { label: 'تراكمي مؤسسات (م)', data: cumInstArr, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: false, tension: 0.3, borderWidth: 2, yAxisID: 'y' },
-                { label: 'مؤشر EGX30', data: idxArr, borderColor: '#fbbf24', borderDash: [5, 4], tension: 0.25, borderWidth: 2, pointRadius: 3, spanGaps: true, yAxisID: 'y1' }
+                { label: 'تراكمي أجانب (م)', data: cumFoArr, borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.14)', fill: true, tension: 0.3, borderWidth: 2.2, yAxisID: 'y' },
+                { label: 'تراكمي مؤسسات (م)', data: cumInstArr, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)', fill: false, tension: 0.3, borderWidth: 2, yAxisID: 'y' },
+                { label: 'مؤشر EGX30', data: idxArr, borderColor: '#f59e0b', borderDash: [5, 4], tension: 0.25, borderWidth: 2, pointRadius: 3, spanGaps: true, yAxisID: 'y1' }
               ]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
-                tooltip: { rtl: true, textDirection: 'rtl' }
+                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10, usePointStyle: true } },
+                tooltip: { rtl: true, textDirection: 'rtl', callbacks: { label: ctx => { const v = Number(ctx.parsed.y || 0); return ctx.dataset.yAxisID === 'y1' ? `${ctx.dataset.label}: \u2066${Math.round(v).toLocaleString('en-US')}\u2069` : `${ctx.dataset.label}: \u2066${v >= 0 ? '+' : '-'}${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 1 })}\u2069 م`; } } }
               },
               scales: {
                 x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
-                y: { position: 'right', ticks: { color: textCol, callback: v => '\u200E' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') }, grid: { color: gridCol } },
-                y1: { position: 'left', ticks: { color: '#fbbf24', callback: v => '\u200E' + Math.round(v).toLocaleString('en-US') }, grid: { display: false } }
+                y: { position: 'right', ticks: { color: textCol, callback: v => '\u2066' + (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US') + '\u2069' }, grid: { color: gridCol } },
+                y1: { position: 'left', ticks: { color: '#f59e0b', callback: v => '\u2066' + Math.round(v).toLocaleString('en-US') + '\u2069' }, grid: { display: false } }
               }
             }
           });
@@ -3128,19 +3150,19 @@
           chartFlows = new Chart($('chartFlows'), {
             type: 'bar',
             data: {
-              labels: series.map(r => r.date.slice(5)),
+              labels: series.map(r => '\u2066' + r.date.slice(5) + '\u2069'),
               datasets: [
-                { label: 'أجانب', data: series.map(r => r.fo || 0), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 4 },
-                { label: 'مؤسسات', data: series.map(r => r.inst || 0), backgroundColor: 'rgba(59,130,246,0.82)', borderRadius: 4 },
-                { label: 'مصريون', data: series.map(r => r.eg || 0), backgroundColor: 'rgba(244,63,94,0.72)', borderRadius: 4 }
+                { label: 'أجانب', data: series.map(r => r.fo || 0), backgroundColor: 'rgba(6,182,212,0.88)', borderRadius: 4 },
+                { label: 'مؤسسات', data: series.map(r => r.inst || 0), backgroundColor: 'rgba(99,102,241,0.85)', borderRadius: 4 },
+                { label: 'مصريون', data: series.map(r => r.eg || 0), backgroundColor: 'rgba(245,158,11,0.84)', borderRadius: 4 }
               ]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10 } },
-                tooltip: { rtl: true, textDirection: 'rtl' }
+                legend: { display: true, position: 'bottom', rtl: true, labels: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 11 }, boxWidth: 10, usePointStyle: true } },
+                tooltip: { rtl: true, textDirection: 'rtl', callbacks: { label: ctx => { const v = Number(ctx.parsed.y || 0); return `${ctx.dataset.label}: \u2066${v >= 0 ? '+' : '-'}${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 1 })}\u2069 م`; } } }
               },
               scales: {
                 x: { ticks: { color: textCol, font: { family: 'IBM Plex Sans Arabic', size: 10 } }, grid: { display: false } },
@@ -3154,15 +3176,15 @@
       $('flowsHistoryBody').innerHTML = [...state.flows].slice(-10).reverse().map(r => {
         const cell = v => v == null ? '—' : `<span class="ltr font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v >= 0 ? '+' : ''}${fmtNum(v, 1)}</span>`;
         const turnVal = r.turnoverB ?? r.turn;
-        return `<tr class="border-b hover:bg-white/5 transition" style="border-color:var(--border)">
-          <td class="p-2 ltr">${esc(r.date)}</td>
-          <td class="p-2">${cell(r.eg)}</td>
-          <td class="p-2">${cell(r.ar)}</td>
-          <td class="p-2">${cell(r.fo)}</td>
-          <td class="p-2">${cell(r.inst)}</td>
-          <td class="p-2 ltr">${r.egx30 ? fmtNum(r.egx30, 0) : '—'}</td>
-          <td class="p-2 ltr">${turnVal ? fmtNum(turnVal, 2) : '—'}</td>
-          <td class="p-2"><button type="button" data-del-flow="${esc(r.date)}" title="حذف الجلسة" class="text-rose-400 hover:bg-rose-500/10 px-1.5 py-0.5 rounded">✕</button></td>
+        return `<tr class="border-b whitespace-nowrap hover:bg-white/5 transition" style="border-color:var(--border)">
+          <td class="py-2 px-1.5 sm:p-2 ltr whitespace-nowrap">${esc(r.date)}</td>
+          <td class="py-2 px-1.5 sm:p-2 whitespace-nowrap">${cell(r.eg)}</td>
+          <td class="py-2 px-1.5 sm:p-2 whitespace-nowrap">${cell(r.ar)}</td>
+          <td class="py-2 px-1.5 sm:p-2 whitespace-nowrap">${cell(r.fo)}</td>
+          <td class="py-2 px-1.5 sm:p-2 whitespace-nowrap">${cell(r.inst)}</td>
+          <td class="py-2 px-1.5 sm:p-2 ltr whitespace-nowrap">${r.egx30 ? fmtNum(r.egx30, 0) : '—'}</td>
+          <td class="py-2 px-1.5 sm:p-2 ltr whitespace-nowrap">${turnVal ? fmtNum(turnVal, 2) : '—'}</td>
+          <td class="py-2 px-1 sm:p-2"><button type="button" data-del-flow="${esc(r.date)}" title="حذف الجلسة" class="text-rose-400 hover:bg-rose-500/10 px-1.5 py-0.5 rounded">✕</button></td>
         </tr>`;
       }).join('') || `<tr><td colspan="8" class="p-4 text-center" style="color:var(--muted)">السجل فارغ حالياً</td></tr>`;
     }

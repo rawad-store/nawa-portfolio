@@ -292,6 +292,76 @@
     #bsTopBtn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
     #bsTopBtn:active { transform: scale(0.92); }
   </style>
+  <style id="bs-ai-dark-v43">
+    /* ===== Basira Dark-Mode AI Cockpit v43 ===== */
+    :root {
+      --bg: #030712;
+      --surface: #0b1222;
+      --surface-2: #111c33;
+      --surface-3: #182744;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(20, 184, 166, 0.45);
+    }
+    body:not(.light-mode) .card {
+      background: linear-gradient(165deg, rgba(17, 29, 53, 0.86) 0%, rgba(10, 17, 34, 0.94) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    body:not(.light-mode) .card-soft {
+      background: rgba(17, 28, 51, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    /* Sticky sleek desktop tab bar */
+    nav[aria-label="أقسام المنصة"] {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+    nav[aria-label="أقسام المنصة"] .tab-btn.active {
+      background: linear-gradient(135deg, #14b8a6, #0f766e);
+      box-shadow: 0 8px 22px -6px rgba(20, 184, 166, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    /* Unified sticky table headers & crisp hover across all tabs */
+    .tab-panel table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .tab-panel thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .tab-panel tbody tr {
+      transition: background-color 0.14s ease;
+    }
+    body:not(.light-mode) .tab-panel tbody tr:hover {
+      background-color: rgba(20, 184, 166, 0.06);
+    }
+    /* Hide mobile bottom nav when modal or lock overlay is open */
+    body:has(#modalBackdrop:not(.hidden)) .mobile-nav,
+    body:has(#lockOverlay:not(.hidden)) .mobile-nav {
+      display: none !important;
+    }
+    /* Subtle section accent bar on headings across all 6 tabs */
+    .tab-panel h2 {
+      letter-spacing: -0.01em;
+    }
+    /* Inputs & selects crisp dark focus */
+    body:not(.light-mode) .inp {
+      background: rgba(15, 26, 48, 0.9);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    body:not(.light-mode) .inp:focus {
+      background: rgba(17, 31, 56, 0.98);
+      border-color: #14b8a6;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+    }
+  </style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">
@@ -2212,8 +2282,10 @@
       if ($('hdrWealthBadge')) $('hdrWealthBadge').innerHTML = wHtml;
       if ($('compactWealthSub')) $('compactWealthSub').innerHTML = wHtml;
       const idxFlow = [...state.flows].reverse().find(f => +f.egx30 > 0) || null;
-      const egx30Val = idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—';
-      const egx30Date = idxFlow?.date ? idxFlow.date.slice(5) : '';
+      const liveIdx = state.idx30 && state.idx30.price > 0 ? state.idx30 : null;
+      const egx30Val = liveIdx ? fmtNum(liveIdx.price, 1) : (idxFlow?.egx30 ? fmtNum(idxFlow.egx30, 0) : '—');
+      const idxPctTxt = liveIdx && liveIdx.chgPct != null ? ` <span class="ltr ${liveIdx.chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${liveIdx.chgPct >= 0 ? '+' : ''}${liveIdx.chgPct.toFixed(2)}%)</span>` : '';
+      const egx30Date = liveIdx ? 'حي' : (idxFlow?.date ? idxFlow.date.slice(5) : '');
       const turnVal = idxFlow && (idxFlow.turnoverB ?? idxFlow.turn) ? `<span class="inline-block ltr">${fmtNum(idxFlow.turnoverB ?? idxFlow.turn, 2)}</span> مليار` : 'اضغط للتدفقات';
 
       const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
@@ -2226,7 +2298,7 @@
         <div data-pulse-tab="flows" class="card-soft px-3 py-2.5 cursor-pointer hover:border-teal-500/40 transition space-y-1 overflow-hidden min-w-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 min-w-0">
             <span class="text-[11px] truncate" style="color:var(--muted)">مؤشر EGX30 <span class="inline-block ltr">(${esc(egx30Date)})</span></span>
-            <b class="inline-block ltr text-sm sm:text-xs font-extrabold">${egx30Val}</b>
+            <b class="inline-block ltr text-sm sm:text-xs font-extrabold">${egx30Val}${idxPctTxt}</b>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] min-w-0" style="color:var(--muted)">
             <span class="truncate">سيولة السوق</span>
@@ -5225,7 +5297,13 @@
       $('liveSpin').classList.add('animate-spin');
       $('liveStatusText').textContent = 'جارٍ جلب أحدث أسعار البورصة المصرية (TradingView)...';
       let ok = 0;
-      await Promise.all(state.holdings.map(async h => {
+      const idxTask = fetchTvQuote('EGX:EGX30').then(q => {
+        if (q && q.price > 0) {
+          const chgPct = q.prev > 0 ? ((q.price - q.prev) / q.prev) * 100 : null;
+          state.idx30 = { price: q.price, prev: q.prev, chgPct, time: Date.now() };
+        }
+      }).catch(() => {});
+      await Promise.all([idxTask, ...state.holdings.map(async h => {
         try {
           const tv = await fetchTvQuote(h.sym);
           if (tv && tv.price > 0) {
@@ -5248,7 +5326,7 @@
             ok++;
           }
         } catch (_) {}
-      }));
+      })]);
       $('liveSpin').classList.remove('animate-spin');
       isFetchingLive = false;
       if (ok > 0) {

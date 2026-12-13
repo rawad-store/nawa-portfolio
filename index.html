@@ -1438,6 +1438,63 @@
       } catch (_) {}
     }
 
+    function recordProfitInWlt1(sym, qty, price, realizedPnl) {
+      try {
+        const pnl = Math.round((Number(realizedPnl) || 0) * 100) / 100;
+        if (Math.abs(pnl) < 0.01) return;
+        const rawWlt = localStorage.getItem('wlt1');
+        if (!rawWlt || rawWlt[0] !== '{') return;
+        const w = JSON.parse(rawWlt);
+        if (!w || typeof w !== 'object') return;
+        w.tx = Array.isArray(w.tx) ? w.tx : [];
+        const dt = new Date().toISOString().slice(0, 10);
+        w.tx.push(['Profit', dt, `إغلاق ${sym} (${qty} × ${Number(price).toFixed(2)})`, 0, 0, pnl]);
+        localStorage.setItem('wlt1', JSON.stringify(w));
+      } catch (_) {}
+    }
+
+    const sessionTriggeredAlerts = {};
+    function checkPriceAlerts() {
+      try {
+        const hits = [];
+        (state.holdings || []).forEach(h => {
+          if (!h || !(h.alert > 0) || !(h.price > 0)) return;
+          const isTarget = h.cost > 0 ? h.alert > h.cost : false;
+          const triggered = isTarget ? (h.price >= h.alert) : (h.price <= h.alert);
+          if (!triggered) {
+            if (sessionTriggeredAlerts[h.sym] === h.alert) delete sessionTriggeredAlerts[h.sym];
+            return;
+          }
+          const msg = isTarget
+            ? `🎯 ${h.sym} وصل للهدف ${h.price.toFixed(2)} ج.م (التنبيه ${h.alert.toFixed(2)})`
+            : `🔔 ${h.sym} عند مستوى التنبيه ${h.price.toFixed(2)} ج.م (≤ ${h.alert.toFixed(2)})`;
+          hits.push({ sym: h.sym, alert: h.alert, msg });
+          if (sessionTriggeredAlerts[h.sym] !== h.alert) {
+            sessionTriggeredAlerts[h.sym] = h.alert;
+            if (typeof showToast === 'function') showToast(msg);
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try { new Notification(`تنبيه بصيرة: ${h.sym}`, { body: msg }); } catch (_) {}
+            }
+          }
+        });
+        let banner = $('liveAlertBanner');
+        if (!banner && $('headerAlert') && $('headerAlert').parentElement) {
+          banner = document.createElement('div');
+          banner.id = 'liveAlertBanner';
+          banner.className = 'hidden mt-2 px-3 py-2 rounded-xl text-xs font-bold border border-amber-500/35 bg-amber-500/10 text-amber-200 flex flex-wrap items-center justify-between gap-2';
+          $('headerAlert').parentElement.appendChild(banner);
+        }
+        if (banner) {
+          if (hits.length) {
+            banner.innerHTML = `<span>${hits.map(x => esc(x.msg)).join(' · ')}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-[11px] opacity-80 hover:opacity-100">إخفاء</button>`;
+            banner.classList.remove('hidden');
+          } else {
+            banner.classList.add('hidden');
+          }
+        }
+      } catch (_) {}
+    }
+
     function saveState() {
       try {
         state.updatedAt = Date.now();
@@ -2188,6 +2245,7 @@
       if ($('navHoldingsLabel')) $('navHoldingsLabel').textContent = `الأسهم والصفقات (${totals.enriched.length})`;
       renderPulseBar(totals);
       renderOverview(totals);
+      checkPriceAlerts();
       renderHoldingsTable(totals);
       populateSelects(totals);
       renderTradeLog();
@@ -5260,6 +5318,8 @@
           h.qty -= q;
           if (syncPx) h.price = p;
           state.capital.cash = (+state.capital.cash || 0) + netProceeds;
+          state.capital.realized = Math.round(((+state.capital.realized || 0) + realizedPnl) * 100) / 100;
+          recordProfitInWlt1(h.sym, q, p, realizedPnl);
           if (h.qty === 0) state.holdings = state.holdings.filter(x => x.sym !== h.sym);
         }
         state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, realizedPnl, time: new Date().toISOString() });
@@ -5523,6 +5583,9 @@
           h.cost = Math.max(0, +$('edCost').value || 0);
           h.price = Math.max(0, +$('edPrice').value || 0);
           h.alert = Math.max(0, +$('edAlert').value || 0);
+          if (h.alert > 0 && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            try { Notification.requestPermission(); } catch (_) {}
+          }
           h.note = ($('edNote').value || '').trim();
           saveState(); closeModal(); renderAll(); showToast(`✔ تم تحديث ${h.sym}`);
         };
@@ -5998,11 +6061,12 @@
 
     // ============ BIOMETRIC (WEBAUTHN) & PIN LOCK ============
     const SEC_KEY = 'basira_security_v1';
+    try { localStorage.setItem('basira_url', location.href.split(/[?#]/)[0]); } catch (_) {}
     let secState = loadSecState();
     let enteredPin = '';
     let lastActiveTs = Date.now();
-    let pinFailCount = 0;
-    let pinCooldownUntil = 0;
+    let pinFailCount = Number(secState.fail) || 0;
+    let pinCooldownUntil = Number(secState.until) || 0;
     let pinCooldownTimer = null;
 
     function loadSecState() {
@@ -6094,7 +6158,7 @@
         if (rem <= 0) {
           clearInterval(pinCooldownTimer);
           pinCooldownTimer = null;
-          pinFailCount = 0;
+          pinFailCount = 0; secState.fail = 0; secState.until = 0; saveSecState();
           if ($('lockErrorMsg')) $('lockErrorMsg').textContent = '';
         } else if ($('lockErrorMsg')) {
           $('lockErrorMsg').textContent = `محاولات متعددة خاطئة — انتظر ${rem} ثانية`;
@@ -6105,7 +6169,13 @@
     function showLockScreen(autoBio = true) {
       if (!secState.enabled || !secState.pinHash) return;
       enteredPin = '';
-      $('lockErrorMsg').textContent = '';
+      if (pinCooldownUntil > Date.now()) {
+        startCooldownTicker();
+      } else if (pinFailCount > 0 && pinFailCount < 5) {
+        $('lockErrorMsg').textContent = `رقم المرور غير صحيح (${pinFailCount}/5)`;
+      } else {
+        $('lockErrorMsg').textContent = '';
+      }
       renderPinDots();
       const bioBtn = $('btnBioUnlock');
       bioBtn.classList.toggle('opacity-35', !secState.bioEnabled);
@@ -6121,7 +6191,7 @@
 
     function hideLockScreen() {
       enteredPin = '';
-      pinFailCount = 0;
+      pinFailCount = 0; secState.fail = 0; secState.until = 0; saveSecState();
       pinCooldownUntil = 0;
       if (pinCooldownTimer) { clearInterval(pinCooldownTimer); pinCooldownTimer = null; }
       $('lockOverlay').classList.add('hidden');
@@ -6148,6 +6218,7 @@
           showToast('🔓 تم فتح المحفظة بنجاح');
         } else {
           pinFailCount++;
+          secState.fail = pinFailCount; if (pinFailCount >= 5) secState.until = Date.now() + 30000; saveSecState();
           haptic([45, 30, 45]);
           $('pinDotsWrap').classList.add('shake-x');
           if (pinFailCount >= 5) {

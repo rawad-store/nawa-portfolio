@@ -22,6 +22,7 @@ async function trimCache(cache) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    await cache.add(new URL('./index.html', BASE_URL).href);
     await Promise.allSettled([...SHELL_URLS, ...CDN_URLS].map(u => cache.add(u)));
     await self.skipWaiting();
   })());
@@ -30,7 +31,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('basira-') && k !== CACHE_NAME).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -39,7 +40,7 @@ self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data && event.data.type === 'CLEAR_CACHE') {
-    event.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
+    event.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('basira-')).map(k => caches.delete(k)))));
   }
 });
 

@@ -1111,6 +1111,7 @@
               <div>
                 <div class="text-sm font-bold">🔐 قفل التطبيق (البصمة ورقم المرور)</div>
                 <div id="secStatusText" class="text-xs mt-0.5" style="color: var(--muted)">غير مفعّل حالياً</div>
+                <div class="text-[11px] mt-0.5" style="color: var(--muted)">يمنع التصفح العابر ولا يشفّر البيانات</div>
               </div>
               <span id="secBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400">مفتوح</span>
             </div>
@@ -1468,7 +1469,13 @@
         if (!w || typeof w !== 'object') return;
         w.tx = Array.isArray(w.tx) ? w.tx : [];
         const dt = new Date().toISOString().slice(0, 10);
-        w.tx.push(['Profit', dt, `إغلاق ${sym} (${qty} × ${Number(price).toFixed(2)})`, 0, 0, pnl]);
+        const normSym = String(sym || '').trim().toUpperCase();
+        const pxStr = Number(price).toFixed(2);
+        const recId = `${normSym}|${dt}|${qty}|${pxStr}|${pnl}`;
+        const desc = `إغلاق ${sym} (${qty} × ${pxStr})`;
+        const isDup = w.tx.some(x => Array.isArray(x) && x[0] === 'Profit' && x[1] === dt && x[2] === desc && Math.round((Number(x[5]) || 0) * 100) / 100 === pnl && recId === `${normSym}|${x[1]}|${qty}|${pxStr}|${Math.round((Number(x[5]) || 0) * 100) / 100}`);
+        if (isDup) return;
+        w.tx.push(['Profit', dt, desc, 0, 0, pnl]);
         localStorage.setItem('wlt1', JSON.stringify(w));
       } catch (_) {}
     }
@@ -1728,7 +1735,27 @@
       throw new Error('تعذر جلب صفحة حركة المستثمرين');
     }
 
+    function isValidFlowRow(row) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return false;
+      const ds = String(row.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return false;
+      const [yy, mm, dd] = ds.split('-').map(Number);
+      const dt = new Date(Date.UTC(yy, mm - 1, dd));
+      if (dt.getUTCFullYear() !== yy || dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd) return false;
+      const numKeys = ['eg', 'ar', 'fo', 'inst', 'ind', 'egx30', 'egx70', 'turn', 'turnoverB', 'egy', 'arab', 'foreign'];
+      for (const k of numKeys) {
+        if (row[k] !== undefined && row[k] !== null) {
+          if (typeof row[k] !== 'number' || !Number.isFinite(row[k]) || Math.abs(row[k]) >= 1e6) return false;
+        }
+      }
+      return true;
+    }
+
     function upsertFlowRow(row) {
+      if (!isValidFlowRow(row)) {
+        if (typeof showToast === 'function') showToast('⚠ تم تجاهل صف حركة مستثمرين غير صالح', true);
+        return false;
+      }
       const idx = state.flows.findIndex(r => r.date === row.date);
       if (idx >= 0) state.flows[idx] = Object.assign({}, state.flows[idx], row);
       else state.flows.push(row);
@@ -1736,6 +1763,7 @@
       state.flows = state.flows.slice(-60);
       saveState();
       renderFlowsTab();
+      return true;
     }
 
     function cairoDateStr(d = new Date()) {
@@ -5057,22 +5085,6 @@
           } catch (_) {}
         }
 
-        // 3. مسح احتياطي لأي مفاتيح محفظة مشتركة أخرى في localStorage
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (!k || k === STORAGE_KEY || k === SEC_KEY || k === 'u_flows_v1') continue;
-            const raw = localStorage.getItem(k);
-            if (!raw || raw[0] !== '{') continue;
-            const obj = JSON.parse(raw);
-            if (obj && ((Array.isArray(obj.tx) && obj.egx) || obj.capital || (obj.ops != null && obj.monthly != null) || (obj.opsDeposits != null && obj.monthlyIncome != null))) {
-              if (applyExternalPortfolioPayload(obj, `بيانات المحفظة المشتركة (${k})`)) {
-                if (!silent) showToast(`✔ تمت المزامنة من بيانات المحفظة المشتركة (${k})`);
-                return true;
-              }
-            }
-          }
-        } catch (_) {}
 
         if (!silent) {
           if ($('capGitHubStatus')) $('capGitHubStatus').textContent = 'لم يُعثر على بيانات wlt1 أو ملف محفظتي تلقائياً — أدخل رابط index.html أو JSON على GitHub أعلاه ثم اضغط جلب.';
@@ -6090,7 +6102,7 @@
     let pinCooldownTimer = null;
 
     function loadSecState() {
-      const def = { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null, autoLockMs: 180000 };
+      const def = { enabled: false, pinHash: null, pinSalt: null, pinIter: 200000, pinHash2: null, pinLen: 4, bioEnabled: false, credId: null, autoLockMs: 180000, fail: 0, until: 0 };
       try {
         const raw = localStorage.getItem(SEC_KEY);
         if (!raw) return def;
@@ -6108,6 +6120,10 @@
       try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
     }
 
+    function hasPinConfigured() {
+      return !!(secState.enabled && (secState.pinHash2 || secState.pinHash));
+    }
+
     async function hashPin(pin) {
       const str = 'basira_salt_v1_' + String(pin);
       try {
@@ -6119,6 +6135,44 @@
       let h = 2166136261;
       for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
       return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    async function hashPinPbkdf2(pin, saltB64, iter = 200000) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64uDec(saltB64), iterations: iter }, key, 256);
+      return b64uEnc(bits);
+    }
+
+    async function setNewPinSecret(pin) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const saltB64 = b64uEnc(salt);
+      const iter = 200000;
+      const hash2 = await hashPinPbkdf2(pin, saltB64, iter);
+      secState.pinSalt = saltB64;
+      secState.pinIter = iter;
+      secState.pinHash2 = hash2;
+      secState.pinHash = null;
+    }
+
+    async function verifyPin(pin) {
+      if (secState.pinHash2 && secState.pinSalt) {
+        try {
+          const h2 = await hashPinPbkdf2(pin, secState.pinSalt, Number(secState.pinIter) || 200000);
+          return h2 === secState.pinHash2;
+        } catch (_) { return false; }
+      }
+      if (secState.pinHash) {
+        const h1 = await hashPin(pin);
+        if (h1 === secState.pinHash) {
+          try {
+            await setNewPinSecret(pin);
+            saveSecState();
+          } catch (_) {}
+          return true;
+        }
+      }
+      return false;
     }
 
     function b64uEnc(buf) {
@@ -6139,7 +6193,7 @@
       const btnSetup = $('btnSetupPin');
       const autoSel = $('secAutoLockSelect');
       if (!txt || !bdg) return;
-      if (secState.enabled && secState.pinHash) {
+      if (hasPinConfigured()) {
         txt.textContent = secState.bioEnabled
           ? `مفعّل: رقم مرور (${secState.pinLen} أرقام) + البصمة`
           : `مفعّل: رقم مرور (${secState.pinLen} أرقام)`;
@@ -6187,7 +6241,7 @@
     }
 
     function showLockScreen(autoBio = true) {
-      if (!secState.enabled || !secState.pinHash) return;
+      if (!hasPinConfigured()) return;
       enteredPin = '';
       if (pinCooldownUntil > Date.now()) {
         startCooldownTicker();
@@ -6232,8 +6286,8 @@
       $('lockErrorMsg').textContent = '';
       renderPinDots();
       if (enteredPin.length === targetLen) {
-        const h = await hashPin(enteredPin);
-        if (h === secState.pinHash) {
+        const ok = await verifyPin(enteredPin);
+        if (ok) {
           hideLockScreen();
           showToast('🔓 تم فتح المحفظة بنجاح');
         } else {
@@ -6257,7 +6311,7 @@
     }
 
     async function registerBiometric() {
-      if (!secState.enabled || !secState.pinHash) {
+      if (!hasPinConfigured()) {
         return showToast('عيّن رقم مرور أولاً ثم فعّل البصمة', true);
       }
       if (!window.PublicKeyCredential || !navigator.credentials) {
@@ -6324,7 +6378,7 @@
     }
 
     function openPinSetupModal() {
-      const hasPin = !!(secState.enabled && secState.pinHash);
+      const hasPin = hasPinConfigured();
       openModal(hasPin ? 'تغيير رقم مرور القفل' : 'تعيين رقم مرور القفل', `
         <p class="text-xs" style="color:var(--muted)">اختر رقم مرور من 4 إلى 6 أرقام لحماية محفظتك عند فتح التطبيق.</p>
         ${hasPin ? `
@@ -6334,6 +6388,7 @@
           </div>
         ` : ''}
         <div>
+          <p class="text-[11px] mb-2" style="color: var(--muted)">يمنع التصفح العابر ولا يشفّر البيانات</p>
           <label class="block text-xs mb-1">رقم المرور الجديد (4–6 أرقام)</label>
           <input id="inpNewPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" class="inp ltr text-center tracking-widest text-lg" placeholder="••••" />
         </div>
@@ -6350,7 +6405,7 @@
       const submitPin = async () => {
         if (hasPin) {
           const cur = ($('inpCurPin').value || '').trim();
-          if ((await hashPin(cur)) !== secState.pinHash) {
+          if (!(await verifyPin(cur))) {
             return showToast('رقم المرور الحالي غير صحيح', true);
           }
         }
@@ -6358,7 +6413,7 @@
         const p2 = ($('inpConfirmPin').value || '').trim();
         if (!/^\d{4,6}$/.test(p1)) return showToast('أدخل من 4 إلى 6 أرقام إنجليزية فقط', true);
         if (p1 !== p2) return showToast('رقم المرور غير متطابق', true);
-        secState.pinHash = await hashPin(p1);
+        await setNewPinSecret(p1);
         secState.pinLen = p1.length;
         secState.enabled = true;
         saveSecState();
@@ -6392,7 +6447,7 @@
       $('lockErrorMsg').textContent = '';
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       state = cloneSeed();
-      secState = Object.assign(secState, { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null });
+      secState = Object.assign(secState, { enabled: false, pinHash: null, pinSalt: null, pinIter: 200000, pinHash2: null, pinLen: 4, bioEnabled: false, credId: null, fail: 0, until: 0 });
       saveSecState();
       if ($('lockResetConfirm')) $('lockResetConfirm').classList.add('hidden');
       updateSecurityUI();
@@ -6447,8 +6502,8 @@
       $('btnCancelDisableLock').onclick = closeModal;
       const doDisable = async () => {
         const p = ($('inpDisablePin').value || '').trim();
-        if ((await hashPin(p)) !== secState.pinHash) return showToast('رقم المرور غير صحيح', true);
-        secState = Object.assign(secState, { enabled: false, pinHash: null, pinLen: 4, bioEnabled: false, credId: null });
+        if (!(await verifyPin(p))) return showToast('رقم المرور غير صحيح', true);
+        secState = Object.assign(secState, { enabled: false, pinHash: null, pinSalt: null, pinIter: 200000, pinHash2: null, pinLen: 4, bioEnabled: false, credId: null, fail: 0, until: 0 });
         saveSecState(); updateSecurityUI(); closeModal(); showToast('🔓 تم إيقاف قفل الأمان');
       };
       $('btnConfirmDisableLock').onclick = doDisable;
@@ -6467,7 +6522,12 @@
       }
     });
     updateSecurityUI();
-    if (secState.enabled && secState.pinHash) {
+    if (pinCooldownUntil > Date.now()) {
+      secState.until = pinCooldownUntil;
+    } else if (secState.until && secState.until <= Date.now()) {
+      secState.until = 0; secState.fail = 0; pinFailCount = 0; pinCooldownUntil = 0; saveSecState();
+    }
+    if (hasPinConfigured()) {
       showLockScreen(true);
     }
 

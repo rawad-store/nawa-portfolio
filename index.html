@@ -2750,8 +2750,8 @@
       const rawHtml = post.content && post.content.rendered ? post.content.rendered : '';
       const plain = rawHtml.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
       const full = title + '\n' + plain;
-      if (!/(اختتم|اختتمت|ختام تعاملات|أغلقت)/.test(full)) return null;
-      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(full)) return null;
+      if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي)/.test(full)) return null;
+      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(title)) return null;
 
       const norm = full
         .replace(/[ًٌٍَُِّْـ]/g, '')

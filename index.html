@@ -2785,9 +2785,9 @@
         return null;
       };
 
-      const egG = extractGroup(/المستثمرين المصريين/);
-      const arG = extractGroup(/المستثمرين العرب/);
-      const foG = extractGroup(/المستثمرين الاجانب/);
+      const egG = extractGroup(/(?:المستثمرين\s+)?المصري(?:ين|ون)/);
+      const arG = extractGroup(/(?:المستثمرين\s+)?العرب/);
+      const foG = extractGroup(/(?:المستثمرين\s+)?الاجانب/);
       if ([egG, arG, foG].filter(Boolean).length < 2) return null;
 
       const mIdx = norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
@@ -2824,11 +2824,22 @@
       const meta = getCairoSessionMeta();
       try {
         const hapiQueries = [
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('اختتمت البورصة'),
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('المستثمرين الأجانب')
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=15&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('اختتمت البورصة') + '&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('المستثمرين الأجانب') + '&_fields=id,date,date_gmt,title,content'
         ];
-        const results = await Promise.allSettled(hapiQueries.map(q => fetchTextViaProxy(q)));
+        const fetchHapiFast = async (u) => {
+          const direct = fetch(u, { cache: 'no-store' }).then(async r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const t = await r.text();
+            if (!t || t.trim()[0] !== '[') throw new Error('non-json');
+            return t;
+          });
+          const proxied = fetchTextViaProxy(u);
+          return Promise.any([direct, proxied]);
+        };
+        const results = await Promise.allSettled(hapiQueries.map(q => fetchHapiFast(q)));
         const seenIds = new Set();
         for (const r of results) {
           if (r.status !== 'fulfilled') continue;
@@ -2978,7 +2989,7 @@
       const latest = state.flows.length ? state.flows[state.flows.length - 1] : null;
       $('flowLatestDate').textContent = latest ? `${String(latest.date || '')} • ${String(latest.source || 'محفوظ')}` : 'لا توجد جلسة مسجلة بعد';
 
-      const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)} م`;
+      const sg = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${fmtNum(v, 2)}\u00A0م`;
       if (!latest) {
         $('flowSmartVerdict').innerHTML = `
           <div class="card-soft p-3.5 md:col-span-4 text-xs sm:text-sm" style="color:var(--muted)">
@@ -3009,7 +3020,7 @@
             ? `✔ جلسة اليوم (${meta.todayStr}) محدّثة`
             : meta.isTradingDay && meta.mins < 880
             ? `⏳ جلسة اليوم (${meta.todayStr}) تُجلب تلقائياً بعد 14:40 بتوقيت القاهرة`
-            : `🔄 التحديث التلقائي مفعّل يومياً بعد الإغلاق (آخر جلسة: ${esc(latest.date)})`;
+            : `🔄 التحديث التلقائي مفعّل يومياً بعد الإغلاق (آخر جلسة: <span class="ltr whitespace-nowrap inline-block">${esc(latest.date)}</span>)`;
           $('flow10Intel').innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
@@ -3050,15 +3061,15 @@
             <div class="card-soft p-3.5 lg:col-span-7 space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold">ميزان السيولة الذكية مقابل الأفراد (${intelM.n} جلسات)</span>
-                <span class="ltr text-[11px] font-bold ${intelM.cumFo >= 0 ? 'text-emerald-400' : 'text-rose-400'}">أجانب: ${intelM.cumFo >= 0 ? '+' : ''}${fmtNum(intelM.cumFo, 0)} م</span>
+                <span class="whitespace-nowrap shrink-0 text-[11px] font-bold ${intelM.cumFo >= 0 ? 'text-emerald-400' : 'text-rose-400'}">أجانب: <span class="ltr inline-block">${intelM.cumFo >= 0 ? '+' : ''}${fmtNum(intelM.cumFo, 0)} م</span></span>
               </div>
               <div class="w-full h-3 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
                 <div class="h-full bg-gradient-to-l from-emerald-500 to-teal-400" style="width:${foShare}%"></div>
                 <div class="h-full bg-gradient-to-l from-rose-500 to-amber-500" style="width:${100 - foShare}%"></div>
               </div>
               <div class="flex items-center justify-between text-[11px]" style="color:var(--muted)">
-                <span>أجانب (${intelM.foBuyDays}/${intelM.n} شراء) • مؤسسات: <b class="ltr ${intelM.cumInst >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${intelM.cumInst >= 0 ? '+' : ''}${fmtNum(intelM.cumInst, 0)} م</b></span>
-                <span>الأفراد: <b class="ltr ${intelM.cumInd >= 0 ? 'text-teal-400' : 'text-rose-400'}">${intelM.cumInd >= 0 ? '+' : ''}${fmtNum(intelM.cumInd, 0)} م</b></span>
+                <span>أجانب (${intelM.foBuyDays}/${intelM.n} شراء) • مؤسسات: <b class="ltr ${intelM.cumInst >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${intelM.cumInst >= 0 ? '+' : ''}${fmtNum(intelM.cumInst, 0)} م</b></span>
+                <span>الأفراد: <b class="ltr ${intelM.cumInd >= 0 ? 'text-teal-400' : 'text-rose-400'}">${intelM.cumInd >= 0 ? '+' : ''}${fmtNum(intelM.cumInd, 0)} م</b></span>
               </div>
             </div>
             <div class="card-soft p-3.5 lg:col-span-5 flex flex-col justify-between space-y-1.5">
@@ -3432,10 +3443,10 @@
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-              <div class="card p-2"><div style="color:var(--muted)">صافي الأجانب</div><b class="ltr ${fo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo10 >= 0 ? '+' : ''}${fmtNum(fo10, 0)} م</b></div>
-              <div class="card p-2"><div style="color:var(--muted)">صافي العرب</div><b class="ltr ${ar10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ar10 >= 0 ? '+' : ''}${fmtNum(ar10, 0)} م</b></div>
-              <div class="card p-2"><div style="color:var(--muted)">صافي المصريين</div><b class="ltr ${eg10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${eg10 >= 0 ? '+' : ''}${fmtNum(eg10, 0)} م</b></div>
-              <div class="card p-2"><div style="color:var(--muted)">صافي المؤسسات</div><b class="ltr ${inst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${inst10 >= 0 ? '+' : ''}${fmtNum(inst10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي الأجانب</div><b class="ltr ${fo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo10 >= 0 ? '+' : ''}${fmtNum(fo10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي العرب</div><b class="ltr ${ar10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ar10 >= 0 ? '+' : ''}${fmtNum(ar10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي المصريين</div><b class="ltr ${eg10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${eg10 >= 0 ? '+' : ''}${fmtNum(eg10, 0)} م</b></div>
+              <div class="card p-2"><div style="color:var(--muted)">صافي المؤسسات</div><b class="ltr ${inst10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${inst10 >= 0 ? '+' : ''}${fmtNum(inst10, 0)} م</b></div>
             </div>
           </div>`;
       }
@@ -5311,7 +5322,7 @@
           <div class="card-soft p-3">
             <div class="text-[11px]" style="color:var(--muted)">فلتر السيولة السوقية (EGX)</div>
             <div class="text-sm font-extrabold mt-1 ${cumFo10 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">أجانب 10ج: <span class="ltr">${cumFo10 >= 0 ? '+' : ''}${fmtNum(cumFo10, 0)} م</span></div>
-            <div class="text-[11px] mt-0.5" style="color:var(--muted)">آخر 3 جلسات: <b class="ltr ${fo3 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo3 >= 0 ? '+' : ''}${fmtNum(fo3, 0)} م</b>${lastTurn ? ` • تداول ${lastTurn.toFixed(2)} مليار` : ''}</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--muted)">آخر 3 جلسات: <b class="ltr ${fo3 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fo3 >= 0 ? '+' : ''}${fmtNum(fo3, 0)} م</b>${lastTurn ? ` • تداول ${lastTurn.toFixed(2)} مليار` : ''}</div>
           </div>
         `;
       }
@@ -8156,6 +8167,26 @@
     new MutationObserver(syncMeta).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   syncMeta();
+})();
+</script>
+<script id="bs-self-url-sync">
+(function(){
+  try {
+    if (!/^https?:$/i.test(location.protocol)) return;
+    const cleanUrl = location.href.split('#')[0].split('?')[0];
+    localStorage.setItem('basira_url', cleanUrl);
+    const rawW = localStorage.getItem('wlt1');
+    if (rawW && rawW[0] === '{') {
+      const w = JSON.parse(rawW);
+      if (w && typeof w === 'object') {
+        w.egx = w.egx && typeof w.egx === 'object' ? w.egx : {};
+        if (w.egx.basira_url !== cleanUrl) {
+          w.egx.basira_url = cleanUrl;
+          localStorage.setItem('wlt1', JSON.stringify(w));
+        }
+      }
+    }
+  } catch (_) {}
 })();
 </script>
 </body>

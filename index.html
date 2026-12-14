@@ -3570,7 +3570,7 @@
 
     let isFetchingFlows = false;
     async function fetchInvestorFlows(silent = false) {
-      if (isFetchingFlows) return;
+      if (isFetchingFlows) { if (!silent) showToast('جارٍ جلب حركة المستثمرين بالفعل — لحظة...'); return; }
       isFetchingFlows = true;
       const btnFl = $('btnFetchFlows');
       if (btnFl && !silent) btnFl.disabled = true;
@@ -3584,7 +3584,8 @@
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content',
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=EGX30&_fields=id,date,date_gmt,title,content',
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content'
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content',
+          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content'
         ];
         const fetchHapiFast = async (u) => {
           const direct = fetch(u, { cache: 'no-store' }).then(async r => {
@@ -3626,7 +3627,7 @@
 
         // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
         try {
-          const rssUrls = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/'];
+          const rssUrls = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/', 'https://alborsaanews.com/feed/'];
           const rssRes = await Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null)));
           for (const rr of rssRes) {
             if (rr.status !== 'fulfilled' || !rr.value) continue;
@@ -3657,10 +3658,11 @@
             if (homeHtml) {
               const dSlash = targetD.replace(/-/g, '/');
               const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s]+', 'gi');
-              const links = Array.from(new Set(homeHtml.match(linkRe) || [])).slice(0, 6);
-              for (const lnk of links) {
+              const links = Array.from(new Set(homeHtml.match(linkRe) || [])).slice(0, 4);
+              const arts = await Promise.allSettled(links.map(lnk => fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null)));
+              for (const ar of arts) {
                 try {
-                  const artHtml = await fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null);
+                  const artHtml = ar.status === 'fulfilled' ? ar.value : null;
                   if (!artHtml) continue;
                   const doc = new DOMParser().parseFromString(artHtml, 'text/html');
                   const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
@@ -3678,13 +3680,49 @@
           }
         } catch (_) {}
 
+        const parseEgxOfficialTable = (rawHtml) => {
+          try {
+            const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+            const rows = Array.from(doc.querySelectorAll('tr')).map(tr => Array.from(tr.children).map(c => c.textContent.replace(/[\s,،]+/g, ' ').trim()));
+            const numOf = s => { const m = String(s || '').replace(/\s+/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
+            let eg = null, ar = null, fo = null, egI = null, arI = null, foI = null, egO = null, arO = null, foO = null, sec = 0;
+            for (const r of rows) {
+              const line = r.join(' ');
+              if (/الافراد|الأفراد|Individuals/i.test(line)) { sec = 1; continue; }
+              if (/المؤسسات|Institutions/i.test(line)) { sec = 2; continue; }
+              if (r.length < 4) continue;
+              const lbl = r[0], net = numOf(r[r.length - 1]);
+              if (net == null) continue;
+              const isEg = /مصري|Egyptians/i.test(lbl), isAr = /عرب|Arab(?!.*Non)/i.test(lbl) && !/اجانب|أجانب|Non-Arab/i.test(lbl), isFo = /اجانب|أجانب|Foreigners/i.test(lbl);
+              if (!isEg && !isAr && !isFo) continue;
+              if (sec === 0) { if (isEg && eg == null) eg = net; else if (isAr && ar == null) ar = net; else if (isFo && fo == null) fo = net; }
+              else if (sec === 1) { if (isEg && egI == null) egI = net; else if (isAr && arI == null) arI = net; else if (isFo && foI == null) foI = net; }
+              else if (sec === 2) { if (isEg && egO == null) egO = net; else if (isAr && arO == null) arO = net; else if (isFo && foO == null) foO = net; }
+            }
+            if ([eg, ar, fo].filter(x => x != null).length >= 2) {
+              const r3 = v => v == null ? null : Math.round(v * 1000) / 1000;
+              const inst = (egO != null || arO != null || foO != null) ? r3((egO || 0) + (arO || 0) + (foO || 0)) : null;
+              const ind = (egI != null || arI != null || foI != null) ? r3((egI || 0) + (arI || 0) + (foI || 0)) : null;
+              return { date: meta.lastCompleted, eg: r3(eg || 0), ar: r3(ar || 0), fo: r3(fo || 0), inst, ind, egI: r3(egI), egO: r3(egO), arI: r3(arI), arO: r3(arO), foI: r3(foI), foO: r3(foO), source: 'البورصة المصرية (رسمي)' };
+            }
+          } catch (_) {}
+          return null;
+        };
         const targets = [
           state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
+          'https://www.egx.com.eg/en/InvestorsTypePieChart.aspx',
           'https://www.mubasher.info/markets/EGX'
         ];
         for (const u of targets) {
           try {
             const raw = await fetchTextViaProxy(u);
+            const tblRow = u.includes('egx.com.eg') ? parseEgxOfficialTable(raw) : null;
+            if (tblRow && upsertFlowRow(tblRow)) {
+              state.flowsLastAutoDate = meta.todayStr;
+              saveState();
+              if (!silent) showToast(`✔ تم تحديث حركة المستثمرين من البورصة المصرية (${tblRow.date})`);
+              return;
+            }
             let txt = raw;
             if (/<\/?(html|body|table|tr)/i.test(raw)) {
               const doc = new DOMParser().parseFromString(raw, 'text/html');
@@ -3712,7 +3750,7 @@
         if (!silent) {
           showToast(updatedCount > 0
             ? `تم فحص المصادر (أحدث جلسة منشورة حتى الآن: ${maxFetchedDate})`
-            : 'أحدث الجلسات الموثقة معروضة بالفعل — ستُعاد المحاولة تلقائياً عند نشر الإغلاق');
+            : '⚠ تعذّر جلب جلسة جديدة من المصادر — تحقق من البروكسي أو استخدم اللصق اليدوي');
         }
       } finally {
         isFetchingFlows = false;
@@ -10246,6 +10284,26 @@ h1, h2, h3, h4 {
     };
   }
   setTimeout(renderBasiraAlerts, 350);
+})();
+</script>
+<script id="bs-v97-version-badge">
+(function(){
+  const APP_VER = 'v97';
+  window.__bsAppVersion = APP_VER;
+  function paintVer(){
+    const hdr = document.querySelector('header, .sticky');
+    if (hdr && !document.getElementById('bsAppVerBadge')) {
+      const sp = document.createElement('span');
+      sp.id = 'bsAppVerBadge';
+      sp.textContent = APP_VER;
+      sp.title = 'رقم إصدار تطبيق بصيرة';
+      sp.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border border-teal-500/30 bg-teal-500/10 text-teal-400 ms-1.5';
+      const h1 = hdr.querySelector('h1, #hdrTitle, .font-bold') || hdr;
+      h1.appendChild(sp);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintVer);
+  else setTimeout(paintVer, 120);
 })();
 </script>
 </body>

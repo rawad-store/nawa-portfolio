@@ -8230,20 +8230,25 @@
     });
 
     try {
+      const maybeAutoFlows = () => {
+        try {
+          if (document.hidden || navigator.onLine === false) return;
+          const m = getCairoSessionMeta();
+          const ld = state.flows.length ? state.flows[state.flows.length - 1].date : '';
+          if (ld < m.lastCompleted || (m.isTradingDay && m.mins >= 880 && ld < m.todayStr)) {
+            fetchInvestorFlows(true);
+          }
+        } catch (_) {}
+      };
       const meta = getCairoSessionMeta();
       const latestDate = state.flows.length ? state.flows[state.flows.length - 1].date : '';
       if ((latestDate < meta.lastCompleted || (meta.isTradingDay && meta.mins >= 880 && state.flowsLastAutoDate !== meta.todayStr)) && navigator.onLine !== false) {
         setTimeout(() => fetchInvestorFlows(true), 1200);
       }
-      setInterval(() => {
-        try {
-          const m = getCairoSessionMeta();
-          const ld = state.flows.length ? state.flows[state.flows.length - 1].date : '';
-          if (m.isTradingDay && m.mins >= 880 && ld < m.todayStr && navigator.onLine !== false) {
-            fetchInvestorFlows(true);
-          }
-        } catch (_) {}
-      }, 1800000);
+      window.addEventListener('pageshow', e => { if (e && e.persisted) maybeAutoFlows(); });
+      window.addEventListener('online', maybeAutoFlows);
+      document.addEventListener('visibilitychange', maybeAutoFlows);
+      setInterval(maybeAutoFlows, 600000);
     } catch (_) {}
 
     $('btnAutoToggle').addEventListener('click', () => {

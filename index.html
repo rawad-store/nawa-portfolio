@@ -3335,6 +3335,7 @@
       let s = String(raw || '')
         .replace(/[ًٌٍَُِّْـ]/g, '')
         .replace(/[إأآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
         .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d))
         .replace(/٬/g, '')
         .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -3488,12 +3489,13 @@
           .replace(/<[^>]+>/g, ' ')
       );
       const full = title + '\n' + plain;
-      if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي)/.test(full)) return null;
-      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(title)) return null;
+      if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي|نهاية تعاملات|بنهاية تعاملات|بنهاية جلسة|نهاية جلسة)/.test(full)) return null;
+      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|مستهل تعاملات|اول ساعة|أول ساعة|التعاملات الصباحية)/.test(title)) return null;
 
       const norm = full
         .replace(/[ًٌٍَُِّْـ]/g, '')
         .replace(/[إأآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
         .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d))
         .replace(/٬/g, '')
         .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -3505,7 +3507,7 @@
           const s = /بيع|مبيعات/.test(mClause[1] || '') ? -1 : /شراء|مشتريات/.test(mClause[1] || '') ? 1 : (defaultSell ? -1 : 1);
           return +(parseFloat(mClause[2]) * mul(mClause[3]) * s).toFixed(3);
         }
-        const mOpp = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?صافي\\s*(شراء|مشتريات|بيع|مبيعات)\\s*(?:من|ل)\\s*' + roleWord));
+        const mOpp = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?صافي\\s*(شراء|مشتريات|بيع|مبيعات)\\s*(?:من|ل)?\\s*(?:' + roleWord + '|' + roleWord.replace(/^ال/, 'لل') + ')'));
         if (mOpp) {
           const s = /بيع|مبيعات/.test(mOpp[3]) ? -1 : 1;
           return +(parseFloat(mOpp[1]) * mul(mOpp[2]) * s).toFixed(3);
@@ -3518,15 +3520,21 @@
       };
       const extractGroup = (rxGrp) => {
         const segs = norm.split(/\n|\.(?=\s|$)/);
+        const rxMain = /صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:اجمالي(?:ة|ا)?\s*)?(?:بقيمة|قيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالي(?:ة|ا)?\s*)?(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/;
         for (const seg of segs) {
-          if (!rxGrp.test(seg)) continue;
-          const mMain = seg.match(/صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:اجمالي(?:ة|ا)?\s*)?(?:بقيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالي(?:ة|ا)?\s*)?(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
+          const mg = seg.match(rxGrp);
+          if (!mg) continue;
+          const gIdx = mg.index || 0;
+          const tail = seg.slice(gIdx);
+          const mMain = tail.match(rxMain) || seg.match(rxMain);
           if (!mMain) continue;
-          const head = seg.slice(0, (mMain.index || 0) + mMain[0].length);
-          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع|مال [^\n]{0,20} للبيع/.test(head);
+          const isTail = tail.match(rxMain) === mMain || (tail.match(rxMain) && mMain[0] === tail.match(rxMain)[0]);
+          const mAbsEnd = isTail ? gIdx + (mMain.index || 0) + mMain[0].length : (mMain.index || 0) + mMain[0].length;
+          const head = seg.slice(Math.max(0, gIdx - 40), mAbsEnd);
+          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع|مال [^\n]{0,45} للبيع/.test(head);
           const total = parseFloat(mMain[1]) * mul(mMain[2]) * (isSell ? -1 : 1);
-          const ind = extractSub(seg, 'الافراد', isSell);
-          const inst = extractSub(seg, 'المؤسسات', isSell);
+          const ind = extractSub(tail, 'الافراد', isSell);
+          const inst = extractSub(tail, 'المؤسسات', isSell);
           return { total: +total.toFixed(3), ind, inst };
         }
         return null;
@@ -3537,8 +3545,8 @@
       const foG = extractGroup(/(?:المستثمرين\s+)?الاجانب/);
       if ([egG, arG, foG].filter(Boolean).length < 2) return null;
 
-      const mIdx = norm.match(/EGX30[\s\S]{0,120}?عند\s*مستوى\s*(\d{4,6}(?:\.\d+)?)\s*نقط/i) || norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
-      const mTurn = norm.match(/تداولات البورصة المصرية\s*(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
+      const mIdx = norm.match(/EGX30[\s\S]{0,120}?عند\s*مستو[ىي]\s*(\d{4,6}(?:\.\d+)?)\s*نقط/i) || norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
+      const mTurn = norm.match(/(?:تداولات البورصة المصرية|التداولات|تداولات الاسهم|قيم التداول|اجمالي التداول|السيولة)[^\d\n]{0,30}(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
       const eg = egG ? egG.total : +(-((arG?.total || 0) + (foG?.total || 0))).toFixed(3);
       const ar = arG ? arG.total : +(-((egG?.total || 0) + (foG?.total || 0))).toFixed(3);
       const fo = foG ? foG.total : +(-((egG?.total || 0) + (arG?.total || 0))).toFixed(3);
@@ -3576,15 +3584,18 @@
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content&_cb=' + cb,
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
-          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=15&_fields=id,date,date_gmt,title,content&_cb=' + cb
+          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=15&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('المستثمرين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb
         ];
         const fetchHapiFast = async (u) => {
-          const direct = fetch(u, { cache: 'no-store' }).then(async r => {
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), 6500);
+          const direct = fetch(u, { signal: ctrl.signal, cache: 'no-store' }).then(async r => {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const t = await r.text();
             if (!t || t.trim()[0] !== '[') throw new Error('non-json');
             return t;
-          });
+          }).finally(() => clearTimeout(tm));
           const proxied = fetchTextViaProxy(u, txt => { const t = (txt || '').trim(); return t[0] === '[' ? t : null; });
           return Promise.any([direct, proxied]);
         };
@@ -3618,8 +3629,9 @@
 
         // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
         try {
-          const rssUrls = ['https://hapijournal.com/feed/?_cb=' + cb, 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/?_cb=' + cb, 'https://alborsaanews.com/feed/?_cb=' + cb];
-          const rssJsonUrls = rssUrls.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
+          const rssBase = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/', 'https://alborsaanews.com/feed/'];
+          const rssUrls = rssBase.map(u => u + '?_cb=' + cb);
+          const rssJsonUrls = rssBase.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
           const [rssRes, rssJsonRes] = await Promise.all([
             Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null))),
             Promise.allSettled(rssJsonUrls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)))
@@ -3628,7 +3640,7 @@
             if (rj.status !== 'fulfilled' || !rj.value || rj.value.status !== 'ok' || !Array.isArray(rj.value.items)) continue;
             for (const it of rj.value.items) {
               let iso = '';
-              if (it.pubDate) { const dt = new Date(String(it.pubDate).replace(' ', 'T') + 'Z'); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
+              if (it.pubDate) { const ps = String(it.pubDate).trim(); const dt = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(ps) ? ps.replace(' ', 'T') + 'Z' : ps); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
               const parsed = parseHapiClosingPost({ date: iso, title: { rendered: it.title || '' }, content: { rendered: it.content || it.description || '' } });
               if (parsed && upsertFlowRow(parsed)) {
                 updatedCount++;
@@ -3661,30 +3673,96 @@
           }
           if (!maxFetchedDate || maxFetchedDate < meta.lastCompleted) {
             const targetD = meta.lastCompleted;
-            const homeHtml = await Promise.any([
+            const jinaFetch = (u, chk = 'hapijournal.com') => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 8000); return fetch('https://r.jina.ai/' + u, { cache: 'no-store', signal: ac.signal }).then(async r => { clearTimeout(tm); if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes(chk)) throw Error('bad'); return t; }).catch(e => { clearTimeout(tm); throw e; }); };
+            const homePages = await Promise.allSettled([
               fetchTextViaProxy('https://hapijournal.com/', txt => (txt && txt.includes('hapijournal.com')) ? txt : null),
-              fetch('https://r.jina.ai/https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/', { cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes('hapijournal.com')) throw Error('bad'); return t; })
+              jinaFetch('https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/'),
+              jinaFetch('https://hapijournal.com/')
             ]);
-            if (homeHtml) {
+            const homeCombined = homePages.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value).join('\n');
+            if (homeCombined) {
               const dSlash = targetD.replace(/-/g, '/');
-              const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s]+', 'gi');
-              const links = Array.from(new Set(homeHtml.match(linkRe) || [])).slice(0, 4);
-              const arts = await Promise.allSettled(links.map(lnk => Promise.any([fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null), fetch('https://r.jina.ai/' + lnk, { cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes('المستثمرين')) throw Error('no'); return t; })])));
-              for (const ar of arts) {
-                try {
-                  const artHtml = ar.status === 'fulfilled' ? ar.value : null;
-                  if (!artHtml) continue;
-                  const doc = new DOMParser().parseFromString(artHtml, 'text/html');
-                  const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
-                  const bodyHtml = (doc.querySelector('article,.entry-content,.post-content')?.innerHTML || doc.body?.innerHTML || '');
-                  const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: h1 }, content: { rendered: bodyHtml } });
-                  if (parsed && upsertFlowRow(parsed)) {
-                    state.flowsLastAutoDate = meta.todayStr;
-                    saveState();
-                    if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من مقال حابي`);
-                    return;
+              const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s)\\]]+', 'gi');
+              const rawLinks = (homeCombined.match(linkRe) || []).map(u => u.replace(/[).,;\]]+$/, ''));
+              const scoreLnk = u => {
+                let d = u; try { d = decodeURIComponent(u); } catch (_) {}
+                let sc = 0;
+                if (/(مؤشر|البورصة|الثلاثيني|اختتمت|أنهت|EGX|تراجع|صعود|ارتفاع|انخفاض|أداء|تعاملات)/.test(d)) sc += 10;
+                if (/(الصباحية|مستهل|منتصف)/.test(d)) sc -= 15;
+                return sc;
+              };
+              const links = Array.from(new Set(rawLinks)).sort((a, b) => scoreLnk(b) - scoreLnk(a)).slice(0, 12);
+              const extractArt = (raw) => {
+                if (!raw) return null;
+                if (/^Title:\s/m.test(raw) || !/<(html|body|article|div|p)\b/i.test(raw)) {
+                  const tm = raw.match(/^Title:\s*(.+)$/m);
+                  const h1 = tm ? tm[1].replace(/\s*-\s*جريدة حابي.*$/, '').trim() : '';
+                  const idxMc = raw.indexOf('Markdown Content:');
+                  const md = (idxMc >= 0 ? raw.slice(idxMc + 17) : raw)
+                    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+                    .replace(/[*_#`>]/g, ' ');
+                  return { h1, bodyHtml: md.split(/\r?\n/).map(l => '<p>' + l + '</p>').join('') };
+                }
+                const doc = new DOMParser().parseFromString(raw, 'text/html');
+                const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
+                const bodyHtml = (doc.querySelector('article,.entry-content,.post-content')?.innerHTML || doc.body?.innerHTML || '');
+                return { h1, bodyHtml };
+              };
+              for (let i = 0; i < links.length; i += 4) {
+                const batch = links.slice(i, i + 4);
+                const arts = await Promise.allSettled(batch.map(lnk => Promise.any([
+                  fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null),
+                  jinaFetch(lnk, 'المستثمرين')
+                ])));
+                for (const ar of arts) {
+                  try {
+                    const artHtml = ar.status === 'fulfilled' ? ar.value : null;
+                    const ext = extractArt(artHtml);
+                    if (!ext) continue;
+                    const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: ext.h1 }, content: { rendered: ext.bodyHtml } });
+                    if (parsed && upsertFlowRow(parsed)) {
+                      state.flowsLastAutoDate = meta.todayStr;
+                      saveState();
+                      if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من مقال حابي`);
+                      return;
+                    }
+                  } catch (_) {}
+                }
+              }
+              // 1d) Fallback: Al-Borsa homepage / Jina scrape for today's closing flow report
+              const borsaPages = await Promise.allSettled([
+                fetchTextViaProxy('https://alborsaanews.com/', txt => (txt && txt.includes('alborsaanews.com')) ? txt : null),
+                jinaFetch('https://alborsaanews.com/', 'alborsaanews.com')
+              ]);
+              const borsaCombined = borsaPages.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value).join('\n');
+              if (borsaCombined) {
+                const bRe = new RegExp('https?:\\/\\/alborsaanews\\.com\\/' + dSlash + '\\/[^"\'<>\\s)\\]]+', 'gi');
+                const bRaw = (borsaCombined.match(bRe) || []).map(u => u.replace(/[).,;\]]+$/, ''));
+                const bLinks = Array.from(new Set(bRaw)).sort((a, b) => scoreLnk(b) - scoreLnk(a)).slice(0, 10);
+                for (let i = 0; i < bLinks.length; i += 4) {
+                  const batch = bLinks.slice(i, i + 4);
+                  const arts = await Promise.allSettled(batch.map(lnk => Promise.any([
+                    fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null),
+                    jinaFetch(lnk, 'المستثمرين')
+                  ])));
+                  for (const ar of arts) {
+                    try {
+                      const artHtml = ar.status === 'fulfilled' ? ar.value : null;
+                      const ext = extractArt(artHtml);
+                      if (!ext) continue;
+                      const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: ext.h1 }, content: { rendered: ext.bodyHtml } });
+                      if (parsed) {
+                        parsed.source = 'جريدة البورصة (تلقائي)';
+                        if (upsertFlowRow(parsed)) {
+                          state.flowsLastAutoDate = meta.todayStr;
+                          saveState();
+                          if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من جريدة البورصة`);
+                          return;
+                        }
+                      }
+                    } catch (_) {}
                   }
-                } catch (_) {}
+                }
               }
             }
           }
@@ -3700,7 +3778,7 @@
                 return cells.map(c => c.replace(/[,،]+/g, '').trim()).filter(Boolean);
               }).filter(r => r.length >= 1);
             }
-            const numOf = s => { const m = String(s || '').replace(/\s+/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
+            const numOf = s => { const c = String(s || '').replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d)).replace(/[٬,]/g, '').replace(/[−–—]/g, '-').replace(/\s+/g, '').replace(/\((\d+(?:\.\d+)?)\)/g, '-$1'); const m = c.match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
             let eg = null, ar = null, fo = null, egI = null, arI = null, foI = null, egO = null, arO = null, foO = null, sec = 0;
             for (const r of rows) {
               const line = r.join(' ');
@@ -10411,7 +10489,7 @@ h1, h2, h3, h4 {
 </script>
 <script id="bs-v103-version-badge">
 (function(){
-  const APP_VER = 'v103';
+  const APP_VER = 'v104';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');

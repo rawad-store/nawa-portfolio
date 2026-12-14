@@ -3572,11 +3572,11 @@
       try {
         const cb = Date.now();
         const hapiQueries = [
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=EGX30&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content',
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content',
-          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content'
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=20&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=15&_fields=id,date,date_gmt,title,content&_cb=' + cb
         ];
         const fetchHapiFast = async (u) => {
           const direct = fetch(u, { cache: 'no-store' }).then(async r => {
@@ -3618,7 +3618,7 @@
 
         // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
         try {
-          const rssUrls = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/', 'https://alborsaanews.com/feed/'];
+          const rssUrls = ['https://hapijournal.com/feed/?_cb=' + cb, 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/?_cb=' + cb, 'https://alborsaanews.com/feed/?_cb=' + cb];
           const rssJsonUrls = rssUrls.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
           const [rssRes, rssJsonRes] = await Promise.all([
             Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null))),
@@ -10406,9 +10406,9 @@ h1, h2, h3, h4 {
   };
 })();
 </script>
-<script id="bs-v101-version-badge">
+<script id="bs-v102-version-badge">
 (function(){
-  const APP_VER = 'v101';
+  const APP_VER = 'v102';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');

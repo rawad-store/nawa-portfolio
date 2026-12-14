@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none';">
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
@@ -1263,6 +1265,203 @@
       height: 38px !important;
     }
   </style>
+
+<style id="egx-dark-harmony-v67">
+  :root:not([data-theme="light"]),
+  html[data-theme="dark"],
+  body:not(.light-mode) {
+    color-scheme: dark;
+    --dk-canvas: #040812;
+    --dk-surface: #0b1426;
+    --dk-well: #0f1b33;
+    --dk-modal: #111f3a;
+    --dk-ink: #f1f5f9;
+    --dk-ink-2: #cbd5e1;
+    --dk-muted: #94a3b8;
+    --dk-line: rgba(148, 163, 184, 0.16);
+    --dk-line-strong: rgba(45, 212, 191, 0.44);
+    --dk-up: #34d399;
+    --dk-dn: #fb7185;
+    --dk-flow-fo: #06b6d4;
+    --dk-flow-inst: #6366f1;
+    --dk-flow-eg: #f59e0b;
+    scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+    scrollbar-width: thin;
+  }
+  html[data-theme="light"],
+  body.light-mode {
+    color-scheme: light;
+  }
+  body:not(.light-mode) ::selection {
+    background: rgba(20, 184, 166, 0.34);
+    color: #f8fafc;
+  }
+  body:not(.light-mode) select option,
+  body:not(.light-mode) select optgroup {
+    background-color: #0b1426;
+    color: #f1f5f9;
+  }
+  body:not(.light-mode) input:-webkit-autofill,
+  body:not(.light-mode) textarea:-webkit-autofill,
+  body:not(.light-mode) select:-webkit-autofill {
+    -webkit-text-fill-color: #f1f5f9 !important;
+    box-shadow: 0 0 0 1000px #0f1b33 inset !important;
+    border-color: var(--dk-line-strong) !important;
+  }
+  body:not(.light-mode) :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid rgba(45, 212, 191, 0.72);
+    outline-offset: 2px;
+  }
+  body:not(.light-mode) dialog::backdrop {
+    background: rgba(2, 6, 23, 0.76);
+    backdrop-filter: blur(6px);
+  }
+  @media (prefers-contrast: more) {
+    body:not(.light-mode) {
+      --dk-muted: #cbd5e1;
+      --dk-line: rgba(203, 213, 225, 0.34);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+</style>
+<script>
+(function(){
+  function syncThemeMeta(){
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light' ||
+      (document.body && document.body.classList.contains('light-mode'));
+    var color = isLight ? '#f4f7fb' : '#040812';
+    document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    metas.forEach(function(m){ if (!m.getAttribute('media')) m.setAttribute('content', color); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncThemeMeta);
+  else syncThemeMeta();
+  new MutationObserver(syncThemeMeta).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+})();
+</script>
+
+
+
+
+<style id="bs-tables-grid-v71">
+  .tw, .table-wrap, .egx-tw, .sc {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 16px !important;
+    scrollbar-width: thin;
+  }
+  body:not(.light-mode) :is(.tw, .table-wrap, .egx-tw, .sc) {
+    border: 1px solid rgba(45, 212, 191, 0.24) !important;
+    background: linear-gradient(180deg, #0a1428 0%, #070f1e 100%) !important;
+    box-shadow: 0 18px 42px -26px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  }
+  body.light-mode :is(.tw, .table-wrap, .egx-tw, .sc) {
+    border: 1px solid rgba(13, 118, 110, 0.22) !important;
+    background: #ffffff !important;
+    box-shadow: 0 12px 28px -20px rgba(15, 23, 42, 0.16) !important;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+  table th,
+  table td,
+  table th:first-child,
+  table td:first-child,
+  table th:last-child,
+  table td:last-child {
+    position: static !important;
+    inset-inline-start: auto !important;
+    inset-inline-end: auto !important;
+    left: auto !important;
+    right: auto !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    font-variant-numeric: tabular-nums;
+    padding: 11px 12px !important;
+    vertical-align: middle;
+    border-top: none !important;
+    border-inline-start: none !important;
+  }
+  body:not(.light-mode) table thead tr {
+    background: linear-gradient(180deg, rgba(18, 34, 62, 0.98) 0%, rgba(11, 22, 41, 0.98) 100%) !important;
+  }
+  body:not(.light-mode) table thead th {
+    color: #cbd5e1 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em;
+    border-bottom: 1.5px solid rgba(45, 212, 191, 0.30) !important;
+    white-space: nowrap;
+  }
+  body:not(.light-mode) table thead th:not(:last-child) {
+    border-inline-end: 1px solid rgba(45, 212, 191, 0.18) !important;
+  }
+  body:not(.light-mode) table tbody td:not(:last-child),
+  body:not(.light-mode) table tfoot td:not(:last-child) {
+    border-inline-end: 1px solid rgba(148, 163, 184, 0.13) !important;
+  }
+  body:not(.light-mode) table :is(th:first-child, td:first-child):not(:last-child) {
+    border-inline-end: 1px solid rgba(45, 212, 191, 0.22) !important;
+  }
+  body:not(.light-mode) table tbody tr {
+    transition: background-color 0.16s ease;
+  }
+  body:not(.light-mode) table tbody tr:nth-child(even) {
+    background: rgba(148, 163, 184, 0.036) !important;
+  }
+  body:not(.light-mode) table tbody tr:hover {
+    background: rgba(45, 212, 191, 0.07) !important;
+  }
+  body:not(.light-mode) table tbody tr:not(:last-child) td {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  }
+  body:not(.light-mode) table tbody tr:last-child td {
+    border-bottom: none !important;
+  }
+  body:not(.light-mode) table :is(tfoot tr, tr.tot, tr.total) {
+    background: rgba(45, 212, 191, 0.065) !important;
+  }
+  body:not(.light-mode) table :is(tfoot td, tr.tot td, tr.total td) {
+    border-top: 1.5px solid rgba(45, 212, 191, 0.30) !important;
+    font-weight: 700;
+  }
+  body.light-mode table thead tr {
+    background: #eaf3f1 !important;
+  }
+  body.light-mode table thead th {
+    color: #0f2930 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    border-bottom: 1.5px solid rgba(13, 118, 110, 0.24) !important;
+  }
+  body.light-mode table :is(th:not(:last-child), td:not(:last-child)) {
+    border-inline-end: 1px solid rgba(15, 23, 42, 0.085) !important;
+  }
+  body.light-mode table tbody tr:not(:last-child) td {
+    border-bottom: 1px solid rgba(15, 23, 42, 0.095) !important;
+  }
+  body.light-mode table tbody tr:last-child td {
+    border-bottom: none !important;
+  }
+</style>
+
+<style id="bs-final-clearance-v72">
+  @media (max-width: 768px) {
+    main, #app {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+</style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">

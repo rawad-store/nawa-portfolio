@@ -1015,9 +1015,15 @@
     /* Glass toast slide-in */
     #toast:not(.hidden) {
       animation: bsSheetUp 0.24s var(--bs-ease);
+      background: rgba(11, 19, 38, 0.96) !important;
+      color: #f8fafc !important;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-color: rgba(20, 184, 166, 0.35);
+      border-color: rgba(20, 184, 166, 0.45);
+    }
+    body.light-mode #toast:not(.hidden) {
+      background: rgba(255, 255, 255, 0.97) !important;
+      color: #0f172a !important;
     }
     /* Custom glowing range slider for AI Stress Test */
     #aiShockSlider {
@@ -9814,15 +9820,19 @@
     });
     return { med: med, mad: mad, mz: mz };
   }
+  function turnVal(r){
+    var v = (r && r.turnoverB != null && r.turnoverB !== '') ? Number(r.turnoverB) : (r && r.turn != null && r.turn !== '' ? Number(r.turn) : NaN);
+    return (Number.isFinite(v) && v > 0) ? v : NaN;
+  }
   function evalEngine(flows){
     var win = flows.slice(-10);
     if (!win.length) return null;
-    var turns = win.map(function(r){ return Number(r.turnoverB ?? r.turn ?? NaN); });
-    var insts = win.map(function(r){ return Number(r.inst ?? NaN); });
+    var turns = win.map(turnVal);
+    var insts = win.map(function(r){ return (r && r.inst != null && r.inst !== '') ? Number(r.inst) : NaN; });
     var tStat = robustStats(turns.filter(Number.isFinite));
     var iStat = robustStats(insts.filter(Number.isFinite));
     var last = win[win.length - 1];
-    var lastTurn = Number(last.turnoverB ?? last.turn ?? NaN);
+    var lastTurn = turnVal(last);
     var vsMedPct = (Number.isFinite(lastTurn) && tStat.med > 0) ? ((lastTurn - tStat.med) / tStat.med * 100) : null;
 
     var foSum = win.reduce(function(a, r){ return a + (Number(r.fo) || 0); }, 0);
@@ -9841,7 +9851,7 @@
 
     var rawAlerts = [];
     win.forEach(function(r){
-      var tv = Number(r.turnoverB ?? r.turn ?? NaN);
+      var tv = turnVal(r);
       if (Number.isFinite(tv) && tStat.mad > 0) {
         var tz = 0.6745 * (tv - tStat.med) / tStat.mad;
         if (Math.abs(tz) > 3.5) {
@@ -9851,7 +9861,7 @@
           });
         }
       }
-      var iv = Number(r.inst ?? NaN);
+      var iv = (r && r.inst != null && r.inst !== '') ? Number(r.inst) : NaN;
       if (Number.isFinite(iv) && iStat.mad > 0) {
         var iz = 0.6745 * (iv - iStat.med) / iStat.mad;
         if (Math.abs(iz) > 3.5) {
@@ -10489,7 +10499,7 @@ h1, h2, h3, h4 {
 </script>
 <script id="bs-v103-version-badge">
 (function(){
-  const APP_VER = 'v104';
+  const APP_VER = 'v107';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');

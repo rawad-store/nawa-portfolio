@@ -1,18 +1,26 @@
-/* بصيرة PWA — Service Worker (Network-first for app shell, Cache-first for pinned CDNs, resilient offline fallback) */
-const CACHE_NAME = 'basira-egx-shell-v87';
+/* بصيرة PWA — Service Worker v88
+   Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
+const CACHE_NAME = 'basira-egx-shell-v88';
 const BASE_URL = new URL('./', self.location.href);
-const SHELL_URLS = ['./', './index.html', './manifest.webmanifest'].map(p => new URL(p, BASE_URL).href);
+const SHELL_PATHS = ['./', './index.html', './بصيرة.html', './manifest.webmanifest'];
+const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);
 const CDN_URLS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'
 ];
-const MAX_ENTRIES = 60;
+const MAX_ENTRIES = 70;
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 async function trimCache(cache) {
   const keys = await cache.keys();
   if (keys.length <= MAX_ENTRIES) return;
   const keep = new Set([...SHELL_URLS, ...CDN_URLS]);
-  const removable = keys.filter(k => !keep.has(k.url));
+  const removable = keys.filter((k) => !keep.has(k.url));
   const excess = keys.length - MAX_ENTRIES;
   for (let i = 0; i < Math.min(excess, removable.length); i++) {
     await cache.delete(removable[i]);
@@ -22,7 +30,10 @@ async function trimCache(cache) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_URLS).catch(() => {}))
+      .then((cache) => Promise.allSettled([
+        ...SHELL_URLS.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)),
+        ...CDN_URLS.map((u) => cache.add(new Request(u, { mode: 'cors' })).catch(() => null))
+      ]))
       .then(() => self.skipWaiting())
   );
 });
@@ -39,7 +50,12 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' || (url.origin === self.location.origin && url.pathname.endsWith('index.html'))) {
+
+  // App shell & navigation: Network-first with resilient cache fallback
+  if (
+    req.mode === 'navigate' ||
+    (url.origin === self.location.origin && (url.pathname.endsWith('index.html') || decodeURIComponent(url.pathname).endsWith('بصيرة.html')))
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -49,10 +65,29 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html') || caches.match('./بصيرة.html') || caches.match('./')))
     );
     return;
   }
+
+  // Pinned CDNs & Google Fonts: Stale-While-Revalidate for fast offline-ready loads
+  if (CDN_URLS.includes(req.url) || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        const networkPromise = fetch(req).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) {
+            cache.put(req, res.clone());
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || networkPromise;
+      })
+    );
+    return;
+  }
+
+  // Same-origin static assets: Cache-first with network fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {

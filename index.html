@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none';">
-
-  <meta charset="UTF-8" />
+<meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#040812" />
@@ -120,12 +118,22 @@
       .inp { font-size: 16px; padding: 0.6rem 0.8rem; }
     }
     .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       background: rgba(9, 17, 33, 0.88);
       backdrop-filter: blur(22px) saturate(180%);
       -webkit-backdrop-filter: blur(22px) saturate(180%);
       border-top: 1px solid var(--border);
       box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .mobile-nav { display: none !important; }
     }
     body.light-mode .mobile-nav {
       background: rgba(255, 255, 255, 0.9);
@@ -3218,8 +3226,10 @@
 
     function switchTab(tabKey) {
       document.querySelectorAll('.tab-btn, .m-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
-      if (window.innerWidth < 768) window.scrollTo(0, 0);
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tabKey));
+      if (window.innerWidth < 768) {
+        try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_) { window.scrollTo(0, 0); }
+      }
       const isOv = tabKey === 'overview';
       if ($('mainHeader')) $('mainHeader').classList.toggle('hidden', !isOv);
       if ($('compactTopBar')) $('compactTopBar').classList.toggle('hidden', isOv);
@@ -7082,6 +7092,21 @@
           }
         });
       }
+      if (payload && payload.egx && Array.isArray(payload.egx.trades) && payload.egx.trades.length) {
+        state.tradeLog = Array.isArray(state.tradeLog) ? state.tradeLog : [];
+        const seenT = new Set(state.tradeLog.map(t => `${t.time||''}|${t.sym||''}|${t.side||''}|${t.qty||0}|${t.price||0}`));
+        payload.egx.trades.forEach(mt => {
+          if (!mt || !mt.sym || !mt.qty) return;
+          const sym = String(mt.sym).toUpperCase().replace(/\.CA$/, '');
+          const key = `${mt.time||''}|${sym}|${mt.side||'buy'}|${mt.qty||0}|${mt.price||0}`;
+          if (!seenT.has(key)) {
+            seenT.add(key);
+            state.tradeLog.push({ side: mt.side || 'buy', sym, qty: +mt.qty || 0, price: +mt.price || 0, realizedPnl: mt.pnl != null ? +mt.pnl : null, time: mt.time || new Date().toISOString() });
+            changed = true;
+          }
+        });
+        if (state.tradeLog.length > 200) state.tradeLog = state.tradeLog.slice(-200);
+      }
       if (changed) {
         saveState();
         renderAll();
@@ -7108,8 +7133,9 @@
             if (rawWlt && rawWlt[0] === '{') {
               const parsedWlt = JSON.parse(rawWlt);
               const bTs = Number(state.updatedAt || 0);
-              // بصيرة هي المرجع الأساسي للأسهم والصفقات؛ عند المزامنة الصامتة نجلب بيانات رأس المال والزكاة فقط دون مسح أسهم بصيرة
-              const payloadToApply = (silent && bTs > 0)
+              const mEgxTs = Number(parsedWlt && parsedWlt.egx && parsedWlt.egx.lastSaveAt || 0);
+              // إذا كانت تعديلات محفظتي أحدث زمنيًا نزامن الأسهم والكاش أيضًا، وإلا نحفظ أسهم بصيرة ونزامن رأس المال والزكاة فقط
+              const payloadToApply = (silent && bTs > 0 && mEgxTs <= bTs)
                 ? (() => {
                     const p = parseMahfazatiWlt1(parsedWlt);
                     if (!p) return null;
@@ -7991,7 +8017,15 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          if (!Array.isArray(parsed.holdings)) throw new Error('Invalid');
+          if (!Array.isArray(parsed.holdings)) {
+            if (parsed && parsed.egx && Array.isArray(parsed.egx.h)) {
+              if (applyExternalPortfolioPayload(parsed, 'ملف محفظتي JSON')) {
+                showToast('✔ تم استيراد بيانات الأسهم ورأس المال من ملف محفظتي');
+                return;
+              }
+            }
+            throw new Error('Invalid');
+          }
           const cleanHoldings = parsed.holdings
             .filter(h => h && typeof h.sym === 'string' && h.sym.trim())
             .map(h => ({
@@ -8049,7 +8083,14 @@
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (!refreshing) { refreshing = true; location.reload(); }
         });
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        const swFile = /(%D8%A8%D8%B5%D9%8A%D8%B1%D8%A9|بصيرة)/i.test(location.pathname) ? './swبصيرة.js' : './sw.js';
+        navigator.serviceWorker.register(swFile, { updateViaCache: 'none' }).then(reg => {
+          const poke = w => { try { if (w && w.state === 'installed' && navigator.serviceWorker.controller) w.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {} };
+          if (reg.waiting) poke(reg.waiting);
+          reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => poke(w)); });
+          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+          reg.update().catch(() => {});
+        }).catch(() => {});
       }
     } catch (_) {}
 
@@ -9701,6 +9742,451 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(render, 260); });
   else setTimeout(render, 260);
   setInterval(render, 2500);
+})();
+</script>
+
+<style id="bs-v88-kinetic-polish">
+/* v88 — ترقية بصرية وحركية وتفاعلية شاملة لمنصة بصيرة */
+:root {
+  --bs-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --bs-spotlight: rgba(20, 184, 166, 0.09);
+}
+body.light-mode {
+  --bs-spotlight: rgba(13, 148, 136, 0.065);
+}
+
+#bsScrollProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(90deg, #06b6d4, #14b8a6, #10b981, #f59e0b);
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+#bsScrollProgress.active {
+  opacity: 0.95;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card, .kpi-tile, .quant-sig-box {
+    position: relative;
+  }
+  .card::after, .kpi-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(380px circle at var(--bs-mx, 50%) var(--bs-my, 50%), var(--bs-spotlight), transparent 65%);
+    transition: opacity 0.3s ease;
+    z-index: 0;
+  }
+  .card:hover::after, .kpi-tile:hover::after {
+    opacity: 1;
+  }
+  .card > *, .kpi-tile > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@keyframes bsTabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+section[id^="tab-"]:not(.hidden) {
+  animation: bsTabFadeIn 0.36s var(--bs-ease-spring) both;
+}
+
+header.bs-scrolled {
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.55);
+}
+body.light-mode header.bs-scrolled {
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.14);
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent, #14b8a6);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bsScrollProgress, section[id^="tab-"]:not(.hidden) {
+    animation: none !important;
+    transition: none !important;
+  }
+  .card::after, .kpi-tile::after {
+    display: none !important;
+  }
+}
+</style>
+<script id="bs-v88-kinetic-polish-js">
+(function () {
+  if (window.__bsKineticV88) return;
+  window.__bsKineticV88 = true;
+
+  const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function initScrollProgress() {
+    if (document.getElementById('bsScrollProgress')) return;
+    const bar = document.createElement('div');
+    bar.id = 'bsScrollProgress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop || 0;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+      bar.classList.toggle('active', scrollTop > 12);
+      const hd = document.querySelector('header');
+      if (hd) hd.classList.toggle('bs-scrolled', scrollTop > 16);
+    };
+
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    update();
+  }
+
+  function initPointerSpotlight() {
+    if (prefersReduced()) return;
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    let raf = 0;
+    let lastTarget = null;
+    let lx = 0, ly = 0;
+
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target && e.target.closest ? e.target.closest('.card, .kpi-tile') : null;
+      if (!card) return;
+      lastTarget = card;
+      lx = e.clientX;
+      ly = e.clientY;
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          if (!lastTarget) return;
+          const r = lastTarget.getBoundingClientRect();
+          lastTarget.style.setProperty('--bs-mx', (lx - r.left) + 'px');
+          lastTarget.style.setProperty('--bs-my', (ly - r.top) + 'px');
+        });
+      }
+    }, { passive: true });
+  }
+
+  const boot = () => {
+    initScrollProgress();
+    initPointerSpotlight();
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+
+<style id="bs-v89-theme-harmony">
+html, body {
+  font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif !important;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea {
+  font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+}
+h1, h2, h3, h4 {
+  line-height: 1.38;
+  letter-spacing: 0;
+}
+.kpi-tile, .sensitive-num, td, th, bdi, .ltr, [dir="ltr"] {
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1, "cv02" 1;
+}
+.card, .glass-card {
+  border-radius: 18px;
+}
+.inp, select.inp, textarea.inp {
+  border-radius: 12px;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.inp:focus, select.inp:focus, textarea.inp:focus {
+  border-color: var(--accent, #14b8a6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #14b8a6) 18%, transparent);
+}
+</style>
+<script id="bs-v90-pro-enhancements">
+(function(){
+  if (window.__bsV90Pro) return;
+  window.__bsV90Pro = true;
+
+  function cairoNowParts() {
+    try {
+      const p = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const g = k => (p.find(x => x.type === k) || {}).value || '';
+      return { wd: g('weekday'), hm: (+g('hour') || 0) * 60 + (+g('minute') || 0) };
+    } catch (_) { return { wd: 'Mon', hm: 720 }; }
+  }
+
+  function isMarketOpen() {
+    const { wd, hm } = cairoNowParts();
+    return ['Sun','Mon','Tue','Wed','Thu'].includes(wd) && hm >= 600 && hm <= 870;
+  }
+
+  function formatAgo(ts) {
+    if (!ts) return 'غير محدّث';
+    const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (diffMin < 1) return 'الآن';
+    if (diffMin < 60) return 'منذ ' + diffMin + ' د';
+    const h = Math.floor(diffMin / 60);
+    if (h < 24) return 'منذ ' + h + ' س';
+    return 'منذ ' + Math.floor(h / 24) + ' ي';
+  }
+
+  function refreshProEnhancements() {
+    if (typeof state === 'undefined') return;
+    const online = navigator.onLine !== false;
+    const ts = Number(state.lastLiveTime ? Date.parse(state.lastLiveTime) : 0) || Number(state.updatedAt || 0);
+    const ageMin = ts ? (Date.now() - ts) / 60000 : 9999;
+    const open = isMarketOpen();
+
+    // #5 Freshness badge
+    const headerAnchor = document.querySelector('#mainHeader .flex.flex-wrap') || document.getElementById('mainHeader');
+    if (headerAnchor) {
+      let badge = document.getElementById('bsLiveFreshBadge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'bsLiveFreshBadge';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold card-soft';
+        headerAnchor.appendChild(badge);
+      }
+      if (!online) badge.innerHTML = '<span>⚪</span><span style="color:var(--muted)">أوفلاين — مخزّن (' + formatAgo(ts) + ')</span>';
+      else if (open && ageMin <= 5) badge.innerHTML = '<span>🟢</span><span class="text-emerald-400">مباشر الآن (' + formatAgo(ts) + ')</span>';
+      else if (open && ageMin > 15) badge.innerHTML = '<span>🟡</span><span class="text-amber-400">سعر متأخر (' + formatAgo(ts) + ')</span>';
+      else if (open) badge.innerHTML = '<span>🟢</span><span class="text-emerald-400">جلسة مفتوحة (' + formatAgo(ts) + ')</span>';
+      else badge.innerHTML = '<span>🔵</span><span class="text-teal-400">آخر إغلاق (' + formatAgo(ts) + ')</span>';
+    }
+
+    // #3 De-concentration Assistant in #tab-decision
+    const allocPanel = document.getElementById('recAllocPanel');
+    if (allocPanel && typeof computeOptimalDeployment === 'function') {
+      const h = Array.isArray(state.holdings) ? state.holdings : [];
+      const totalMv = h.reduce((s, x) => s + (+x.qty || 0) * (+x.price || 0), 0);
+      const lim = Number(state.limitPct) || 30;
+      const over = totalMv > 0 ? h.map(x => ({ sym: x.sym, mv: (+x.qty || 0) * (+x.price || 0) })).filter(x => (x.mv / totalMv * 100) > lim) : [];
+      let box = document.getElementById('bsDeconcBox');
+      if (over.length) {
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'bsDeconcBox';
+          box.className = 'p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs space-y-1.5';
+          allocPanel.prepend(box);
+        }
+        const maxOver = over.sort((a, b) => b.mv - a.mv)[0];
+        const neededDeposit = Math.max(0, Math.ceil((maxOver.mv / (lim / 100)) - totalMv));
+        const trimEgp = Math.max(0, Math.round(maxOver.mv - totalMv * (lim / 100)));
+        box.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><b class="text-amber-300">⚖️ مساعد خفض التركّز بدون بيع (' + maxOver.sym + ' عند <span class="ltr">' + ((maxOver.mv/totalMv)*100).toFixed(1) + '%</span>)</b>' +
+          '<div class="text-[11px] mt-0.5" style="color:var(--muted)">إيداع <b class="text-emerald-400 ltr">' + neededDeposit.toLocaleString('en-US') + ' ج.م</b> في الأسهم الأخرى يخفض الوزن تحت <span class="ltr">' + lim + '%</span> دون عمولات بيع (بديلًا عن تقليص <span class="ltr">' + trimEgp.toLocaleString('en-US') + ' ج.م</span>).</div></div>' +
+          '<button type="button" id="bsApplyDeconcBtn" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px] transition whitespace-nowrap">تطبيق في الموزّع</button></div>';
+        const btn = document.getElementById('bsApplyDeconcBtn');
+        if (btn) btn.onclick = () => {
+          const inp = document.getElementById('recDeployAmt');
+          if (inp) {
+            inp.value = neededDeposit;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        };
+      } else if (box) {
+        box.remove();
+      }
+    }
+
+    // #4 Alpha vs EGX30 & Max Drawdown in #tab-overview
+    const ovTab = document.getElementById('tab-overview');
+    if (ovTab) {
+      const flows = (Array.isArray(state.flows) ? state.flows : []).filter(f => Number(f && f.egx30) > 0);
+      if (flows.length >= 2) {
+        const egxRet = ((flows[flows.length - 1].egx30 / flows[0].egx30) - 1) * 100;
+        let peak = flows[0].egx30, egxDd = 0;
+        flows.forEach(f => {
+          if (f.egx30 > peak) peak = f.egx30;
+          const d = peak > 0 ? ((peak - f.egx30) / peak) * 100 : 0;
+          if (d > egxDd) egxDd = d;
+        });
+        const h = Array.isArray(state.holdings) ? state.holdings : [];
+        const mv = h.reduce((s, x) => s + (+x.qty || 0) * (+x.price || 0), 0);
+        const cb = h.reduce((s, x) => s + (+x.qty || 0) * (+x.cost || 0), 0);
+        const portRet = cb > 0 ? ((mv / cb) - 1) * 100 : null;
+        const alpha = portRet !== null ? (portRet - egxRet) : null;
+
+        let alphaBox = document.getElementById('bsAlphaDdBox');
+        if (!alphaBox) {
+          alphaBox = document.createElement('div');
+          alphaBox.id = 'bsAlphaDdBox';
+          alphaBox.className = 'card p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+          ovTab.appendChild(alphaBox);
+        }
+        alphaBox.innerHTML =
+          '<div class="card-soft p-3 rounded-xl"><div class="text-[11px]" style="color:var(--muted)">أداء EGX30 (جلسات التدفقات)</div><div class="text-base font-black mt-0.5 ltr ' + (egxRet >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (egxRet >= 0 ? '+' : '') + egxRet.toFixed(2) + '%</div></div>' +
+          '<div class="card-soft p-3 rounded-xl"><div class="text-[11px]" style="color:var(--muted)">ألفا المحفظة مقابل EGX30</div><div class="text-base font-black mt-0.5 ltr ' + (alpha !== null && alpha >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (alpha !== null ? (alpha >= 0 ? '+' : '') + alpha.toFixed(2) + '%' : '—') + '</div></div>' +
+          '<div class="card-soft p-3 rounded-xl"><div class="text-[11px]" style="color:var(--muted)">أقصى تراجع للمؤشر (Max DD)</div><div class="text-base font-black mt-0.5 ltr text-amber-400">-' + egxDd.toFixed(2) + '%</div></div>';
+      }
+    }
+  }
+
+  if (typeof window.renderAll === 'function') {
+    const origRA = window.renderAll;
+    window.renderAll = function() {
+      const r = origRA.apply(this, arguments);
+      setTimeout(refreshProEnhancements, 20);
+      return r;
+    };
+  }
+  window.addEventListener('online', refreshProEnhancements);
+  window.addEventListener('offline', refreshProEnhancements);
+  setTimeout(refreshProEnhancements, 300);
+})();
+</script>
+<script id="bs-v91-smart-alerts">
+(function(){
+  if (window.__bsV91Alerts) return;
+  window.__bsV91Alerts = true;
+
+  function computeBasiraAlerts() {
+    if (typeof state === 'undefined') return [];
+    const alerts = [];
+    let wlt = null;
+    try { const raw = localStorage.getItem('wlt1'); if (raw && raw[0] === '{') wlt = JSON.parse(raw); } catch (_) {}
+
+    // 1. Zakat due reminder (from wlt1.zk.due or wlt1.due)
+    const dueStr = (wlt && ((wlt.zk && wlt.zk.due) || wlt.due)) || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dueStr)) {
+      const now = new Date();
+      const todayIso = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+      const days = Math.round((new Date(dueStr + 'T00:00:00Z') - new Date(todayIso + 'T00:00:00Z')) / 86400000);
+      if (days >= 0 && days <= 30) {
+        alerts.push({
+          id: 'zakat-' + dueStr,
+          tone: days <= 7 ? 'amber' : 'teal',
+          icon: '🕌',
+          text: 'اقترب موعد حول الزكاة بعد <b>' + days + ' يومًا</b> (<span class="ltr">' + dueStr + '</span>)',
+          tab: 'capital',
+          btnText: 'فتح الزكاة'
+        });
+      }
+    }
+
+    // 2. Price target alerts from holdings or wlt1.egx.notes
+    const wNotes = (wlt && wlt.egx && wlt.egx.notes) || {};
+    (state.holdings || []).forEach(h => {
+      if (!h || !h.sym) return;
+      const wn = wNotes[h.sym] || {};
+      const nStr = String(h.note || wn.note || '').trim();
+      const noteNum = /^\d+(\.\d+)?$/.test(nStr) ? Number(nStr) : 0;
+      const target = Number(h.alert) > 0 ? Number(h.alert) : (Number(wn.alert) > 0 ? Number(wn.alert) : noteNum);
+      const price = Number(h.price) || 0;
+      if (target > 0 && price > 0) {
+        if (price >= target) {
+          alerts.push({
+            id: 'pt-' + h.sym + '-' + target,
+            tone: 'emerald',
+            icon: '🎯',
+            text: 'سهم <b>' + h.sym + '</b> حقّق السعر المستهدف (<span class="ltr">' + price.toFixed(2) + ' ≥ ' + target.toFixed(2) + '</span>)',
+            tab: 'holdings',
+            btnText: 'مراجعة السهم'
+          });
+        } else if (price >= target * 0.95) {
+          const gap = ((target / price - 1) * 100).toFixed(1);
+          alerts.push({
+            id: 'pt-' + h.sym + '-' + target,
+            tone: 'teal',
+            icon: '⚡',
+            text: 'سهم <b>' + h.sym + '</b> على بُعد <span class="ltr">' + gap + '%</span> من الهدف (<span class="ltr">' + price.toFixed(2) + ' / ' + target.toFixed(2) + '</span>)',
+            tab: 'holdings',
+            btnText: 'فتح الأسهم'
+          });
+        }
+      }
+    });
+    return alerts;
+  }
+
+  function renderBasiraAlerts() {
+    const ov = document.getElementById('tab-overview');
+    if (!ov) return;
+    const dismissed = sessionStorage.getItem('bs_dismissed_alerts') || '';
+    const list = computeBasiraAlerts().filter(a => !dismissed.includes(a.id));
+    let banner = document.getElementById('bsSmartAlertsBanner');
+    if (!list.length) { if (banner) banner.remove(); return; }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'bsSmartAlertsBanner';
+      banner.className = 'space-y-2';
+      ov.prepend(banner);
+    }
+    banner.innerHTML = list.map(a => {
+      const cls = a.tone === 'amber' ? 'border-amber-500/35 bg-amber-500/10'
+        : a.tone === 'emerald' ? 'border-emerald-500/35 bg-emerald-500/10'
+        : 'border-teal-500/35 bg-teal-500/10';
+      return '<div class="p-3 rounded-xl border ' + cls + ' flex flex-wrap items-center justify-between gap-2 text-xs">' +
+        '<span>' + a.icon + ' ' + a.text + '</span>' +
+        '<div class="flex items-center gap-1.5">' +
+        '<button type="button" data-bs-alert-go="' + a.tab + '" class="px-2.5 py-1 rounded-lg card-soft font-bold text-[11px] hover:border-teal-500/50 transition">' + a.btnText + '</button>' +
+        '<button type="button" data-bs-alert-dis="' + a.id + '" aria-label="إخفاء" class="px-2 py-1 rounded-lg card-soft text-[11px]">✕</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  document.addEventListener('click', e => {
+    const gb = e.target.closest && e.target.closest('[data-bs-alert-go]');
+    if (gb) {
+      const b = document.querySelector('[data-tab="' + gb.dataset.bsAlertGo + '"]');
+      if (b) b.click();
+      return;
+    }
+    const db = e.target.closest && e.target.closest('[data-bs-alert-dis]');
+    if (db) {
+      const prev = sessionStorage.getItem('bs_dismissed_alerts') || '';
+      sessionStorage.setItem('bs_dismissed_alerts', prev + '|' + db.dataset.bsAlertDis);
+      renderBasiraAlerts();
+    }
+  });
+
+  if (typeof window.renderAll === 'function') {
+    const orig = window.renderAll;
+    window.renderAll = function() {
+      const r = orig.apply(this, arguments);
+      setTimeout(renderBasiraAlerts, 30);
+      return r;
+    };
+  }
+  setTimeout(renderBasiraAlerts, 350);
 })();
 </script>
 </body>

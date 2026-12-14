@@ -1015,15 +1015,9 @@
     /* Glass toast slide-in */
     #toast:not(.hidden) {
       animation: bsSheetUp 0.24s var(--bs-ease);
-      background: rgba(11, 19, 38, 0.96) !important;
-      color: #f8fafc !important;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-color: rgba(20, 184, 166, 0.45);
-    }
-    body.light-mode #toast:not(.hidden) {
-      background: rgba(255, 255, 255, 0.97) !important;
-      color: #0f172a !important;
+      border-color: rgba(20, 184, 166, 0.35);
     }
     /* Custom glowing range slider for AI Stress Test */
     #aiShockSlider {
@@ -1129,6 +1123,8 @@
     #aiCopilotModal > div,
     #lockOverlay > div,
     #toast {
+      background: rgba(9, 20, 34, 0.96) !important;
+      backdrop-filter: blur(10px);
       border: 1.5px solid var(--bs-frame-border) !important;
       box-shadow: var(--bs-glow-frame) !important;
     }
@@ -1893,6 +1889,12 @@
     .bs-fl-ribbon, .bs-fl-inspect { animation: none !important; }
     .bs-fl-bar { transition: none !important; }
   }
+</style>
+<style id="bs-perf-anim-css">
+@keyframes bsPerfIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bs-perf-row-card{animation:bsPerfIn .32s cubic-bezier(.22,1,.36,1) both;transition:transform .22s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .22s ease}
+.bs-perf-row-card:hover,.bs-perf-row-card:active{transform:translateY(-2px);border-color:rgba(20,184,166,.45)!important;box-shadow:0 8px 24px -10px rgba(20,184,166,.28)}
+.bs-perf-bar{transition:width .55s cubic-bezier(.22,1,.36,1)}
 </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -3341,7 +3343,6 @@
       let s = String(raw || '')
         .replace(/[ًٌٍَُِّْـ]/g, '')
         .replace(/[إأآ]/g, 'ا')
-        .replace(/ى/g, 'ي')
         .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d))
         .replace(/٬/g, '')
         .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -3495,13 +3496,12 @@
           .replace(/<[^>]+>/g, ' ')
       );
       const full = title + '\n' + plain;
-      if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي|نهاية تعاملات|بنهاية تعاملات|بنهاية جلسة|نهاية جلسة)/.test(full)) return null;
-      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|مستهل تعاملات|اول ساعة|أول ساعة|التعاملات الصباحية)/.test(title)) return null;
+      if (!/(أنهت|اختتم|اختتمت|ختام تعاملات|ختام|أغلقت|تنهي)/.test(full)) return null;
+      if (/(السوق الثانوية|أذون الخزانة|سندات الخزانة|منتصف تعاملات|بمستهل|التعاملات الصباحية)/.test(title)) return null;
 
       const norm = full
         .replace(/[ًٌٍَُِّْـ]/g, '')
         .replace(/[إأآ]/g, 'ا')
-        .replace(/ى/g, 'ي')
         .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d))
         .replace(/٬/g, '')
         .replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -3513,7 +3513,7 @@
           const s = /بيع|مبيعات/.test(mClause[1] || '') ? -1 : /شراء|مشتريات/.test(mClause[1] || '') ? 1 : (defaultSell ? -1 : 1);
           return +(parseFloat(mClause[2]) * mul(mClause[3]) * s).toFixed(3);
         }
-        const mOpp = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?صافي\\s*(شراء|مشتريات|بيع|مبيعات)\\s*(?:من|ل)?\\s*(?:' + roleWord + '|' + roleWord.replace(/^ال/, 'لل') + ')'));
+        const mOpp = seg.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(مليار|مليون|الف)?\\s*(?:جنيه\\s*)?صافي\\s*(شراء|مشتريات|بيع|مبيعات)\\s*(?:من|ل)\\s*' + roleWord));
         if (mOpp) {
           const s = /بيع|مبيعات/.test(mOpp[3]) ? -1 : 1;
           return +(parseFloat(mOpp[1]) * mul(mOpp[2]) * s).toFixed(3);
@@ -3526,21 +3526,15 @@
       };
       const extractGroup = (rxGrp) => {
         const segs = norm.split(/\n|\.(?=\s|$)/);
-        const rxMain = /صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:اجمالي(?:ة|ا)?\s*)?(?:بقيمة|قيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالي(?:ة|ا)?\s*)?(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/;
         for (const seg of segs) {
-          const mg = seg.match(rxGrp);
-          if (!mg) continue;
-          const gIdx = mg.index || 0;
-          const tail = seg.slice(gIdx);
-          const mMain = tail.match(rxMain) || seg.match(rxMain);
+          if (!rxGrp.test(seg)) continue;
+          const mMain = seg.match(/صافي\s*(?:شراء|مشتريات|بيع|مبيعات)?\s*(?:اجمالي(?:ة|ا)?\s*)?(?:بقيمة|قدره|قدرها|بنحو|نحو|حوالي|بلغ|بلغت|سجل|سجلت|مسجلا|مسجلة|وصل|وصلت|الي|بـ)?\s*(?:اجمالي(?:ة|ا)?\s*)?(\d+(?:\.\d+)?)\s*(مليار|مليون|الف)?/);
           if (!mMain) continue;
-          const isTail = tail.match(rxMain) === mMain || (tail.match(rxMain) && mMain[0] === tail.match(rxMain)[0]);
-          const mAbsEnd = isTail ? gIdx + (mMain.index || 0) + mMain[0].length : (mMain.index || 0) + mMain[0].length;
-          const head = seg.slice(Math.max(0, gIdx - 40), mAbsEnd);
-          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع|مال [^\n]{0,45} للبيع/.test(head);
+          const head = seg.slice(0, (mMain.index || 0) + mMain[0].length);
+          const isSell = /اتجاه البيعي|صافي بيع|صافي مبيعات|نحو البيع|مال [^\n]{0,20} للبيع/.test(head);
           const total = parseFloat(mMain[1]) * mul(mMain[2]) * (isSell ? -1 : 1);
-          const ind = extractSub(tail, 'الافراد', isSell);
-          const inst = extractSub(tail, 'المؤسسات', isSell);
+          const ind = extractSub(seg, 'الافراد', isSell);
+          const inst = extractSub(seg, 'المؤسسات', isSell);
           return { total: +total.toFixed(3), ind, inst };
         }
         return null;
@@ -3551,8 +3545,8 @@
       const foG = extractGroup(/(?:المستثمرين\s+)?الاجانب/);
       if ([egG, arG, foG].filter(Boolean).length < 2) return null;
 
-      const mIdx = norm.match(/EGX30[\s\S]{0,120}?عند\s*مستو[ىي]\s*(\d{4,6}(?:\.\d+)?)\s*نقط/i) || norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
-      const mTurn = norm.match(/(?:تداولات البورصة المصرية|التداولات|تداولات الاسهم|قيم التداول|اجمالي التداول|السيولة)[^\d\n]{0,30}(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
+      const mIdx = norm.match(/EGX30[\s\S]{0,120}?عند\s*مستوى\s*(\d{4,6}(?:\.\d+)?)\s*نقط/i) || norm.match(/EGX30[^\d]{0,40}(\d{4,6}(?:\.\d+)?)/i);
+      const mTurn = norm.match(/تداولات البورصة المصرية\s*(\d+(?:\.\d+)?)\s*(مليار|مليون)/);
       const eg = egG ? egG.total : +(-((arG?.total || 0) + (foG?.total || 0))).toFixed(3);
       const ar = arG ? arG.total : +(-((egG?.total || 0) + (foG?.total || 0))).toFixed(3);
       const fo = foG ? foG.total : +(-((egG?.total || 0) + (arG?.total || 0))).toFixed(3);
@@ -3594,14 +3588,12 @@
           'https://alborsaanews.com/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent('المستثمرين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb
         ];
         const fetchHapiFast = async (u) => {
-          const ctrl = new AbortController();
-          const tm = setTimeout(() => ctrl.abort(), 6500);
-          const direct = fetch(u, { signal: ctrl.signal, cache: 'no-store' }).then(async r => {
+          const direct = fetch(u, { cache: 'no-store' }).then(async r => {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const t = await r.text();
             if (!t || t.trim()[0] !== '[') throw new Error('non-json');
             return t;
-          }).finally(() => clearTimeout(tm));
+          });
           const proxied = fetchTextViaProxy(u, txt => { const t = (txt || '').trim(); return t[0] === '[' ? t : null; });
           return Promise.any([direct, proxied]);
         };
@@ -3635,9 +3627,8 @@
 
         // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
         try {
-          const rssBase = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/', 'https://alborsaanews.com/feed/'];
-          const rssUrls = rssBase.map(u => u + '?_cb=' + cb);
-          const rssJsonUrls = rssBase.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
+          const rssUrls = ['https://hapijournal.com/feed/?_cb=' + cb, 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/?_cb=' + cb, 'https://alborsaanews.com/feed/?_cb=' + cb];
+          const rssJsonUrls = rssUrls.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
           const [rssRes, rssJsonRes] = await Promise.all([
             Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null))),
             Promise.allSettled(rssJsonUrls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)))
@@ -3646,7 +3637,7 @@
             if (rj.status !== 'fulfilled' || !rj.value || rj.value.status !== 'ok' || !Array.isArray(rj.value.items)) continue;
             for (const it of rj.value.items) {
               let iso = '';
-              if (it.pubDate) { const ps = String(it.pubDate).trim(); const dt = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(ps) ? ps.replace(' ', 'T') + 'Z' : ps); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
+              if (it.pubDate) { const dt = new Date(String(it.pubDate).replace(' ', 'T') + 'Z'); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
               const parsed = parseHapiClosingPost({ date: iso, title: { rendered: it.title || '' }, content: { rendered: it.content || it.description || '' } });
               if (parsed && upsertFlowRow(parsed)) {
                 updatedCount++;
@@ -3679,7 +3670,35 @@
           }
           if (!maxFetchedDate || maxFetchedDate < meta.lastCompleted) {
             const targetD = meta.lastCompleted;
-            const jinaFetch = (u, chk = 'hapijournal.com') => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 8000); return fetch('https://r.jina.ai/' + u, { cache: 'no-store', signal: ac.signal }).then(async r => { clearTimeout(tm); if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes(chk)) throw Error('bad'); return t; }).catch(e => { clearTimeout(tm); throw e; }); };
+            const jinaFetch = (u, chk = 'hapijournal.com') => {
+              const ac = new AbortController();
+              const tm = setTimeout(() => ac.abort(), 8000);
+              return fetch('https://r.jina.ai/' + u, { cache: 'no-store', signal: ac.signal })
+                .then(async r => { clearTimeout(tm); if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes(chk)) throw Error('bad'); return t; })
+                .catch(e => { clearTimeout(tm); throw e; });
+            };
+            const dSlash = targetD.replace(/-/g, '/');
+            const scoreLnk = u => {
+              let d = u; try { d = decodeURIComponent(u); } catch (_) {}
+              let sc = 0;
+              if (/(مؤشر|البورصة|الثلاثيني|اختتمت|أنهت|EGX|تراجع|صعود|ارتفاع|انخفاض|أداء|تعاملات)/.test(d)) sc += 10;
+              if (/(الصباحية|مستهل|منتصف)/.test(d)) sc -= 15;
+              return sc;
+            };
+            const extractArt = (raw) => {
+              if (!raw) return null;
+              if (/^Title:\s/m.test(raw) || !/<(html|body|article|div|p)\b/i.test(raw)) {
+                const tm = raw.match(/^Title:\s*(.+)$/m);
+                const h1 = tm ? tm[1].replace(/\s*-\s*جريدة حابي.*$/, '').trim() : '';
+                const idxMc = raw.indexOf('Markdown Content:');
+                const md = (idxMc >= 0 ? raw.slice(idxMc + 17) : raw).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_#`>]/g, ' ');
+                return { h1, bodyHtml: md.split(/\r?\n/).map(l => '<p>' + l + '</p>').join('') };
+              }
+              const doc = new DOMParser().parseFromString(raw, 'text/html');
+              const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
+              const bodyHtml = (doc.querySelector('article,.entry-content,.post-content')?.innerHTML || doc.body?.innerHTML || '');
+              return { h1, bodyHtml };
+            };
             const homePages = await Promise.allSettled([
               fetchTextViaProxy('https://hapijournal.com/', txt => (txt && txt.includes('hapijournal.com')) ? txt : null),
               jinaFetch('https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/'),
@@ -3687,33 +3706,9 @@
             ]);
             const homeCombined = homePages.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value).join('\n');
             if (homeCombined) {
-              const dSlash = targetD.replace(/-/g, '/');
               const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s)\\]]+', 'gi');
               const rawLinks = (homeCombined.match(linkRe) || []).map(u => u.replace(/[).,;\]]+$/, ''));
-              const scoreLnk = u => {
-                let d = u; try { d = decodeURIComponent(u); } catch (_) {}
-                let sc = 0;
-                if (/(مؤشر|البورصة|الثلاثيني|اختتمت|أنهت|EGX|تراجع|صعود|ارتفاع|انخفاض|أداء|تعاملات)/.test(d)) sc += 10;
-                if (/(الصباحية|مستهل|منتصف)/.test(d)) sc -= 15;
-                return sc;
-              };
               const links = Array.from(new Set(rawLinks)).sort((a, b) => scoreLnk(b) - scoreLnk(a)).slice(0, 12);
-              const extractArt = (raw) => {
-                if (!raw) return null;
-                if (/^Title:\s/m.test(raw) || !/<(html|body|article|div|p)\b/i.test(raw)) {
-                  const tm = raw.match(/^Title:\s*(.+)$/m);
-                  const h1 = tm ? tm[1].replace(/\s*-\s*جريدة حابي.*$/, '').trim() : '';
-                  const idxMc = raw.indexOf('Markdown Content:');
-                  const md = (idxMc >= 0 ? raw.slice(idxMc + 17) : raw)
-                    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-                    .replace(/[*_#`>]/g, ' ');
-                  return { h1, bodyHtml: md.split(/\r?\n/).map(l => '<p>' + l + '</p>').join('') };
-                }
-                const doc = new DOMParser().parseFromString(raw, 'text/html');
-                const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
-                const bodyHtml = (doc.querySelector('article,.entry-content,.post-content')?.innerHTML || doc.body?.innerHTML || '');
-                return { h1, bodyHtml };
-              };
               for (let i = 0; i < links.length; i += 4) {
                 const batch = links.slice(i, i + 4);
                 const arts = await Promise.allSettled(batch.map(lnk => Promise.any([
@@ -3735,39 +3730,39 @@
                   } catch (_) {}
                 }
               }
-              // 1d) Fallback: Al-Borsa homepage / Jina scrape for today's closing flow report
-              const borsaPages = await Promise.allSettled([
-                fetchTextViaProxy('https://alborsaanews.com/', txt => (txt && txt.includes('alborsaanews.com')) ? txt : null),
-                jinaFetch('https://alborsaanews.com/', 'alborsaanews.com')
-              ]);
-              const borsaCombined = borsaPages.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value).join('\n');
-              if (borsaCombined) {
-                const bRe = new RegExp('https?:\\/\\/alborsaanews\\.com\\/' + dSlash + '\\/[^"\'<>\\s)\\]]+', 'gi');
-                const bRaw = (borsaCombined.match(bRe) || []).map(u => u.replace(/[).,;\]]+$/, ''));
-                const bLinks = Array.from(new Set(bRaw)).sort((a, b) => scoreLnk(b) - scoreLnk(a)).slice(0, 10);
-                for (let i = 0; i < bLinks.length; i += 4) {
-                  const batch = bLinks.slice(i, i + 4);
-                  const arts = await Promise.allSettled(batch.map(lnk => Promise.any([
-                    fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null),
-                    jinaFetch(lnk, 'المستثمرين')
-                  ])));
-                  for (const ar of arts) {
-                    try {
-                      const artHtml = ar.status === 'fulfilled' ? ar.value : null;
-                      const ext = extractArt(artHtml);
-                      if (!ext) continue;
-                      const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: ext.h1 }, content: { rendered: ext.bodyHtml } });
-                      if (parsed) {
-                        parsed.source = 'جريدة البورصة (تلقائي)';
-                        if (upsertFlowRow(parsed)) {
-                          state.flowsLastAutoDate = meta.todayStr;
-                          saveState();
-                          if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من جريدة البورصة`);
-                          return;
-                        }
+            }
+            // Fallback 1d: Al-Borsa homepage / Jina scrape
+            const borsaPages = await Promise.allSettled([
+              fetchTextViaProxy('https://alborsaanews.com/', txt => (txt && txt.includes('alborsaanews.com')) ? txt : null),
+              jinaFetch('https://alborsaanews.com/', 'alborsaanews.com')
+            ]);
+            const borsaCombined = borsaPages.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value).join('\n');
+            if (borsaCombined) {
+              const bRe = new RegExp('https?:\\/\\/alborsaanews\\.com\\/' + dSlash + '\\/[^"\'<>\\s)\\]]+', 'gi');
+              const bRaw = (borsaCombined.match(bRe) || []).map(u => u.replace(/[).,;\]]+$/, ''));
+              const bLinks = Array.from(new Set(bRaw)).sort((a, b) => scoreLnk(b) - scoreLnk(a)).slice(0, 10);
+              for (let i = 0; i < bLinks.length; i += 4) {
+                const batch = bLinks.slice(i, i + 4);
+                const arts = await Promise.allSettled(batch.map(lnk => Promise.any([
+                  fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null),
+                  jinaFetch(lnk, 'المستثمرين')
+                ])));
+                for (const ar of arts) {
+                  try {
+                    const artHtml = ar.status === 'fulfilled' ? ar.value : null;
+                    const ext = extractArt(artHtml);
+                    if (!ext) continue;
+                    const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: ext.h1 }, content: { rendered: ext.bodyHtml } });
+                    if (parsed) {
+                      parsed.source = 'جريدة البورصة (تلقائي)';
+                      if (upsertFlowRow(parsed)) {
+                        state.flowsLastAutoDate = meta.todayStr;
+                        saveState();
+                        if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من جريدة البورصة`);
+                        return;
                       }
-                    } catch (_) {}
-                  }
+                    }
+                  } catch (_) {}
                 }
               }
             }
@@ -3784,7 +3779,7 @@
                 return cells.map(c => c.replace(/[,،]+/g, '').trim()).filter(Boolean);
               }).filter(r => r.length >= 1);
             }
-            const numOf = s => { const c = String(s || '').replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d)).replace(/[٬,]/g, '').replace(/[−–—]/g, '-').replace(/\s+/g, '').replace(/\((\d+(?:\.\d+)?)\)/g, '-$1'); const m = c.match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
+            const numOf = s => { const m = String(s || '').replace(/\s+/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
             let eg = null, ar = null, fo = null, egI = null, arI = null, foI = null, egO = null, arO = null, foO = null, sec = 0;
             for (const r of rows) {
               const line = r.join(' ');
@@ -7410,7 +7405,7 @@
 
     async function fetchYahooChart(sym, range = '5d', interval = '1d') {
       const ALIAS = { VLMRA: ['VLMRA.CA', 'EKHOA.CA', 'VLMR.CA', 'EKHO.CA'], VLMR: ['VLMR.CA', 'EKHO.CA', 'VLMRA.CA'] };
-      const tks = ALIAS[sym] || [sym.endsWith('.CA') ? sym : `${sym}.CA`];
+      const tks = ALIAS[sym] || [(sym.startsWith('^') || sym.endsWith('.CA')) ? sym : `${sym}.CA`];
       const ck = `${tks[0]}_${range}_${interval}`;
       if (techCache[ck] && Date.now() - techCache[ck].ts < 60000) return techCache[ck].data;
       if (String(sym).toUpperCase().replace(/\.CA$/, '') === 'VLMRA') {
@@ -7469,7 +7464,7 @@
             try {
               const j = JSON.parse(txt);
               const metaCur = j?.chart?.result?.[0]?.meta?.currency;
-              if (j?.chart?.result?.[0] && (!metaCur || String(metaCur).trim() === 'EGP')) return j;
+              if (j?.chart?.result?.[0] && (tk.startsWith('^') || !metaCur || String(metaCur).trim() === 'EGP')) return j;
             } catch (_) {}
             return null;
           }, 6500);
@@ -8443,19 +8438,28 @@
     });
 
     try {
+      let _lastFlowAutoTry = 0, _triedTurnFill = '';
       const maybeAutoFlows = () => {
         try {
           if (document.hidden || navigator.onLine === false) return;
+          const now = Date.now();
+          if (now - _lastFlowAutoTry < 60000) return;
           const m = getCairoSessionMeta();
-          const ld = state.flows.length ? state.flows[state.flows.length - 1].date : '';
-          if (ld < m.lastCompleted || (m.isTradingDay && m.mins >= 880 && ld < m.todayStr)) {
+          const lr = state.flows.length ? state.flows[state.flows.length - 1] : null;
+          const ld = lr ? lr.date : '';
+          const missTurn = lr && !(Number(lr.turnoverB ?? lr.turn) > 0) && _triedTurnFill !== ld;
+          if (ld < m.lastCompleted || missTurn || (m.isTradingDay && m.mins >= 880 && ld < m.todayStr)) {
+            if (missTurn) _triedTurnFill = ld;
+            _lastFlowAutoTry = now;
             fetchInvestorFlows(true);
           }
         } catch (_) {}
       };
       const meta = getCairoSessionMeta();
-      const latestDate = state.flows.length ? state.flows[state.flows.length - 1].date : '';
-      if ((latestDate < meta.lastCompleted || (meta.isTradingDay && meta.mins >= 880 && state.flowsLastAutoDate !== meta.todayStr)) && navigator.onLine !== false) {
+      const latestRow = state.flows.length ? state.flows[state.flows.length - 1] : null;
+      const latestDate = latestRow ? latestRow.date : '';
+      const latestMissTurn = latestRow && !(Number(latestRow.turnoverB ?? latestRow.turn) > 0);
+      if ((latestDate < meta.lastCompleted || latestMissTurn || (meta.isTradingDay && meta.mins >= 880 && state.flowsLastAutoDate !== meta.todayStr)) && navigator.onLine !== false) {
         setTimeout(() => fetchInvestorFlows(true), 1200);
       }
       window.addEventListener('pageshow', e => { if (e && e.persisted) maybeAutoFlows(); });
@@ -9820,15 +9824,12 @@
     });
     return { med: med, mad: mad, mz: mz };
   }
-  function turnVal(r){
-    var v = (r && r.turnoverB != null && r.turnoverB !== '') ? Number(r.turnoverB) : (r && r.turn != null && r.turn !== '' ? Number(r.turn) : NaN);
-    return (Number.isFinite(v) && v > 0) ? v : NaN;
-  }
   function evalEngine(flows){
     var win = flows.slice(-10);
     if (!win.length) return null;
+    var turnVal = function(r){ var v = r && (r.turnoverB ?? r.turn); return (v !== null && v !== undefined && v !== "" && Number(v) > 0) ? Number(v) : NaN; };
     var turns = win.map(turnVal);
-    var insts = win.map(function(r){ return (r && r.inst != null && r.inst !== '') ? Number(r.inst) : NaN; });
+    var insts = win.map(function(r){ return Number(r.inst ?? NaN); });
     var tStat = robustStats(turns.filter(Number.isFinite));
     var iStat = robustStats(insts.filter(Number.isFinite));
     var last = win[win.length - 1];
@@ -9861,7 +9862,7 @@
           });
         }
       }
-      var iv = (r && r.inst != null && r.inst !== '') ? Number(r.inst) : NaN;
+      var iv = Number(r.inst ?? NaN);
       if (Number.isFinite(iv) && iStat.mad > 0) {
         var iz = 0.6745 * (iv - iStat.med) / iStat.mad;
         if (Math.abs(iz) > 3.5) {
@@ -10497,9 +10498,9 @@ h1, h2, h3, h4 {
   };
 })();
 </script>
-<script id="bs-v103-version-badge">
+<script id="bs-v115-version-badge">
 (function(){
-  const APP_VER = 'v107';
+  const APP_VER = 'v115';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');
@@ -10515,6 +10516,889 @@ h1, h2, h3, h4 {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintVer);
   else setTimeout(paintVer, 120);
+})();
+</script>
+
+<script id="bs-perf-tracker-v115">
+(function(){
+  if (window.__bsPerfTrackerV113) return;
+  window.__bsPerfTrackerV113 = true;
+
+  const SNAPS_KEY = 'bs_perf_snaps_v1';
+  const HIST_CACHE_KEY = 'bs_perf_hist_cache_v2';
+  const SYM_CACHE_KEY = 'bs_perf_sym_bars_v1';
+  let activePeriod = 'daily';
+  let viewMode = 'cards';
+  let selectedPerfKey = null;
+  let chartMode = 'bars';
+  let perfChart = null;
+  let histSeries = null;
+  let histCoverage = { loaded: 0, total: 0, hasEgx: false };
+  let isLoadingHist = false;
+  let histErr = '';
+
+  const fmtNum = (v, d = 0) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtSg = (v, d = 2) => (v >= 0 ? '+' : '-') + fmtNum(Math.abs(v), d);
+
+  function loadSnaps() {
+    try {
+      const a = JSON.parse(localStorage.getItem(SNAPS_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(x => x && x.date && Number(x.equity) > 0) : [];
+    } catch (_) { return []; }
+  }
+
+  function saveSnaps(arr) {
+    try {
+      const sorted = arr.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(-800);
+      localStorage.setItem(SNAPS_KEY, JSON.stringify(sorted));
+    } catch (_) {}
+  }
+
+  function currentSnapshot() {
+    if (typeof state === 'undefined') return null;
+    const h = Array.isArray(state.holdings) ? state.holdings : [];
+    if (!h.length) return null;
+    let stockVal = 0, prevStockVal = 0;
+    h.forEach(x => {
+      const q = +x.qty || 0, p = +x.price || 0, pr = (+x.prev > 0 ? +x.prev : p);
+      stockVal += q * p;
+      prevStockVal += q * pr;
+    });
+    const cash = Number(state.cash) || 0;
+    const equity = stockVal + cash;
+    if (!(equity > 0)) return null;
+    let dateStr = '';
+    try {
+      if (typeof getCairoSessionMeta === 'function') {
+        const m = getCairoSessionMeta();
+        dateStr = (m.isTradingDay && m.mins >= 600) ? m.todayStr : m.lastCompleted;
+      }
+    } catch (_) {}
+    if (!dateStr) dateStr = new Date().toISOString().slice(0, 10);
+    const flows = Array.isArray(state.flows) ? state.flows : [];
+    const lastFl = flows.length ? flows[flows.length - 1] : null;
+    const egx30 = Number(state.egx30) > 0 ? Number(state.egx30) : (lastFl && Number(lastFl.egx30) > 0 ? Number(lastFl.egx30) : null);
+    return {
+      date: dateStr,
+      equity: +equity.toFixed(2),
+      stockVal: +stockVal.toFixed(2),
+      cash: +cash.toFixed(2),
+      prevEquity: +(prevStockVal + cash).toFixed(2),
+      egx30
+    };
+  }
+
+  function recordCurrentSnap() {
+    const snap = currentSnapshot();
+    if (!snap) return [];
+    let arr = loadSnaps();
+    const idx = arr.findIndex(x => x.date === snap.date);
+    if (idx >= 0) arr[idx] = { ...arr[idx], ...snap, egx30: snap.egx30 ?? arr[idx].egx30 ?? null };
+    else arr.push(snap);
+    saveSnaps(arr);
+    return arr;
+  }
+
+  function egxWeekKey(iso) {
+    const d = new Date(iso + 'T12:00:00Z');
+    const dow = d.getUTCDay();
+    const diffToThu = dow <= 4 ? (4 - dow) : (4 - dow + 7);
+    d.setUTCDate(d.getUTCDate() + diffToThu);
+    return d.toISOString().slice(0, 10);
+  }
+
+  const MONTH_NAMES = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function monthLabel(ym) {
+    const [y, m] = ym.split('-');
+    const mi = parseInt(m, 10) - 1;
+    return (MONTH_NAMES[mi] || m) + ' ' + y;
+  }
+
+  function buildPeriodRows(series, kind) {
+    if (!Array.isArray(series) || series.length < 1) return [];
+    const s = series.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+    if (kind === 'daily') {
+      const rows = [];
+      for (let i = 1; i < s.length; i++) {
+        const cur = s[i], prev = s[i - 1];
+        const chg = cur.equity - prev.equity;
+        const pct = prev.equity > 0 ? (chg / prev.equity * 100) : 0;
+        const egxPct = (cur.egx30 > 0 && prev.egx30 > 0) ? ((cur.egx30 / prev.egx30 - 1) * 100) : null;
+        rows.push({
+          key: cur.date,
+          label: cur.date,
+          sub: 'مقابل ' + prev.date,
+          equity: cur.equity,
+          prevEquity: prev.equity,
+          egxClose: cur.egx30 || null,
+          chg,
+          pct,
+          egxPct,
+          alpha: egxPct != null ? (pct - egxPct) : null
+        });
+      }
+      if (!rows.length && s.length === 1 && s[0].prevEquity > 0) {
+        const cur = s[0], chg = cur.equity - cur.prevEquity;
+        const pct = (chg / cur.prevEquity) * 100;
+        rows.push({ key: cur.date, label: cur.date, sub: 'مقابل الإغلاق السابق', equity: cur.equity, prevEquity: cur.prevEquity, egxClose: cur.egx30 || null, chg, pct, egxPct: null, alpha: null });
+      }
+      return rows;
+    }
+
+    const map = new Map();
+    s.forEach(pt => {
+      const k = kind === 'weekly' ? egxWeekKey(pt.date) : (kind === 'monthly' ? pt.date.slice(0, 7) : pt.date.slice(0, 4));
+      map.set(k, pt);
+    });
+    const buckets = Array.from(map.entries()).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    const rows = [];
+    for (let i = 1; i < buckets.length; i++) {
+      const [k, cur] = buckets[i];
+      const [pk, prev] = buckets[i - 1];
+      const chg = cur.equity - prev.equity;
+      const pct = prev.equity > 0 ? (chg / prev.equity * 100) : 0;
+      const egxPct = (cur.egx30 > 0 && prev.egx30 > 0) ? ((cur.egx30 / prev.egx30 - 1) * 100) : null;
+      let label = k, sub = '';
+      if (kind === 'weekly') {
+        label = cur.date;
+        sub = 'أسبوع نهاية ' + k.slice(5) + ' مقابل ' + prev.date.slice(5);
+      } else if (kind === 'monthly') {
+        label = monthLabel(k);
+        sub = 'نهاية ' + cur.date + ' مقابل ' + prev.date;
+      } else {
+        label = 'سنة ' + k + (i === buckets.length - 1 ? ' (حتى تاريخه)' : '');
+        sub = cur.date + ' مقابل إغلاق ' + prev.date;
+      }
+      rows.push({
+        key: k,
+        label,
+        sub,
+        equity: cur.equity,
+        prevEquity: prev.equity,
+        egxClose: cur.egx30 || null,
+        chg,
+        pct,
+        egxPct,
+        alpha: egxPct != null ? (pct - egxPct) : null
+      });
+    }
+    if (kind === 'yearly' && !rows.length && s.length >= 2) {
+      const first = s[0], last = s[s.length - 1];
+      const chg = last.equity - first.equity;
+      const pct = first.equity > 0 ? (chg / first.equity * 100) : 0;
+      const egxPct = (last.egx30 > 0 && first.egx30 > 0) ? ((last.egx30 / first.egx30 - 1) * 100) : null;
+      rows.push({
+        key: last.date.slice(0, 4),
+        label: 'أداء ' + last.date.slice(0, 4) + ' (المتوفر)',
+        sub: last.date + ' مقابل ' + first.date,
+        equity: last.equity,
+        prevEquity: first.equity,
+        egxClose: last.egx30 || null,
+        chg,
+        pct,
+        egxPct,
+        alpha: egxPct != null ? (pct - egxPct) : null
+      });
+    }
+    return rows;
+  }
+
+  function extractYahooBars(json) {
+    const r = json?.chart?.result?.[0];
+    if (!r || !Array.isArray(r.timestamp)) return [];
+    const closes = r.indicators?.quote?.[0]?.close || [];
+    const out = [];
+    for (let i = 0; i < r.timestamp.length; i++) {
+      const c = Number(closes[i]);
+      if (!(c > 0)) continue;
+      const dt = new Date(r.timestamp[i] * 1000).toISOString().slice(0, 10);
+      out.push({ date: dt, close: c });
+    }
+    return out;
+  }
+
+  function loadSymCache() {
+    try { return JSON.parse(localStorage.getItem(SYM_CACHE_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveSymCache(obj) {
+    try { localStorage.setItem(SYM_CACHE_KEY, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  async function fetchYahooQuery2(sym, range) {
+    const tk = (sym.startsWith('^') || sym.endsWith('.CA')) ? sym : (sym + '.CA');
+    const px = (typeof state !== 'undefined' && state.proxy ? String(state.proxy) : '').trim().replace(/\/+$/, '');
+    const target = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(tk)}?range=${range}&interval=1d&includePrePost=false`;
+    const enc = encodeURIComponent(target);
+    const urls = [];
+    if (px) urls.push(`${px}/?url=${enc}`);
+    urls.push(
+      `https://corsproxy.io/?url=${enc}`,
+      `https://api.allorigins.win/raw?url=${enc}`,
+      `https://api.codetabs.com/v1/proxy?quest=${enc}`
+    );
+    if (typeof bsRaceFetch === 'function') {
+      return await bsRaceFetch(urls, txt => {
+        try {
+          const j = JSON.parse(txt);
+          if (j?.chart?.result?.[0]) return j;
+        } catch (_) {}
+        return null;
+      }, 9500);
+    }
+    return null;
+  }
+
+  async function fetchSymBarsWithCache(sym, force) {
+    const cache = loadSymCache();
+    const rec = cache[sym];
+    if (rec && Array.isArray(rec.bars) && rec.bars.length >= 10) {
+      const maxAge = force ? 10 * 60000 : 4 * 3600000;
+      if (Date.now() - rec.ts < maxAge) return rec.bars;
+    }
+    const ranges = ['2y', '1y', '3mo'];
+    for (const rng of ranges) {
+      try {
+        const json = await fetchYahooChart(sym, rng, '1d');
+        const bars = extractYahooBars(json);
+        if (bars.length >= 2) {
+          const c2 = loadSymCache();
+          c2[sym] = { ts: Date.now(), bars };
+          saveSymCache(c2);
+          return bars;
+        }
+      } catch (_) {}
+      try {
+        const json2 = await fetchYahooQuery2(sym, rng);
+        const bars2 = extractYahooBars(json2);
+        if (bars2.length >= 2) {
+          const c2 = loadSymCache();
+          c2[sym] = { ts: Date.now(), bars: bars2 };
+          saveSymCache(c2);
+          return bars2;
+        }
+      } catch (_) {}
+    }
+    return (rec && Array.isArray(rec.bars)) ? rec.bars : [];
+  }
+
+  async function loadHistoricalSeries(force = false) {
+    if (isLoadingHist) return;
+    if (typeof state === 'undefined' || typeof fetchYahooChart !== 'function') return;
+    const h = Array.isArray(state.holdings) ? state.holdings : [];
+    if (!h.length) return;
+
+    const sig = h.map(x => `${x.sym}:${x.qty}`).sort().join('|') + '|c:' + (Number(state.cash) || 0);
+    if (!force) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(HIST_CACHE_KEY) || 'null');
+        let _needDate = '';
+        try { if (typeof getCairoSessionMeta === 'function') { const m = getCairoSessionMeta(); _needDate = (m.isTradingDay && m.mins >= 880) ? m.todayStr : m.lastCompleted; } } catch (_) {}
+        const _lastHistD = (cached && Array.isArray(cached.series) && cached.series.length) ? cached.series[cached.series.length - 1].date : '';
+        if (cached && cached.sig === sig && Date.now() - cached.ts < 4 * 3600000 && Array.isArray(cached.series) && cached.series.length > 5 && cached.cov && cached.cov.loaded >= cached.cov.total && cached.cov.hasEgx && (!_needDate || _lastHistD >= _needDate)) {
+          histSeries = cached.series;
+          histCoverage = cached.cov;
+          renderPerfCard();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    isLoadingHist = true;
+    histErr = '';
+    renderPerfCard();
+
+    try {
+      const syms = h.map(x => x.sym).concat(['^CASE30']);
+      const barResults = new Map();
+      for (let i = 0; i < syms.length; i++) {
+        const s = syms[i];
+        const b = await fetchSymBarsWithCache(s, force);
+        barResults.set(s, b);
+        if (i + 1 < syms.length) await new Promise(r => setTimeout(r, 200));
+      }
+      const missing = syms.filter(s => (barResults.get(s) || []).length < 2);
+      if (missing.length && missing.length < syms.length) {
+        await new Promise(r => setTimeout(r, 900));
+        for (const s of missing) {
+          const b = await fetchSymBarsWithCache(s, true);
+          if (b.length >= 2) barResults.set(s, b);
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+
+      const egxBars = barResults.get('^CASE30') || [];
+      const dateSet = new Set();
+      let loadedCount = 0;
+      const stockMaps = h.map(item => {
+        const bars = barResults.get(item.sym) || [];
+        if (bars.length >= 2) loadedCount++;
+        const mp = new Map();
+        bars.forEach(b => { mp.set(b.date, b.close); dateSet.add(b.date); });
+        return { h: item, bars, mp };
+      });
+      histCoverage = { loaded: loadedCount, total: h.length, hasEgx: egxBars.length >= 2 };
+
+      const egxMap = new Map();
+      egxBars.forEach(b => { egxMap.set(b.date, b.close); dateSet.add(b.date); });
+      (Array.isArray(state.flows) ? state.flows : []).forEach(f => {
+        if (f && f.date && Number(f.egx30) > 0) egxMap.set(f.date, Number(f.egx30));
+      });
+
+      const dates = Array.from(dateSet).sort();
+      if (dates.length >= 2) {
+        const cash = Number(state.cash) || 0;
+        const earliestClose = stockMaps.map(sm => sm.bars.length ? sm.bars[0].close : (+sm.h.price || 0));
+        const lastClose = earliestClose.slice();
+        let lastEgx = egxBars.length ? egxBars[0].close : null;
+
+        const built = [];
+        dates.forEach(dt => {
+          let sv = 0, anyLive = false;
+          stockMaps.forEach((sm, idx) => {
+            if (sm.mp.has(dt)) {
+              lastClose[idx] = sm.mp.get(dt);
+              anyLive = true;
+            }
+            sv += (+sm.h.qty || 0) * lastClose[idx];
+          });
+          if (!anyLive) return;
+          if (egxMap.has(dt)) lastEgx = egxMap.get(dt);
+          built.push({
+            date: dt,
+            equity: +(sv + cash).toFixed(2),
+            stockVal: +sv.toFixed(2),
+            egx30: lastEgx
+          });
+        });
+
+        const snapMap = new Map(loadSnaps().map(s => [s.date, s]));
+        built.forEach((pt, i) => {
+          if (snapMap.has(pt.date)) {
+            const sn = snapMap.get(pt.date);
+            built[i] = { ...pt, equity: sn.equity, stockVal: sn.stockVal, egx30: sn.egx30 ?? pt.egx30 };
+          }
+        });
+        const cur = currentSnapshot();
+        if (cur) {
+          const li = built.findIndex(x => x.date === cur.date);
+          if (li >= 0) built[li] = { ...built[li], ...cur, egx30: cur.egx30 ?? built[li].egx30 };
+          else if (!built.length || cur.date > built[built.length - 1].date) built.push(cur);
+          if (loadedCount < h.length && cur.prevEquity > 0 && built.length >= 2) {
+            const prevIdx = built.length - 2;
+            if (!snapMap.has(built[prevIdx].date)) {
+              built[prevIdx].equity = cur.prevEquity;
+            }
+          }
+        }
+
+        histSeries = built;
+        if (loadedCount < h.length) {
+          histErr = `تم جلب ${loadedCount}/${h.length} أسهم تاريخياً — جارٍ الاستكمال تلقائياً (أو اضغط تحديث)`;
+        }
+        try { localStorage.setItem(HIST_CACHE_KEY, JSON.stringify({ sig, ts: Date.now(), series: built, cov: histCoverage })); } catch (_) {}
+      } else {
+        histErr = 'تعذر جلب السجل التاريخي الكامل — يتم العرض من اللقطات المحلية';
+      }
+    } catch (_) {
+      histErr = 'تعذر الاتصال بالسجل التاريخي';
+    } finally {
+      isLoadingHist = false;
+      renderPerfCard();
+    }
+  }
+
+  function getMergedSeries() {
+    const snaps = recordCurrentSnap();
+    if (Array.isArray(histSeries) && histSeries.length >= 2) {
+      const mp = new Map(histSeries.map(x => [x.date, { ...x }]));
+      snaps.forEach(sn => {
+        const prev = mp.get(sn.date) || {};
+        mp.set(sn.date, { ...prev, ...sn, egx30: sn.egx30 ?? prev.egx30 ?? null });
+      });
+      return Array.from(mp.values()).sort((a, b) => a.date < b.date ? -1 : 1);
+    }
+    return snaps;
+  }
+
+  function buildSvgSparkline(vals, upColor = '#34d399', downColor = '#fb7185') {
+    const clean = (vals || []).filter(v => Number.isFinite(v));
+    if (clean.length < 2) return '';
+    const w = 100, h = 24, pad = 2;
+    const min = Math.min(...clean), max = Math.max(...clean);
+    const span = (max - min) || 1;
+    const pts = clean.map((v, i) => {
+      const x = pad + (i / (clean.length - 1)) * (w - pad * 2);
+      const y = (h - pad) - ((v - min) / span) * (h - pad * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    const last = clean[clean.length - 1];
+    const col = last >= clean[0] ? upColor : downColor;
+    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-6 overflow-visible mt-1.5" preserveAspectRatio="none"><polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+  }
+
+  function computePeriodStats(rows) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return { count: 0, wins: 0, winRate: 0, avgPct: 0, avgAlpha: null, best: null, worst: null, cumPct: 0, egxCumPct: null, maxDd: 0 };
+    }
+    let wins = 0, sumPct = 0, sumAlpha = 0, alphaCnt = 0;
+    let best = rows[0], worst = rows[0];
+    let eqIdx = 1, peakIdx = 1, maxDd = 0, egxIdx = 1, egxHas = true;
+    rows.forEach(r => {
+      if (r.pct >= 0) wins++;
+      sumPct += r.pct;
+      if (r.alpha != null) { sumAlpha += r.alpha; alphaCnt++; }
+      if (r.pct > best.pct) best = r;
+      if (r.pct < worst.pct) worst = r;
+      eqIdx *= (1 + (r.pct || 0) / 100);
+      if (eqIdx > peakIdx) peakIdx = eqIdx;
+      const dd = peakIdx > 0 ? ((peakIdx - eqIdx) / peakIdx) * 100 : 0;
+      if (dd > maxDd) maxDd = dd;
+      if (r.egxPct == null) egxHas = false;
+      else egxIdx *= (1 + r.egxPct / 100);
+    });
+    return {
+      count: rows.length,
+      wins,
+      winRate: (wins / rows.length) * 100,
+      avgPct: sumPct / rows.length,
+      avgAlpha: alphaCnt ? (sumAlpha / alphaCnt) : null,
+      best,
+      worst,
+      cumPct: (eqIdx - 1) * 100,
+      egxCumPct: egxHas ? (egxIdx - 1) * 100 : null,
+      maxDd
+    };
+  }
+
+  function renderPerfCard() {
+    const ovTab = document.getElementById('tab-overview');
+    if (!ovTab) return;
+
+    let card = document.getElementById('bsPerfTrackerCard');
+    if (!card) {
+      card = document.createElement('section');
+      card.id = 'bsPerfTrackerCard';
+      card.className = 'card p-4 sm:p-5 space-y-4 overflow-hidden';
+      const alphaBox = document.getElementById('bsAlphaDdBox');
+      if (alphaBox && alphaBox.parentNode === ovTab) {
+        ovTab.insertBefore(card, alphaBox.nextSibling);
+      } else {
+        ovTab.appendChild(card);
+      }
+    }
+
+    const series = getMergedSeries();
+    const dailyRows = buildPeriodRows(series, 'daily');
+    const weeklyRows = buildPeriodRows(series, 'weekly');
+    const monthlyRows = buildPeriodRows(series, 'monthly');
+    const yearlyRows = buildPeriodRows(series, 'yearly');
+
+    const lastOf = arr => arr.length ? arr[arr.length - 1] : null;
+    const kpis = [
+      { id: 'daily', title: 'اليومي (عن الأمس)', rows: dailyRows, row: lastOf(dailyRows) },
+      { id: 'weekly', title: 'الأسبوعي (نهاية أسبوع)', rows: weeklyRows, row: lastOf(weeklyRows) },
+      { id: 'monthly', title: 'الشهري (نهاية شهر)', rows: monthlyRows, row: lastOf(monthlyRows) },
+      { id: 'yearly', title: 'السنوي / YTD', rows: yearlyRows, row: lastOf(yearlyRows) }
+    ];
+
+    const curRows = activePeriod === 'weekly' ? weeklyRows : activePeriod === 'monthly' ? monthlyRows : activePeriod === 'yearly' ? yearlyRows : dailyRows;
+    const windowRows = curRows.slice(-15);
+    const displayRows = windowRows.slice().reverse();
+    const pStats = computePeriodStats(windowRows);
+
+    const kpiHtml = kpis.map(k => {
+      const r = k.row;
+      const isAct = activePeriod === k.id;
+      const activeCls = isAct ? 'ring-2 ring-teal-400/75 shadow-lg shadow-teal-500/10' : 'opacity-90 hover:opacity-100';
+      if (!r) {
+        return `<button type="button" data-perf-tab="${k.id}" class="card-soft p-3 rounded-xl text-right transition cursor-pointer ${activeCls}">
+          <div class="text-[11px]" style="color:var(--muted)">${k.title}</div>
+          <div class="text-sm font-black mt-1" style="color:var(--muted)">—</div>
+          <div class="text-[10px] mt-0.5" style="color:var(--muted)">اضغط تحديث السجل</div>
+        </button>`;
+      }
+      const up = r.pct >= 0;
+      const aUp = (r.alpha || 0) >= 0;
+      const sparkVals = k.rows.slice(-12).map(x => x.equity);
+      const sparkSvg = buildSvgSparkline(sparkVals);
+      return `<button type="button" data-perf-tab="${k.id}" class="card-soft p-3 rounded-xl text-right transition cursor-pointer ${activeCls}">
+        <div class="text-[11px] flex items-center justify-between gap-1.5" style="color:var(--muted)">
+          <span class="font-bold ${isAct ? 'text-teal-300' : ''}">${k.title}</span>
+          <span class="ltr text-[10px] whitespace-nowrap">${r.key}</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-1 mt-1">
+          <div class="text-base sm:text-lg font-black ltr ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.pct, 2)}%</div>
+          ${r.alpha != null ? `<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold ltr ${aUp ? 'bg-teal-500/15 text-teal-300' : 'bg-amber-500/15 text-amber-300'}">${aUp ? '▲' : '▼'} ${fmtSg(r.alpha, 2)}%</span>` : ''}
+        </div>
+        <div class="text-[11px] font-bold ltr ${up ? 'text-emerald-300/90' : 'text-rose-300/90'}">${fmtSg(r.chg, 0)} ج.م</div>
+        ${sparkSvg}
+        <div class="text-[10px] mt-1 flex items-center justify-between gap-1" style="color:var(--muted)">
+          <span>${r.egxPct != null ? `EGX30: <span class="ltr ${r.egxPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.egxPct, 2)}%</span>` : r.sub}</span>
+        </div>
+      </button>`;
+    }).join('');
+
+    const badgeTxt = isLoadingHist ? 'جارٍ تحميل السجل...' : (histSeries && histSeries.length > 10 ? `سجل ${histSeries.length} جلسة (${histCoverage.loaded}/${histCoverage.total} أسهم)` : `محلي (${series.length} جلسات)`);
+    const periodTitleMap = { daily: 'اليومي', weekly: 'الأسبوعي', monthly: 'الشهري', yearly: 'السنوي' };
+
+    const statsRibbonHtml = pStats.count ? `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="card-soft rounded-xl p-2.5">
+          <div class="text-[10px]" style="color:var(--muted)">نسبة النجاح (${periodTitleMap[activePeriod]})</div>
+          <div class="text-xs sm:text-sm font-black mt-0.5 flex items-center justify-between">
+            <span class="text-teal-300 ltr">${pStats.winRate.toFixed(0)}%</span>
+            <span class="text-[10px] font-bold ltr" style="color:var(--muted)">${pStats.wins}/${pStats.count}</span>
+          </div>
+          <div class="mt-1.5 h-1 rounded-full overflow-hidden" style="background:rgba(148,163,184,.16)"><div class="h-full rounded-full bg-teal-400" style="width:${Math.round(pStats.winRate)}%"></div></div>
+        </div>
+        <div class="card-soft rounded-xl p-2.5">
+          <div class="text-[10px]" style="color:var(--muted)">العائد التراكمي للفترة</div>
+          <div class="text-xs sm:text-sm font-black ltr mt-0.5 ${pStats.cumPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(pStats.cumPct, 2)}%</div>
+          <div class="text-[10px] mt-0.5 ltr" style="color:var(--muted)">متوسط: ${fmtSg(pStats.avgPct, 2)}%</div>
+        </div>
+        <button type="button" data-perf-jump="${pStats.best ? pStats.best.key : ''}" class="card-soft rounded-xl p-2.5 text-right hover:ring-1 hover:ring-emerald-400/40 transition">
+          <div class="text-[10px]" style="color:var(--muted)">أفضل فترة</div>
+          <div class="text-xs sm:text-sm font-black ltr mt-0.5 text-emerald-400">${pStats.best ? fmtSg(pStats.best.pct, 2) + '%' : '—'}</div>
+          <div class="text-[10px] mt-0.5 ltr truncate" style="color:var(--muted)">${pStats.best ? pStats.best.key : ''}</div>
+        </button>
+        <button type="button" data-perf-jump="${pStats.worst ? pStats.worst.key : ''}" class="card-soft rounded-xl p-2.5 text-right hover:ring-1 hover:ring-rose-400/40 transition">
+          <div class="text-[10px]" style="color:var(--muted)">أسوأ فترة / التراجع</div>
+          <div class="text-xs sm:text-sm font-black ltr mt-0.5 text-rose-400">${pStats.worst ? fmtSg(pStats.worst.pct, 2) + '%' : '—'}</div>
+          <div class="text-[10px] mt-0.5 ltr truncate" style="color:var(--muted)">${pStats.worst ? pStats.worst.key + ' • DD -' + pStats.maxDd.toFixed(1) + '%' : ''}</div>
+        </button>
+      </div>
+    ` : '';
+
+    card.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold">📈 تتبع أداء المحفظة والفترات</h3>
+          <p class="text-[11px]" style="color:var(--muted)">تغير الجلسات اليومي، نهاية كل أسبوع عن السابق، الأداء الشهري، والسنوي مقابل EGX30</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold card-soft">${badgeTxt}</span>
+          <button id="btnPerfRefreshHist" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition" ${isLoadingHist ? 'disabled style="opacity:.65"' : ''}>${isLoadingHist ? '⏳ جارٍ التحميل...' : '⟳ تحديث السجل التاريخي'}</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">${kpiHtml}</div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex flex-wrap p-1 rounded-xl card-soft gap-1">
+          ${[['daily','يومي (جلسات)'],['weekly','أسبوعي (نهاية أسبوع)'],['monthly','شهري'],['yearly','سنوي']].map(([id, lbl]) =>
+            `<button type="button" data-perf-tab="${id}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${activePeriod === id ? 'bg-teal-600 text-white' : ''}">${lbl}</button>`
+          ).join('')}
+        </div>
+        ${histErr ? `<span class="text-[11px] text-amber-400">${histErr}</span>` : ''}
+      </div>
+
+      ${statsRibbonHtml}
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold" style="color:var(--muted)">الرسم البياني — ${periodTitleMap[activePeriod]}</span>
+        <div class="inline-flex p-0.5 rounded-lg card-soft gap-0.5 text-[11px]">
+          <button type="button" data-perf-chart="bars" class="px-2.5 py-1 rounded-md font-bold transition ${chartMode === 'bars' ? 'bg-teal-600 text-white' : ''}">تغيّر الفترات %</button>
+          <button type="button" data-perf-chart="cum" class="px-2.5 py-1 rounded-md font-bold transition ${chartMode === 'cum' ? 'bg-teal-600 text-white' : ''}">تراكمي مقابل EGX30</button>
+        </div>
+      </div>
+
+      <div class="h-48 sm:h-56 w-full"><canvas id="bsPerfChartCanvas"></canvas></div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold" style="color:var(--muted)">آخر ${displayRows.length} فترات مسجّلة</span>
+        <div class="inline-flex p-0.5 rounded-lg card-soft gap-0.5 text-[11px]">
+          <button type="button" data-perf-view="cards" class="px-2.5 py-1 rounded-md font-bold transition ${viewMode === 'cards' ? 'bg-teal-600 text-white' : ''}">بطاقات</button>
+          <button type="button" data-perf-view="table" class="px-2.5 py-1 rounded-md font-bold transition ${viewMode === 'table' ? 'bg-teal-600 text-white' : ''}">جدول</button>
+        </div>
+      </div>
+
+      ${viewMode === 'cards' ? `
+        <div class="space-y-2.5">
+          ${displayRows.length ? displayRows.map((r, idx) => {
+            const up = r.pct >= 0;
+            const aUp = (r.alpha || 0) >= 0;
+            const maxAbs = Math.max(1.5, ...displayRows.map(x => Math.abs(x.pct || 0)));
+            const barW = Math.min(100, Math.max(8, Math.round((Math.abs(r.pct || 0) / maxAbs) * 100)));
+            const badgeShort = activePeriod === 'daily' ? r.key.slice(8, 10) : activePeriod === 'weekly' ? 'أ' + r.key.slice(8, 10) : activePeriod === 'monthly' ? r.key.slice(5, 7) : r.key.slice(2, 4);
+            const isSel = selectedPerfKey === r.key;
+            return `<div id="perf-card-${r.key}" data-perf-row="${r.key}" style="animation-delay:${Math.min(idx * 35, 280)}ms;border:1px solid ${isSel ? 'rgba(20,184,166,.7)' : 'rgba(20,184,166,.22)'}" class="bs-perf-row-card card-soft rounded-2xl p-3.5 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0" style="background:${up ? 'rgba(16,185,129,.14)' : 'rgba(244,63,94,.14)'};color:${up ? '#34d399' : '#fb7185'};border:1px solid ${up ? 'rgba(16,185,129,.3)' : 'rgba(244,63,94,.3)'}">${badgeShort}</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-extrabold text-sm">${r.label}</span>
+                      ${r.alpha != null ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ltr ${aUp ? 'bg-teal-500/15 text-teal-300' : 'bg-amber-500/15 text-amber-300'}">${aUp ? 'تفوق ' : 'تراجع '}${fmtSg(r.alpha, 2)}%</span>` : ''}
+                    </div>
+                    <div class="text-[11px] truncate mt-0.5" style="color:var(--muted)">${r.sub}</div>
+                  </div>
+                </div>
+                <div class="text-left shrink-0">
+                  <div class="text-sm sm:text-base font-black ltr">${fmtNum(r.equity, 0)} <span class="text-[10px] font-normal" style="color:var(--muted)">ج.م</span></div>
+                  <div class="text-xs font-extrabold ltr ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.pct, 2)}%</div>
+                </div>
+              </div>
+
+              <div class="mt-3 rounded-xl p-2.5 grid grid-cols-3 divide-x divide-x-reverse divide-slate-400/15 text-center" style="background:rgba(15,23,42,.42);border:1px solid rgba(148,163,184,.14)">
+                <div class="px-1">
+                  <div class="text-[10px]" style="color:var(--muted)">تغير المحفظة</div>
+                  <div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.chg, 0)}</div>
+                  <div class="text-[10px] ltr ${up ? 'text-emerald-300/80' : 'text-rose-300/80'}">${fmtSg(r.pct, 2)}%</div>
+                </div>
+                <div class="px-1">
+                  <div class="text-[10px]" style="color:var(--muted)">مؤشر EGX30</div>
+                  <div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ${r.egxPct == null ? '' : (r.egxPct >= 0 ? 'text-emerald-400' : 'text-rose-400')}">${r.egxPct == null ? '—' : fmtSg(r.egxPct, 2) + '%'}</div>
+                  <div class="text-[10px] ltr" style="color:var(--muted)">${r.egxClose ? fmtNum(r.egxClose, 0) : '—'}</div>
+                </div>
+                <div class="px-1">
+                  <div class="text-[10px]" style="color:var(--muted)">الفرق عن المؤشر</div>
+                  <div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ${r.alpha == null ? '' : (aUp ? 'text-teal-400' : 'text-amber-400')}">${r.alpha == null ? '—' : fmtSg(r.alpha, 2) + '%'}</div>
+                  <div class="text-[10px]" style="color:var(--muted)">${r.alpha == null ? '—' : (aUp ? 'أعلى من السوق' : 'أقل من السوق')}</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 h-1.5 w-full rounded-full overflow-hidden" style="background:rgba(148,163,184,.12)">
+                <div class="bs-perf-bar h-full rounded-full" style="width:${barW}%;background:${up ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#f43f5e,#fb7185)'}"></div>
+              </div>
+              ${isSel && r.prevEquity ? `<div class="mt-2 pt-2 flex items-center justify-between text-[10.5px]" style="border-top:1px dashed rgba(148,163,184,.2);color:var(--muted)"><span>رصيد الفترة السابقة: <b class="ltr text-slate-200">${fmtNum(r.prevEquity, 0)} ج.م</b></span><span>الإغلاق الحالي: <b class="ltr text-slate-200">${fmtNum(r.equity, 0)} ج.م</b></span></div>` : ''}
+            </div>`;
+          }).join('') : `<div class="card-soft rounded-2xl p-5 text-center text-xs" style="color:var(--muted)">لا توجد مقارنات كافية لهذه الفترة بعد — اضغط «تحديث السجل التاريخي» لجلب بيانات حتى سنتين.</div>`}
+        </div>
+      ` : `
+        <div class="w-full overflow-x-auto">
+          <table class="w-full text-[10.5px] sm:text-xs text-right border-collapse">
+            <thead>
+              <tr style="color:var(--muted);border-bottom:1px solid rgba(148,163,184,.2)">
+                <th class="py-2 px-1 sm:px-2">الفترة</th>
+                <th class="py-2 px-1 sm:px-2">المحفظة</th>
+                <th class="py-2 px-1 sm:px-2">التغير</th>
+                <th class="py-2 px-1 sm:px-2">المؤشر</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${displayRows.length ? displayRows.map(r => {
+                const up = r.pct >= 0;
+                const aUp = (r.alpha || 0) >= 0;
+                const shortSub = String(r.sub || '').replace(/^مقابل\s+20\d\d-/, 'عن ').replace(/^مقابل\s+/, 'عن ');
+                return `<tr style="border-bottom:1px solid rgba(148,163,184,.12)">
+                  <td class="py-2 px-1 sm:px-2"><div class="font-bold leading-tight">${r.label}</div><div class="text-[9.5px] leading-tight" style="color:var(--muted)">${shortSub}</div></td>
+                  <td class="py-2 px-1 sm:px-2 ltr font-bold">${fmtNum(r.equity, 0)}</td>
+                  <td class="py-2 px-1 sm:px-2 ltr">
+                    <div class="font-extrabold leading-tight ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.pct, 2)}%</div>
+                    <div class="text-[9.5px] font-bold leading-tight ${up ? 'text-emerald-300/80' : 'text-rose-300/80'}">${fmtSg(r.chg, 0)}</div>
+                  </td>
+                  <td class="py-2 px-1 sm:px-2 ltr">
+                    <div class="leading-tight ${r.egxPct == null ? '' : (r.egxPct >= 0 ? 'text-emerald-400' : 'text-rose-400')}">${r.egxPct == null ? '—' : fmtSg(r.egxPct, 2) + '%'}</div>
+                    <div class="text-[9.5px] font-bold leading-tight ${r.alpha == null ? '' : (aUp ? 'text-teal-400' : 'text-amber-400')}">${r.alpha == null ? '—' : 'فرق ' + fmtSg(r.alpha, 2) + '%'}</div>
+                  </td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="4" class="py-4 text-center" style="color:var(--muted)">لا توجد مقارنات كافية لهذه الفترة بعد — اضغط «تحديث السجل التاريخي» لجلب بيانات حتى سنتين.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `}
+    `;
+
+    card.querySelectorAll('[data-perf-tab]').forEach(btn => {
+      btn.onclick = () => {
+        activePeriod = btn.getAttribute('data-perf-tab');
+        selectedPerfKey = null;
+        renderPerfCard();
+      };
+    });
+    card.querySelectorAll('[data-perf-chart]').forEach(btn => {
+      btn.onclick = () => {
+        chartMode = btn.getAttribute('data-perf-chart');
+        renderPerfCard();
+      };
+    });
+    card.querySelectorAll('[data-perf-jump]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.getAttribute('data-perf-jump');
+        if (!k) return;
+        selectedPerfKey = k;
+        viewMode = 'cards';
+        renderPerfCard();
+        setTimeout(() => {
+          const el = document.getElementById('perf-card-' + k);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 40);
+      };
+    });
+    card.querySelectorAll('[data-perf-view]').forEach(btn => {
+      btn.onclick = () => {
+        viewMode = btn.getAttribute('data-perf-view');
+        renderPerfCard();
+      };
+    });
+    card.querySelectorAll('[data-perf-row]').forEach(el => {
+      el.onclick = () => {
+        const k = el.getAttribute('data-perf-row');
+        selectedPerfKey = (selectedPerfKey === k) ? null : k;
+        renderPerfCard();
+      };
+    });
+    const refBtn = document.getElementById('btnPerfRefreshHist');
+    if (refBtn) refBtn.onclick = () => loadHistoricalSeries(true);
+
+    const cv = document.getElementById('bsPerfChartCanvas');
+    if (cv && typeof Chart !== 'undefined') {
+      const chartRows = curRows.slice(-15);
+      if (perfChart) { try { perfChart.destroy(); } catch (_) {} perfChart = null; }
+      if (chartRows.length) {
+        const isLight = document.body.classList.contains('light-mode');
+        const gridCol = isLight ? 'rgba(15,23,42,.08)' : 'rgba(148,163,184,.12)';
+        const txtCol = isLight ? '#334155' : '#94a3b8';
+        let pCum = 1, eCum = 1;
+        const pCumArr = [], eCumArr = [];
+        chartRows.forEach(r => {
+          pCum *= (1 + (r.pct || 0) / 100);
+          pCumArr.push(+((pCum - 1) * 100).toFixed(2));
+          if (r.egxPct != null) {
+            eCum *= (1 + r.egxPct / 100);
+            eCumArr.push(+((eCum - 1) * 100).toFixed(2));
+          } else {
+            eCumArr.push(null);
+          }
+        });
+        const isCum = chartMode === 'cum';
+        const datasets = isCum ? [
+          {
+            label: 'المحفظة التراكمي %',
+            data: pCumArr,
+            borderColor: '#14b8a6',
+            backgroundColor: 'rgba(20,184,166,0.16)',
+            fill: true,
+            borderWidth: 2.5,
+            pointRadius: chartRows.map(r => r.key === selectedPerfKey ? 6 : 3),
+            tension: 0.28
+          },
+          {
+            label: 'EGX30 التراكمي %',
+            data: eCumArr,
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245,158,11,0.08)',
+            fill: false,
+            borderWidth: 2,
+            borderDash: [4, 3],
+            pointRadius: 2.5,
+            tension: 0.28,
+            spanGaps: true
+          }
+        ] : [
+          {
+            label: 'أداء المحفظة %',
+            data: chartRows.map(r => +r.pct.toFixed(2)),
+            backgroundColor: chartRows.map(r => r.key === selectedPerfKey ? '#2dd4bf' : (r.pct >= 0 ? 'rgba(16,185,129,0.78)' : 'rgba(244,63,94,0.78)')),
+            borderRadius: 6
+          },
+          {
+            label: 'EGX30 %',
+            type: 'line',
+            data: chartRows.map(r => r.egxPct == null ? null : +r.egxPct.toFixed(2)),
+            borderColor: '#f59e0b',
+            backgroundColor: '#f59e0b',
+            borderWidth: 2,
+            pointRadius: 3,
+            tension: 0.25,
+            spanGaps: true
+          }
+        ];
+        perfChart = new Chart(cv.getContext('2d'), {
+          type: isCum ? 'line' : 'bar',
+          data: {
+            labels: chartRows.map(r => activePeriod === 'monthly' ? r.key : (activePeriod === 'yearly' ? r.key : r.key.slice(5))),
+            datasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (els && els.length) {
+                const row = chartRows[els[0].index];
+                if (row) {
+                  selectedPerfKey = row.key;
+                  renderPerfCard();
+                }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: txtCol, font: { family: 'Cairo', size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y == null ? '—' : fmtSg(ctx.parsed.y, 2) + '%')
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: txtCol, font: { size: 10 } } },
+              y: {
+                grid: { color: gridCol },
+                ticks: {
+                  color: txtCol,
+                  font: { size: 10 },
+                  callback: v => {
+                    const n = Math.round(Number(v) * 100) / 100;
+                    return n.toFixed(2).replace(/\.?0+$/, '') + '%';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  window.__bsBuildPeriodRows = buildPeriodRows;
+  window.__bsEgxWeekKey = egxWeekKey;
+  window.__bsComputePeriodStats = computePeriodStats;
+
+  if (typeof window.renderAll === 'function') {
+    const orig = window.renderAll;
+    window.renderAll = function() {
+      const r = orig.apply(this, arguments);
+      setTimeout(renderPerfCard, 30);
+      return r;
+    };
+  }
+  let _lastPerfAutoTry = 0;
+  function maybeSyncPerf() {
+    try {
+      if (document.hidden || navigator.onLine === false || isLoadingHist) return;
+      const h = (typeof state !== 'undefined' && Array.isArray(state.holdings)) ? state.holdings : [];
+      if (!h.length) return;
+      const now = Date.now();
+      if (now - _lastPerfAutoTry < 60000) return;
+      let needDate = '';
+      try {
+        if (typeof getCairoSessionMeta === 'function') {
+          const m = getCairoSessionMeta();
+          needDate = (m.isTradingDay && m.mins >= 880) ? m.todayStr : m.lastCompleted;
+        }
+      } catch (_) {}
+      const lastD = (Array.isArray(histSeries) && histSeries.length) ? histSeries[histSeries.length - 1].date : '';
+      const incomplete = !histSeries || histSeries.length < 2 || histCoverage.loaded < h.length || !histCoverage.hasEgx || (needDate && lastD < needDate);
+      if (incomplete) {
+        _lastPerfAutoTry = now;
+        loadHistoricalSeries(false);
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('pageshow', e => { if (e && e.persisted) maybeSyncPerf(); });
+  window.addEventListener('online', maybeSyncPerf);
+  document.addEventListener('visibilitychange', maybeSyncPerf);
+  setInterval(maybeSyncPerf, 600000);
+
+  setTimeout(() => {
+    renderPerfCard();
+    if (navigator.onLine !== false) {
+      _lastPerfAutoTry = Date.now();
+      loadHistoricalSeries(false);
+    }
+  }, 600);
 })();
 </script>
 </body>

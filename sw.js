@@ -1,6 +1,6 @@
-/* بصيرة PWA — Service Worker v92
+/* بصيرة PWA — Service Worker v94
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v92';
+const CACHE_NAME = 'basira-egx-shell-v94';
 const BASE_URL = new URL('./', self.location.href);
 const SHELL_PATHS = ['./', './index.html', './بصيرة.html', './manifest.webmanifest'];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);

@@ -3401,7 +3401,7 @@
       }
     }
 
-    async function fetchTextViaProxy(url) {
+    async function fetchTextViaProxy(url, valFn) {
       const enc = encodeURIComponent(url);
       const px = (state.proxy || '').trim().replace(/\/+$/, '');
       const tries = [];
@@ -3413,7 +3413,7 @@
         url
       );
       try {
-        return await bsRaceFetch(tries, txt => (txt && txt.trim().length > 80) ? txt : null, 6500);
+        return await bsRaceFetch(tries, valFn || (txt => (txt && txt.trim().length > 80) ? txt : null), 11000);
       } catch (_) {
         throw new Error('تعذر جلب صفحة حركة المستثمرين');
       }
@@ -3581,7 +3581,7 @@
       try {
         const cb = Date.now();
         const hapiQueries = [
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=35&_fields=id,date,date_gmt,title,content&_cb=' + cb,
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content&_cb=' + cb,
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content&_cb=' + cb,
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
           'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb
@@ -3593,7 +3593,7 @@
             if (!t || t.trim()[0] !== '[') throw new Error('non-json');
             return t;
           });
-          const proxied = fetchTextViaProxy(u);
+          const proxied = fetchTextViaProxy(u, txt => { const t = (txt || '').trim(); return t[0] === '[' ? t : null; });
           return Promise.any([direct, proxied]);
         };
         const results = await Promise.allSettled(hapiQueries.map(q => fetchHapiFast(q)));

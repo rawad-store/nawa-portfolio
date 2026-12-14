@@ -2428,6 +2428,10 @@
             <button id="btnExportFlowsCsv" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition text-center">
               ⬇ تصدير CSV
             </button>
+            <button id="btnFlowPdf" type="button" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold card-soft hover:border-teal-500/50 transition text-center">
+              📄 رفع تقرير PDF
+            </button>
+            <input id="flowPdfInp" type="file" accept="application/pdf,.pdf" class="hidden" />
           </div>
         </div>
 
@@ -2974,24 +2978,11 @@
       tradeLog: [],
       flowsUrl: 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',
       flowsLastAutoDate: '',
-      flows: [
-        { date: "2026-11-26", eg: -147.987, ar: -76.958, fo: 224.945, inst: 264.404, ind: -264.402, egI: -208.315, egO: 60.328, arI: -30.464, arO: -46.493, foI: -25.623, foO: 250.569, egx30: 50311, turnoverB: 6.581, source: "جريدة حابي" },
-        { date: "2026-11-29", eg: -64.923, ar: 25.263, fo: 39.659, inst: -2.075, ind: 2.074, egI: -35.02, egO: -29.902, arI: 11.091, arO: 14.172, foI: 26.003, foO: 13.655, egx30: 50747, turnoverB: 5.833, source: "جريدة حابي" },
-        { date: "2026-11-30", eg: -207.278, ar: 60.833, fo: 146.445, inst: -45.095, ind: 45.095, egI: 44.068, egO: -251.346, arI: -16.919, arO: 77.753, foI: 17.946, foO: 128.498, egx30: 51151, turnoverB: 17.942, source: "جريدة حابي" },
-        { date: "2026-12-01", eg: -1431.623, ar: 468.205, fo: 963.418, inst: -1517.6, ind: 1517.6, egI: 1400.0, egO: -2831.623, arI: 107.6, arO: 360.605, foI: 10.0, foO: 953.418, egx30: 51439, turnoverB: 19.35, source: "جريدة البورصة / آراب فاينانس" },
-        { date: "2026-12-02", eg: 54.192, ar: 45.833, fo: -100.025, inst: -565.271, ind: 565.272, egI: 515.754, egO: -461.562, arI: 48.912, arO: -3.078, foI: 0.606, foO: -100.631, egx30: 51108, turnoverB: 9.441, source: "جريدة حابي" },
-        { date: "2026-12-03", eg: 268.078, ar: -118.615, fo: -149.463, inst: -21.611, ind: 21.612, egI: 47.082, egO: 220.996, arI: -25.111, arO: -93.503, foI: -0.359, foO: -149.104, egx30: 50909, turnoverB: 9.055, source: "جريدة حابي" },
-        { date: "2026-12-06", eg: 35.636, ar: -49.131, fo: 13.494, inst: 6.097, ind: -6.097, egI: 1.139, egO: 34.497, arI: -7.334, arO: -41.796, foI: 0.098, foO: 13.396, egx30: 50810, turnoverB: 6.068, source: "جريدة حابي" },
-        { date: "2026-12-07", eg: -108.08, ar: 13.665, fo: 94.415, inst: 86.054, ind: -86.054, egI: -81.032, egO: -27.047, arI: -0.96, arO: 14.624, foI: -4.062, foO: 98.477, egx30: 51325, turnoverB: 7.794, source: "جريدة حابي" },
-        { date: "2026-12-08", eg: -16.136, ar: 20.483, fo: -4.347, inst: 29.392, ind: -29.392, egI: -41.074, egO: 24.938, arI: 21.051, arO: -0.568, foI: -9.369, foO: 5.022, egx30: 51230, turnoverB: 6.717, source: "جريدة حابي / البورصة" },
-        { date: "2026-12-09", eg: -189.481, ar: -12.35, fo: 201.832, inst: -17.886, ind: 17.886, egI: 23.284, egO: -212.766, arI: -7.408, arO: -4.941, foI: 2.01, foO: 199.821, egx30: 50947, turnoverB: 5.528, source: "جريدة حابي / البورصة" },
-        { date: "2026-12-10", eg: 438.963, ar: 10.822, fo: -449.785, inst: -252.919, ind: 252.917, egI: 217.584, egO: 221.378, arI: 33.772, arO: -22.95, foI: 1.561, foO: -451.347, egx30: 50725, turnoverB: 5.805, source: "جريدة حابي (تلقائي)" },
-        { date: "2026-12-13", eg: 40.952, ar: 22.86, fo: -63.813, inst: 935.803, ind: -935.804, egI: -955.171, egO: 996.123, arI: 18.975, arO: 3.885, foI: 0.392, foO: -64.205, egx30: 50116, turnoverB: 6.008, source: "جريدة حابي (تلقائي)" }
-      ],
+      flows: [],
       holdings: []
     };
 
-    let state = loadState();
+    let state = loadState(); try { if (!localStorage.getItem('bs_flows_reset_v99')) { state.flows = []; state.flowsLastAutoDate = ''; saveState(); localStorage.setItem('bs_flows_reset_v99', '1'); } } catch (_) {}
     let chartAlloc = null, chartDecision = null, chartCapitalMix = null, chartRecCompare = null;
     let chartPnl = null;
     let chartTech = null;
@@ -3413,7 +3404,7 @@
         url
       );
       try {
-        return await bsRaceFetch(tries, valFn || (txt => (txt && txt.trim().length > 80) ? txt : null), 11000);
+        return await bsRaceFetch(tries, valFn || (txt => (txt && txt.trim().length > 80) ? txt : null), 7000);
       } catch (_) {
         throw new Error('تعذر جلب صفحة حركة المستثمرين');
       }
@@ -3628,7 +3619,23 @@
         // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
         try {
           const rssUrls = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/', 'https://alborsaanews.com/feed/'];
-          const rssRes = await Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null)));
+          const rssJsonUrls = rssUrls.map(u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u));
+          const [rssRes, rssJsonRes] = await Promise.all([
+            Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null))),
+            Promise.allSettled(rssJsonUrls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)))
+          ]);
+          for (const rj of rssJsonRes) {
+            if (rj.status !== 'fulfilled' || !rj.value || rj.value.status !== 'ok' || !Array.isArray(rj.value.items)) continue;
+            for (const it of rj.value.items) {
+              let iso = '';
+              if (it.pubDate) { const dt = new Date(String(it.pubDate).replace(' ', 'T') + 'Z'); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
+              const parsed = parseHapiClosingPost({ date: iso, title: { rendered: it.title || '' }, content: { rendered: it.content || it.description || '' } });
+              if (parsed && upsertFlowRow(parsed)) {
+                updatedCount++;
+                if (!maxFetchedDate || parsed.date > maxFetchedDate) maxFetchedDate = parsed.date;
+              }
+            }
+          }
           for (const rr of rssRes) {
             if (rr.status !== 'fulfilled' || !rr.value) continue;
             const doc = new DOMParser().parseFromString(rr.value, 'text/xml');
@@ -3683,7 +3690,13 @@
         const parseEgxOfficialTable = (rawHtml) => {
           try {
             const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
-            const rows = Array.from(doc.querySelectorAll('tr')).map(tr => Array.from(tr.children).map(c => c.textContent.replace(/[\s,،]+/g, ' ').trim()));
+            let rows = Array.from(doc.querySelectorAll('tr')).map(tr => Array.from(tr.children).map(c => c.textContent.replace(/[\s,،]+/g, ' ').trim()));
+            if (!rows.length) {
+              rows = String(rawHtml || '').split(/\r?\n/).map(ln => {
+                const cells = ln.includes('|') ? ln.replace(/^\|+|\|+$/g, '').split('|') : ln.trim().split(/\s{2,}|\t/);
+                return cells.map(c => c.replace(/[,،]+/g, '').trim()).filter(Boolean);
+              }).filter(r => r.length >= 1);
+            }
             const numOf = s => { const m = String(s || '').replace(/\s+/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) / 1e6 : null; };
             let eg = null, ar = null, fo = null, egI = null, arI = null, foI = null, egO = null, arO = null, foO = null, sec = 0;
             for (const r of rows) {
@@ -3715,7 +3728,7 @@
         ];
         for (const u of targets) {
           try {
-            const raw = await fetchTextViaProxy(u);
+            const raw = u.includes('egx.com.eg') ? await Promise.any([fetchTextViaProxy(u), fetch('https://r.jina.ai/' + u, { cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(r.status); const t = await r.text(); if (!/مصريين|Egyptians/i.test(t)) throw Error('no-egx'); return t; })]) : await fetchTextViaProxy(u);
             const tblRow = u.includes('egx.com.eg') ? parseEgxOfficialTable(raw) : null;
             if (tblRow && upsertFlowRow(tblRow)) {
               state.flowsLastAutoDate = meta.todayStr;
@@ -8279,6 +8292,27 @@
     $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
     if ($('btnFlowChartDaily')) $('btnFlowChartDaily').addEventListener('click', () => { flowChartMode = 'daily'; renderFlowsTab(); });
     if ($('btnFlowChartCum')) $('btnFlowChartCum').addEventListener('click', () => { flowChartMode = 'cum'; renderFlowsTab(); });
+    if ($('btnFlowPdf') && $('flowPdfInp')) {
+      $('btnFlowPdf').addEventListener('click', () => $('flowPdfInp').click());
+      $('flowPdfInp').addEventListener('change', async (ev) => {
+        const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+        if (!f) return;
+        try {
+          showToast('جارٍ قراءة تقرير PDF...');
+          const row = await window.__bsImportFlowsPdf(f);
+          if (row && upsertFlowRow(row)) {
+            state.flowsLastAutoDate = getCairoSessionMeta().todayStr;
+            saveState();
+            if (typeof renderFlowsTab === 'function') renderFlowsTab();
+            showToast(`✔ تم استيراد جلسة ${row.date} من ملف PDF`);
+          } else {
+            showToast('⚠ تعذر استخراج جدول المستثمرين من ملف PDF', true);
+          }
+        } catch (err) {
+          showToast('⚠ تعذر قراءة ملف PDF: ' + (err && err.message ? err.message : 'خطأ'), true);
+        }
+      });
+    }
     if ($('btnExportFlowsCsv')) $('btnExportFlowsCsv').addEventListener('click', () => {
       if (!state.flows.length) return showToast('سجل التدفقات فارغ', true);
       const rows = [['Date', 'Egyptians_M', 'Arabs_M', 'Foreigners_M', 'Institutions_M', 'Individuals_M', 'EGX30', 'Turnover_B']];
@@ -10286,9 +10320,95 @@ h1, h2, h3, h4 {
   setTimeout(renderBasiraAlerts, 350);
 })();
 </script>
-<script id="bs-v97-version-badge">
+<script id="bs-pdf-flows-reader">
 (function(){
-  const APP_VER = 'v97';
+  async function loadPdfJs(){
+    if(window.pdfjsLib)return window.pdfjsLib;
+    await new Promise((res,rej)=>{
+      const sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+      sc.onload=res;sc.onerror=()=>rej(new Error('تعذر تحميل مكتبة PDF'));
+      document.head.appendChild(sc);
+    });
+    if(window.pdfjsLib&&window.pdfjsLib.GlobalWorkerOptions){
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+    return window.pdfjsLib;
+  }
+  window.__bsExtractPdfText=async function(file){
+    const lib=await loadPdfJs();
+    const buf=await file.arrayBuffer();
+    let pdf;
+    try{pdf=await lib.getDocument({data:buf}).promise;}
+    catch(_){pdf=await lib.getDocument({data:buf,disableWorker:true}).promise;}
+    const pages=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const page=await pdf.getPage(p);
+      const tc=await page.getTextContent();
+      const lines=new Map();
+      for(const it of tc.items){
+        const s=String(it.str||'').trim();if(!s)continue;
+        const y=Math.round((it.transform&&it.transform[5]||0)/4)*4;
+        if(!lines.has(y))lines.set(y,[]);
+        lines.get(y).push({x:it.transform?it.transform[4]:0,s});
+      }
+      const ys=Array.from(lines.keys()).sort((a,b)=>b-a);
+      pages.push(ys.map(y=>lines.get(y).sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ')).join('\n'));
+    }
+    return pages.join('\n---PAGE---\n');
+  };
+  window.__bsParseMubasherPdfText=function(txt,fileName,fallbackDate){
+    const norm=String(txt||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    let dt=fallbackDate||'';
+    const fn=String(fileName||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    let m=fn.match(/(20\d{2})[_-](\d{1,2})[_-](\d{1,2})/)||fn.match(/(\d{1,2})[_-](\d{1,2})[_-](20\d{2})/);
+    if(m){dt=m[1].length===4?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;}
+    let egx30=null,turnoverB=null;
+    const pg30=norm.split('---PAGE---').find(pg=>/EGX\s*30/i.test(pg))||norm;const m30=pg30.match(/(?:الاغلاق|الإغلاق|االغالق)[ \t:：]*([\d,]+(?:\.\d+)?)/i)||pg30.match(/([\d,]+(?:\.\d+)?)[ \t:：]*(?:الاغلاق|الإغلاق|االغالق)/i);
+    if(m30)egx30=Math.round(parseFloat(m30[1].replace(/,/g,'')));
+    const tvPg=norm.split('---PAGE---').find(pg=>/إحصائيات قيم التداول/.test(pg))||'';const tvNums=(tvPg.match(/[\d,]{10,}/g)||[]).map(x=>parseFloat(x.replace(/,/g,''))).filter(v=>v>1e8&&v<1e12);if(tvNums.length)turnoverB=+(Math.max(...tvNums)/1e9).toFixed(3);
+    let eg=null,ar=null,fo=null,egI=null,arI=null,foI=null,egO=null,arO=null,foO=null,sec=0;
+    for(const rawLn of norm.split(/\r?\n/)){
+      const ln=rawLn.trim();if(!ln)continue;
+      if(/ا?لافراد|االفراد|الأفراد/i.test(ln)){sec=1;continue;}
+      if(/المؤسسات/i.test(ln)){sec=2;continue;}
+      if(/حسب الجنسية/i.test(ln)&&!/مصري|عرب|أجانب|اجانب/.test(ln)){continue;}
+      const isEg=/مصريين|مصريون/.test(ln),isAr=/(?:^|\s)عرب(?:\s|$)/.test(ln)&&!/أجانب|اجانب/.test(ln),isFo=/أجانب|اجانب/.test(ln);
+      if(!isEg&&!isAr&&!isFo)continue;
+      const lnFixed=ln.replace(/([−–-])\s+(?=[\d,])/g,'-').replace(/([\d,]+(?:\.\d+)?)\s+([−–-])(?=\s|$)/g,'-$1');
+      const nums=(lnFixed.match(/-?[\d,]{4,}(?:\.\d+)?/g)||[]).map(x=>parseFloat(x.replace(/,/g,''))).filter(Number.isFinite);
+      if(nums.length<3)continue;
+      let net=null;
+      const n0=nums[0],n1=nums[1],n2=nums[nums.length-1];
+      if(Math.abs(n0-(n1-n2))<=200||Math.abs(n0-(n2-n1))<=200)net=n0;
+      else if(Math.abs(n2-(n1-n0))<=200||Math.abs(n2-(n0-n1))<=200)net=n2;
+      else if(n0>0&&(Math.abs(-n0-(n1-n2))<=200||Math.abs(-n0-(n2-n1))<=200))net=-n0;
+      else if(n2>0&&(Math.abs(-n2-(n1-n0))<=200||Math.abs(-n2-(n0-n1))<=200))net=-n2;
+      else net=Math.abs(n0)<Math.abs(n2)?n0:n2;
+      const mVal=Math.round((net/1e6)*1000)/1000;
+      if(sec===0){if(isEg&&eg==null)eg=mVal;else if(isAr&&ar==null)ar=mVal;else if(isFo&&fo==null)fo=mVal;}
+      else if(sec===1){if(isEg&&egI==null)egI=mVal;else if(isAr&&arI==null)arI=mVal;else if(isFo&&foI==null)foI=mVal;}
+      else if(sec===2){if(isEg&&egO==null)egO=mVal;else if(isAr&&arO==null)arO=mVal;else if(isFo&&foO==null)foO=mVal;}
+    }
+    if([eg,ar,fo].filter(x=>x!=null).length>=2){
+      const r3=v=>v==null?null:Math.round(v*1000)/1000;
+      const inst=(egO!=null||arO!=null||foO!=null)?r3((egO||0)+(arO||0)+(foO||0)):null;
+      const ind=(egI!=null||arI!=null||foI!=null)?r3((egI||0)+(arI||0)+(foI||0)):null;
+      return{date:dt,eg:r3(eg||0),ar:r3(ar||0),fo:r3(fo||0),inst,ind,egI:r3(egI),egO:r3(egO),arI:r3(arI),arO:r3(arO),foI:r3(foI),foO:r3(foO),egx30,turnoverB,source:'تقرير مباشر (PDF)'};
+    }
+    return null;
+  };
+  window.__bsImportFlowsPdf=async function(file){
+    const txt=await window.__bsExtractPdfText(file);
+    const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+    const y=today.getFullYear(),m=String(today.getMonth()+1).padStart(2,'0'),d=String(today.getDate()).padStart(2,'0');
+    return window.__bsParseMubasherPdfText(txt,file.name,`${y}-${m}-${d}`);
+  };
+})();
+</script>
+<script id="bs-v101-version-badge">
+(function(){
+  const APP_VER = 'v101';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');

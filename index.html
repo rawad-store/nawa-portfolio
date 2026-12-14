@@ -3581,10 +3581,10 @@
       try {
         const cb = Date.now();
         const hapiQueries = [
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content&_cb=' + cb,
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&search=EGX30&_fields=id,date,date_gmt,title,content&_cb=' + cb,
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb,
-          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content&_cb=' + cb
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=10&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=EGX30&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('مؤشر البورصة الرئيسي') + '&_fields=id,date,date_gmt,title,content',
+          'https://hapijournal.com/wp-json/wp/v2/posts?per_page=8&search=' + encodeURIComponent('تعاملات المستثمرين المصريين') + '&_fields=id,date,date_gmt,title,content'
         ];
         const fetchHapiFast = async (u) => {
           const direct = fetch(u, { cache: 'no-store' }).then(async r => {
@@ -3623,6 +3623,60 @@
             return;
           }
         }
+
+        // Fallback 1b: Hapi RSS Feed + Homepage Article Scraper
+        try {
+          const rssUrls = ['https://hapijournal.com/feed/', 'https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/feed/'];
+          const rssRes = await Promise.allSettled(rssUrls.map(u => fetchTextViaProxy(u, txt => (txt && /<(rss|feed|channel|item)\b/i.test(txt)) ? txt : null)));
+          for (const rr of rssRes) {
+            if (rr.status !== 'fulfilled' || !rr.value) continue;
+            const doc = new DOMParser().parseFromString(rr.value, 'text/xml');
+            doc.querySelectorAll('item').forEach(it => {
+              const t = (it.querySelector('title')?.textContent || '').trim();
+              const pub = (it.querySelector('pubDate')?.textContent || '').trim();
+              const cNode = it.getElementsByTagName('content:encoded')[0] || it.querySelector('encoded,description');
+              const body = cNode ? cNode.textContent : '';
+              let iso = '';
+              if (pub) { const dt = new Date(pub); if (!isNaN(dt)) iso = cairoDateStr(dt) + 'T15:00:00'; }
+              const parsed = parseHapiClosingPost({ date: iso, title: { rendered: t }, content: { rendered: body } });
+              if (parsed && upsertFlowRow(parsed)) {
+                updatedCount++;
+                if (!maxFetchedDate || parsed.date > maxFetchedDate) maxFetchedDate = parsed.date;
+              }
+            });
+          }
+          if (updatedCount > 0 && maxFetchedDate >= meta.lastCompleted) {
+            state.flowsLastAutoDate = meta.todayStr;
+            saveState();
+            if (!silent) showToast(`✔ تم تحديث ${updatedCount} جلسات عبر خلاصة حابي (الأحدث: ${maxFetchedDate})`);
+            return;
+          }
+          if (!maxFetchedDate || maxFetchedDate < meta.lastCompleted) {
+            const targetD = meta.lastCompleted;
+            const homeHtml = await fetchTextViaProxy('https://hapijournal.com/', txt => (txt && txt.includes('hapijournal.com')) ? txt : null);
+            if (homeHtml) {
+              const dSlash = targetD.replace(/-/g, '/');
+              const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s]+', 'gi');
+              const links = Array.from(new Set(homeHtml.match(linkRe) || [])).slice(0, 6);
+              for (const lnk of links) {
+                try {
+                  const artHtml = await fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null);
+                  if (!artHtml) continue;
+                  const doc = new DOMParser().parseFromString(artHtml, 'text/html');
+                  const h1 = (doc.querySelector('h1')?.textContent || doc.title || '').trim();
+                  const bodyHtml = (doc.querySelector('article,.entry-content,.post-content')?.innerHTML || doc.body?.innerHTML || '');
+                  const parsed = parseHapiClosingPost({ date: targetD + 'T15:00:00', title: { rendered: h1 }, content: { rendered: bodyHtml } });
+                  if (parsed && upsertFlowRow(parsed)) {
+                    state.flowsLastAutoDate = meta.todayStr;
+                    saveState();
+                    if (!silent) showToast(`✔ تم جلب جلسة ${parsed.date} من مقال حابي`);
+                    return;
+                  }
+                } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
 
         const targets = [
           state.flowsUrl || 'https://www.egx.com.eg/ar/InvestorsTypePieChart.aspx',

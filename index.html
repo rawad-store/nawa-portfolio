@@ -3661,12 +3661,15 @@
           }
           if (!maxFetchedDate || maxFetchedDate < meta.lastCompleted) {
             const targetD = meta.lastCompleted;
-            const homeHtml = await fetchTextViaProxy('https://hapijournal.com/', txt => (txt && txt.includes('hapijournal.com')) ? txt : null);
+            const homeHtml = await Promise.any([
+              fetchTextViaProxy('https://hapijournal.com/', txt => (txt && txt.includes('hapijournal.com')) ? txt : null),
+              fetch('https://r.jina.ai/https://hapijournal.com/category/' + encodeURIComponent('سوق-مال') + '/', { cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes('hapijournal.com')) throw Error('bad'); return t; })
+            ]);
             if (homeHtml) {
               const dSlash = targetD.replace(/-/g, '/');
               const linkRe = new RegExp('https?:\\/\\/hapijournal\\.com\\/' + dSlash + '\\/[^"\'<>\\s]+', 'gi');
               const links = Array.from(new Set(homeHtml.match(linkRe) || [])).slice(0, 4);
-              const arts = await Promise.allSettled(links.map(lnk => fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null)));
+              const arts = await Promise.allSettled(links.map(lnk => Promise.any([fetchTextViaProxy(lnk, txt => (txt && txt.includes('المستثمرين')) ? txt : null), fetch('https://r.jina.ai/' + lnk, { cache: 'no-store' }).then(async r => { if (!r.ok) throw Error(r.status); const t = await r.text(); if (!t.includes('المستثمرين')) throw Error('no'); return t; })])));
               for (const ar of arts) {
                 try {
                   const artHtml = ar.status === 'fulfilled' ? ar.value : null;
@@ -10406,9 +10409,9 @@ h1, h2, h3, h4 {
   };
 })();
 </script>
-<script id="bs-v102-version-badge">
+<script id="bs-v103-version-badge">
 (function(){
-  const APP_VER = 'v102';
+  const APP_VER = 'v103';
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');

@@ -10308,6 +10308,178 @@ h1, h2, h3, h4 {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #14b8a6) 18%, transparent);
 }
 </style>
+<style id="bs-v123-light-harmony">
+/* Basira v123: Light-Mode-Only Harmony (aligned with Mahfazati v279, Dark Mode untouched) */
+html[data-theme="light"],
+body.light-mode {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eef3f7;
+  --border: rgba(11, 36, 41, 0.12);
+  --border-strong: rgba(13, 148, 136, 0.36);
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #0d9488;
+  --gold: #d97706;
+  --up: #059669;
+  --dn: #e11d48;
+  --bs-frame-border: rgba(11, 36, 41, 0.12);
+  --bs-soft-border: rgba(11, 36, 41, 0.10);
+  --bs-table-border: rgba(11, 36, 41, 0.12);
+  --bs-glow-frame: 0 8px 24px -12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --bs-glow-soft: 0 4px 14px -8px rgba(15, 23, 42, 0.06);
+  --bs-glow-table: 0 6px 20px -10px rgba(15, 23, 42, 0.07);
+  --bs-glow-hover: 0 10px 26px -12px rgba(13, 148, 136, 0.18), 0 0 0 1px rgba(13, 148, 136, 0.24);
+}
+
+body.light-mode {
+  background-color: #f4f7fb !important;
+  background-image:
+    radial-gradient(900px 420px at 85% -10%, rgba(13, 148, 136, 0.07), transparent 60%),
+    radial-gradient(700px 360px at 10% 0%, rgba(59, 130, 246, 0.05), transparent 55%) !important;
+  color: #0f172a !important;
+}
+
+/* Fix dark-navy background bleed from bs-shadows-v48-css in light mode */
+body.light-mode .card,
+body.light-mode #mainHeader.bs-hdr-v45,
+body.light-mode #compactTopBar,
+body.light-mode nav[aria-label="أقسام المنصة"],
+body.light-mode #modalBackdrop > div,
+body.light-mode #aiCopilotModal > div,
+body.light-mode #lockOverlay > div {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(11, 36, 41, 0.12) !important;
+  box-shadow: var(--bs-glow-frame) !important;
+}
+
+body.light-mode #toast {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(13, 148, 136, 0.28) !important;
+  box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+body.light-mode .bs-hdr-hero {
+  background: linear-gradient(155deg, #ffffff 0%, #f1faf8 58%, #f4f7fb 100%) !important;
+  border: 1px solid rgba(13, 148, 136, 0.20) !important;
+  box-shadow: 0 10px 26px -14px rgba(13, 148, 136, 0.18), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.light-mode .card-soft,
+body.light-mode .rec-card,
+body.light-mode #ovInsightStrip > div,
+body.light-mode #highlightsGrid > div,
+body.light-mode #holdingsQuickStrip > div,
+body.light-mode #flowSmartVerdict > div,
+body.light-mode #recTopBanner > div,
+body.light-mode #capTopStrip > div {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(11, 36, 41, 0.10) !important;
+  box-shadow: var(--bs-glow-soft) !important;
+}
+
+body.light-mode .bs-pulse-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(var(--card-rgb, 13, 148, 136), 0.28) !important;
+  box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.08) !important;
+}
+body.light-mode .bs-pulse-card:hover,
+body.light-mode .bs-pulse-card.is-selected {
+  border-color: rgba(var(--card-rgb, 13, 148, 136), 0.56) !important;
+  box-shadow: 0 8px 22px -10px rgba(var(--card-rgb, 13, 148, 136), 0.22) !important;
+}
+
+/* Header, Top Tabs & Mobile Bottom Dock in Light Mode */
+body.light-mode header#mainHeader {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid rgba(11, 36, 41, 0.10) !important;
+}
+body.light-mode nav[aria-label="أقسام المنصة"] .tab-btn {
+  color: #475569 !important;
+}
+body.light-mode nav[aria-label="أقسام المنصة"] .tab-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+body.light-mode nav[aria-label="أقسام المنصة"] .tab-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -4px rgba(13, 148, 136, 0.36) !important;
+}
+
+body.light-mode :is(.m-tab-bar, nav.m-tabs, .mobile-nav) {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-top: 1px solid rgba(11, 36, 41, 0.10) !important;
+  box-shadow: 0 -8px 24px -12px rgba(15, 23, 42, 0.12) !important;
+}
+body.light-mode .m-tab-btn {
+  color: #475569 !important;
+}
+body.light-mode .m-tab-btn.active {
+  background: rgba(13, 148, 136, 0.10) !important;
+  border-color: rgba(13, 148, 136, 0.28) !important;
+  color: #0d9488 !important;
+}
+body.light-mode .m-tab-btn.active::before {
+  background: #0d9488 !important;
+}
+
+/* Inputs, Selects & Tables in Light Mode */
+body.light-mode :is(.inp, select.inp, textarea.inp) {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(11, 36, 41, 0.15) !important;
+}
+body.light-mode select option,
+body.light-mode select optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+body.light-mode .tab-panel .overflow-x-auto {
+  background: #ffffff !important;
+  border: 1px solid rgba(11, 36, 41, 0.12) !important;
+  box-shadow: var(--bs-glow-table) !important;
+}
+body.light-mode .tab-panel table {
+  border-color: rgba(11, 36, 41, 0.10) !important;
+  box-shadow: none !important;
+}
+body.light-mode .tab-panel thead th {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border-bottom: 1px solid rgba(11, 36, 41, 0.12) !important;
+  box-shadow: none !important;
+}
+body.light-mode .tab-panel tbody td {
+  border-bottom: 1px solid rgba(11, 36, 41, 0.07) !important;
+}
+body.light-mode .tab-panel tfoot td {
+  background: #f8fafc !important;
+  border-top: 1px solid rgba(11, 36, 41, 0.14) !important;
+  box-shadow: none !important;
+}
+
+/* Safeguard dark-only utility classes in light mode */
+body.light-mode :is(.bg-slate-900, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-900\/60, .bg-slate-900\/50, .bg-slate-950, .bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/60) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+body.light-mode :is(.text-slate-100, .text-slate-200, .text-slate-300) {
+  color: #1e293b !important;
+}
+body.light-mode .text-slate-400 {
+  color: #64748b !important;
+}
+body.light-mode :is(.border-slate-700, .border-slate-800, .border-white\/10, .border-white\/15) {
+  border-color: rgba(11, 36, 41, 0.12) !important;
+}
+</style>
 <script id="bs-v90-pro-enhancements">
 (function(){
   if (window.__bsV90Pro) return;
@@ -10647,7 +10819,7 @@ h1, h2, h3, h4 {
 </script>
 <script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v122';
+  const APP_VER = 'v123';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){

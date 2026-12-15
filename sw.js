@@ -1,7 +1,8 @@
-/* بصيرة PWA — Service Worker v123
+/* بصيرة PWA — Service Worker v124
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v123';
+const CACHE_NAME = 'basira-egx-shell-v124';
 const BASE_URL = new URL('./', self.location.href);
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);
 const CDN_URLS = [
@@ -46,22 +47,28 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isBasiraShell(req, url) {
+  if (url.origin !== self.location.origin) return false;
+  if (!url.pathname.startsWith(SCOPE_PATH)) return false;
+  const decoded = decodeURIComponent(url.pathname);
+  return req.mode === 'navigate' || url.pathname.endsWith('index.html') || decoded.endsWith('بصيرة.html');
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // App shell & navigation: Network-first with resilient cache fallback
-  if (
-    req.mode === 'navigate' ||
-    (url.origin === self.location.origin && (url.pathname.endsWith('index.html') || decodeURIComponent(url.pathname).endsWith('بصيرة.html')))
-  ) {
+  // App shell & navigation: Network-first with resilient cache fallback (scoped to Basira)
+  if (isBasiraShell(req, url)) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200 && !res.headers.has('Content-Range')) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => { c.put(req, copy); trimCache(c); });
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((c) => c.put(req, copy).then(() => trimCache(c))).catch(() => {})
+            );
           }
           return res;
         })
@@ -76,8 +83,8 @@ self.addEventListener('fetch', (event) => {
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
         const networkPromise = fetch(req).then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) {
-            cache.put(req, res.clone());
+          if (res && (res.status === 200 || res.type === 'opaque')) {
+            event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
           }
           return res;
         }).catch(() => cached);
@@ -88,12 +95,14 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin static assets: Cache-first with network fallback
-  if (url.origin === self.location.origin) {
+  if (url.origin === self.location.origin && url.pathname.startsWith(SCOPE_PATH)) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-        if (res && res.ok) {
+        if (res && res.status === 200 && !res.headers.has('Content-Range')) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => { c.put(req, copy); trimCache(c); });
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy).then(() => trimCache(c))).catch(() => {})
+          );
         }
         return res;
       }))

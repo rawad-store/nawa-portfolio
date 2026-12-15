@@ -9075,7 +9075,13 @@
 (function(){
   const tb=document.getElementById('bsTopBtn');
   if(!tb)return;
-  const onScr=()=>tb.classList.toggle('show',(window.scrollY||document.documentElement.scrollTop)>300);
+  let lastY=window.scrollY||0;
+  const onScr=()=>{
+    const y=window.scrollY||document.documentElement.scrollTop||0;
+    const show=y>300 && y<=lastY+6;
+    tb.classList.toggle('show',show);
+    lastY=y;
+  };
   window.addEventListener('scroll',onScr,{passive:true});
   tb.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
   document.querySelectorAll('.m-tab-btn').forEach(b=>b.addEventListener('click',()=>{
@@ -9098,6 +9104,7 @@
   const header = document.getElementById('mainHeader');
   if (header) {
     header.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
       const target = e.target.closest('.bs-pulse-card, .bs-hdr-hero');
       if (!target) return;
       const r = target.getBoundingClientRect();
@@ -10250,6 +10257,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     let lx = 0, ly = 0;
 
     document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
       const card = e.target && e.target.closest ? e.target.closest('.card, .kpi-tile') : null;
       if (!card) return;
       lastTarget = card;
@@ -10491,7 +10499,8 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
 }
 </style>
 <style id="bs-perf-v124">
-/* Basira v124: Android Chrome/WebAPK scroll & tap responsiveness */
+/* Basira v127: Android Chrome/WebAPK scroll & tap responsiveness */
+button, a, input, select, textarea, [role="button"] { touch-action: manipulation; }
 .card, header#mainHeader, nav.m-tabs, #bsTopBtn, #toast {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -10841,7 +10850,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
 </script>
 <script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v124';
+  const APP_VER = 'v127';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){
@@ -10906,7 +10915,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
       stockVal += q * p;
       prevStockVal += q * pr;
     });
-    const cash = Number(state.cash) || 0;
+    const cash = (Number(state.capital && state.capital.cash != null ? state.capital.cash : state.cash) || 0);
     const equity = stockVal + cash;
     if (!(equity > 0)) return null;
     let dateStr = '';
@@ -10919,14 +10928,20 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
     if (!dateStr) dateStr = new Date().toISOString().slice(0, 10);
     const flows = Array.isArray(state.flows) ? state.flows : [];
     const lastFl = flows.length ? flows[flows.length - 1] : null;
-    const egx30 = Number(state.egx30) > 0 ? Number(state.egx30) : (lastFl && Number(lastFl.egx30) > 0 ? Number(lastFl.egx30) : null);
+    const idx30 = (state.idx30 && typeof state.idx30 === 'object') ? state.idx30 : null;
+    const egx30 = Number(idx30 && idx30.price) > 0 ? Number(idx30.price) : (Number(state.egx30) > 0 ? Number(state.egx30) : (lastFl && Number(lastFl.egx30) > 0 ? Number(lastFl.egx30) : null));
+    const egxPrev = Number(idx30 && idx30.prev) > 0 ? Number(idx30.prev) : null;
+    const egxChgPct = (idx30 && idx30.chgPct != null && Number.isFinite(Number(idx30.chgPct))) ? Number(idx30.chgPct) : (egx30 > 0 && egxPrev > 0 ? ((egx30 / egxPrev - 1) * 100) : null);
     return {
       date: dateStr,
       equity: +equity.toFixed(2),
       stockVal: +stockVal.toFixed(2),
       cash: +cash.toFixed(2),
       prevEquity: +(prevStockVal + cash).toFixed(2),
-      egx30
+      egx30,
+      egxPrev,
+      egxChgPct,
+      isLive: true
     };
   }
 
@@ -10964,20 +10979,30 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
       const rows = [];
       for (let i = 1; i < s.length; i++) {
         const cur = s[i], prev = s[i - 1];
-        const chg = cur.equity - prev.equity;
-        const pct = prev.equity > 0 ? (chg / prev.equity * 100) : 0;
-        const egxPct = (cur.egx30 > 0 && prev.egx30 > 0) ? ((cur.egx30 / prev.egx30 - 1) * 100) : null;
+        const useLiveBase = !!(cur.isLive && cur.prevEquity > 0);
+        const basePrevEq = useLiveBase ? cur.prevEquity : prev.equity;
+        const chg = cur.equity - basePrevEq;
+        const pct = basePrevEq > 0 ? (chg / basePrevEq * 100) : 0;
+        let egxPct = null;
+        if (cur.isLive && cur.egxChgPct != null && Number.isFinite(cur.egxChgPct)) {
+          egxPct = cur.egxChgPct;
+        } else if (cur.isLive && cur.egx30 > 0 && cur.egxPrev > 0) {
+          egxPct = (cur.egx30 / cur.egxPrev - 1) * 100;
+        } else if (cur.egx30 > 0 && prev.egx30 > 0) {
+          egxPct = (cur.egx30 / prev.egx30 - 1) * 100;
+        }
         rows.push({
           key: cur.date,
           label: cur.date,
           sub: 'مقابل ' + prev.date,
           equity: cur.equity,
-          prevEquity: prev.equity,
+          prevEquity: basePrevEq,
           egxClose: cur.egx30 || null,
           chg,
           pct,
           egxPct,
-          alpha: egxPct != null ? (pct - egxPct) : null
+          alpha: egxPct != null ? (pct - egxPct) : null,
+          isLive: !!cur.isLive
         });
       }
       if (!rows.length && s.length === 1 && s[0].prevEquity > 0) {
@@ -10991,7 +11016,8 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
     const map = new Map();
     s.forEach(pt => {
       const k = kind === 'weekly' ? egxWeekKey(pt.date) : (kind === 'monthly' ? pt.date.slice(0, 7) : pt.date.slice(0, 4));
-      map.set(k, pt);
+      const prevB = map.get(k);
+      map.set(k, { ...pt, egx30: pt.egx30 ?? (prevB ? prevB.egx30 : null) ?? null });
     });
     const buckets = Array.from(map.entries()).sort((a, b) => a[0] < b[0] ? -1 : 1);
     const rows = [];
@@ -11054,7 +11080,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
     for (let i = 0; i < r.timestamp.length; i++) {
       const c = Number(closes[i]);
       if (!(c > 0)) continue;
-      const dt = new Date(r.timestamp[i] * 1000).toISOString().slice(0, 10);
+      const dt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(r.timestamp[i] * 1000));
       out.push({ date: dt, close: c });
     }
     return out;
@@ -11130,7 +11156,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
     const h = Array.isArray(state.holdings) ? state.holdings : [];
     if (!h.length) return;
 
-    const sig = h.map(x => `${x.sym}:${x.qty}`).sort().join('|') + '|c:' + (Number(state.cash) || 0);
+    const sig = h.map(x => `${x.sym}:${x.qty}`).sort().join('|') + '|c:' + (Number(state.capital && state.capital.cash != null ? state.capital.cash : state.cash) || 0);
     if (!force) {
       try {
         const cached = JSON.parse(localStorage.getItem(HIST_CACHE_KEY) || 'null');
@@ -11189,11 +11215,9 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
 
       const dates = Array.from(dateSet).sort();
       if (dates.length >= 2) {
-        const cash = Number(state.cash) || 0;
+        const cash = (Number(state.capital && state.capital.cash != null ? state.capital.cash : state.cash) || 0);
         const earliestClose = stockMaps.map(sm => sm.bars.length ? sm.bars[0].close : (+sm.h.price || 0));
         const lastClose = earliestClose.slice();
-        let lastEgx = egxBars.length ? egxBars[0].close : null;
-
         const built = [];
         dates.forEach(dt => {
           let sv = 0, anyLive = false;
@@ -11205,12 +11229,11 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
             sv += (+sm.h.qty || 0) * lastClose[idx];
           });
           if (!anyLive) return;
-          if (egxMap.has(dt)) lastEgx = egxMap.get(dt);
           built.push({
             date: dt,
             equity: +(sv + cash).toFixed(2),
             stockVal: +sv.toFixed(2),
-            egx30: lastEgx
+            egx30: egxMap.has(dt) ? egxMap.get(dt) : null
           });
         });
 
@@ -11252,12 +11275,17 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
 
   function getMergedSeries() {
     const snaps = recordCurrentSnap();
+    const cur = currentSnapshot();
     if (Array.isArray(histSeries) && histSeries.length >= 2) {
       const mp = new Map(histSeries.map(x => [x.date, { ...x }]));
       snaps.forEach(sn => {
         const prev = mp.get(sn.date) || {};
         mp.set(sn.date, { ...prev, ...sn, egx30: sn.egx30 ?? prev.egx30 ?? null });
       });
+      if (cur && cur.date) {
+        const prev = mp.get(cur.date) || {};
+        mp.set(cur.date, { ...prev, ...cur, egx30: cur.egx30 ?? prev.egx30 ?? null });
+      }
       return Array.from(mp.values()).sort((a, b) => a.date < b.date ? -1 : 1);
     }
     return snaps;
@@ -11390,7 +11418,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
       </button>`;
     }).join('');
 
-    const badgeTxt = isLoadingHist ? 'جارٍ التحديث...' : (histSeries && histSeries.length > 10 ? `${histSeries.length} جلسة • ${histCoverage.loaded}/${histCoverage.total} أسهم` : `محلي (${series.length} جلسات)`);
+    const badgeTxt = isLoadingHist ? 'جارٍ التحديث...' : (histSeries && histSeries.length > 10 ? `<bdi dir="ltr">${histSeries.length}</bdi> جلسة • <bdi dir="ltr">${histCoverage.loaded}/${histCoverage.total}</bdi> أسهم` : `محلي (<bdi dir="ltr">${series.length}</bdi> جلسات)`);
     const periodTitleMap = { daily: 'اليومي', weekly: 'الأسبوعي', monthly: 'الشهري', yearly: 'السنوي' };
 
     const statsRibbonHtml = pStats.count ? `
@@ -11406,7 +11434,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
         <div class="card-soft rounded-2xl p-2.5" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">العائد التراكمي للفترة</div>
           <div class="text-xs sm:text-sm font-black ltr mt-0.5 ${pStats.cumPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(pStats.cumPct, 2)}%</div>
-          <div class="text-[10px] mt-0.5 ltr" style="color:var(--muted)">متوسط: ${fmtSg(pStats.avgPct, 2)}%</div>
+          <div class="text-[10px] mt-0.5 ltr truncate" style="color:var(--muted)">${pStats.egxCumPct != null ? `EGX30: ${fmtSg(pStats.egxCumPct, 2)}% • فرق ${fmtSg(pStats.cumPct - pStats.egxCumPct, 2)}%` : `متوسط: ${fmtSg(pStats.avgPct, 2)}%`}</div>
         </div>
         <button type="button" data-perf-jump="${pStats.best ? pStats.best.key : ''}" class="card-soft rounded-2xl p-2.5 text-right hover:ring-1 hover:ring-emerald-400/50 transition" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">أفضل فترة</div>
@@ -11425,7 +11453,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"><span>📈</span><span>تتبع أداء المحفظة والفترات</span></h3>
-          <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold card-soft ltr whitespace-nowrap">${badgeTxt}</span>
+          <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold card-soft whitespace-nowrap">${badgeTxt}</span>
         </div>
         <div class="flex items-center justify-between gap-2">
           <p class="text-[11px] leading-snug" style="color:var(--muted)">مقارنة يومية، نهاية أسبوع، شهرية، وسنوية مقابل EGX30</p>
@@ -11477,7 +11505,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
                   <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0" style="background:${up ? 'rgba(16,185,129,.14)' : 'rgba(244,63,94,.14)'};color:${up ? '#34d399' : '#fb7185'};border:1px solid ${up ? 'rgba(16,185,129,.3)' : 'rgba(244,63,94,.3)'}">${badgeShort}</div>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-extrabold text-sm">${r.label}</span>
+                      <span class="font-extrabold text-sm">${r.label}</span>${r.isLive ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/15 text-emerald-400">• حي</span>' : ''}
                       ${r.alpha != null ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ltr ${aUp ? 'bg-teal-500/15 text-teal-300' : 'bg-amber-500/15 text-amber-300'}">${aUp ? 'تفوق ' : 'تراجع '}${fmtSg(r.alpha, 2)}%</span>` : ''}
                     </div>
                     <div class="text-[11px] truncate mt-0.5" style="color:var(--muted)">${r.sub}</div>

@@ -2097,9 +2097,10 @@
       <div id="ovExecutiveHero" class="card p-4 sm:p-5 space-y-4"></div>
 
       <!-- Smart Overview Layer Organizer -->
-      <div class="card p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        <button type="button" data-ov-layer="all" class="seg-btn active py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">الكل</button>
+      <div class="card p-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+        <button type="button" data-ov-layer="all" class="col-span-2 sm:col-span-1 seg-btn active py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">الكل</button>
         <button type="button" data-ov-layer="wealth" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">💎 الثروة والأداء</button>
+        <button type="button" data-ov-layer="perf" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">📈 تتبع الأداء والفترات</button>
         <button type="button" data-ov-layer="charts" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">📊 الرسوم والتوزيع</button>
         <button type="button" data-ov-layer="matrix" class="seg-btn py-2 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition text-center">⚡ النبض والمصفوفة</button>
       </div>
@@ -5192,22 +5193,28 @@
           renderOverviewDeep(computeTotals());
         };
       });
+      const applyOvLayer = (layer, doScroll) => {
+        window.__bsOvLayer = layer || 'all';
+        document.querySelectorAll('[data-ov-layer]').forEach(b => b.classList.toggle('active', b.dataset.ovLayer === window.__bsOvLayer));
+        document.querySelectorAll('[data-ov-group]').forEach(g => {
+          g.classList.toggle('hidden', window.__bsOvLayer !== 'all' && g.dataset.ovGroup !== window.__bsOvLayer);
+        });
+        if (window.__bsOvLayer === 'all' || window.__bsOvLayer === 'charts') {
+          setTimeout(() => {
+            if (chartAlloc) chartAlloc.resize();
+            if (chartPnl) chartPnl.resize();
+            if (chartJourney) chartJourney.resize();
+          }, 40);
+        }
+        if (doScroll && window.__bsOvLayer === 'perf') {
+          const pc = document.getElementById('bsPerfTrackerCard');
+          if (pc) setTimeout(() => pc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+        }
+      };
       document.querySelectorAll('[data-ov-layer]').forEach(btn => {
-        btn.onclick = () => {
-          const layer = btn.dataset.ovLayer;
-          document.querySelectorAll('[data-ov-layer]').forEach(b => b.classList.toggle('active', b.dataset.ovLayer === layer));
-          document.querySelectorAll('[data-ov-group]').forEach(g => {
-            g.classList.toggle('hidden', layer !== 'all' && g.dataset.ovGroup !== layer);
-          });
-          if (layer === 'all' || layer === 'charts') {
-            setTimeout(() => {
-              if (chartAlloc) chartAlloc.resize();
-              if (chartPnl) chartPnl.resize();
-              if (chartJourney) chartJourney.resize();
-            }, 40);
-          }
-        };
+        btn.onclick = () => applyOvLayer(btn.dataset.ovLayer, true);
       });
+      if (window.__bsOvLayer && window.__bsOvLayer !== 'all') applyOvLayer(window.__bsOvLayer, false);
       if ($('btnOvGoHoldings')) $('btnOvGoHoldings').onclick = () => switchTab('holdings');
     }
 
@@ -10499,7 +10506,7 @@ body.light-mode [style*="rgba(15,23,42,.42)"] {
 }
 </style>
 <style id="bs-perf-v124">
-/* Basira v127: Android Chrome/WebAPK scroll & tap responsiveness */
+/* Basira v128: Android Chrome/WebAPK scroll & tap responsiveness */
 button, a, input, select, textarea, [role="button"] { touch-action: manipulation; }
 .card, header#mainHeader, nav.m-tabs, #bsTopBtn, #toast {
   -webkit-backdrop-filter: none !important;
@@ -10850,7 +10857,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 </script>
 <script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v127';
+  const APP_VER = 'v128';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){
@@ -11358,7 +11365,12 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
     if (!card) {
       card = document.createElement('section');
       card.id = 'bsPerfTrackerCard';
+      card.dataset.ovGroup = 'perf';
+      card.style.scrollMarginTop = '76px';
       card.className = 'card p-4 sm:p-5 space-y-4 overflow-hidden';
+      if (window.__bsOvLayer && window.__bsOvLayer !== 'all' && window.__bsOvLayer !== 'perf') {
+        card.classList.add('hidden');
+      }
       const alphaBox = document.getElementById('bsAlphaDdBox');
       if (alphaBox && alphaBox.parentNode === ovTab) {
         ovTab.insertBefore(card, alphaBox.nextSibling);

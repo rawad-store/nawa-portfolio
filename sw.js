@@ -1,8 +1,8 @@
-/* بصيرة PWA — Service Worker v115
+/* بصيرة PWA — Service Worker v122
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v115';
+const CACHE_NAME = 'basira-egx-shell-v122';
 const BASE_URL = new URL('./', self.location.href);
-const SHELL_PATHS = ['./', './index.html', './بصيرة.html', './manifest.webmanifest'];
+const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);
 const CDN_URLS = [
   'https://cdn.tailwindcss.com/3.4.17',
@@ -41,7 +41,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('basira-egx-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html') || caches.match('./بصيرة.html') || caches.match('./')))
+        .catch(async () => (await caches.match(req)) || (await caches.match('./index.html')) || (await caches.match('./')) || Response.error())
     );
     return;
   }

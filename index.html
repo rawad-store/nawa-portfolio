@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#040812" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://yahoo-proxy.tarek500500.workers.dev https://raw.githubusercontent.com https://*.github.io https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://scanner.tradingview.com https://www.egx.com.eg https://www.mubasher.info https://hapijournal.com https://alborsaanews.com https://api.rss2json.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com https://r.jina.ai https://cdn.jsdelivr.net https://cdn.tailwindcss.com" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>بصيرة v2 — منصة إدارة الثروة والبورصة المصرية</title>
@@ -1891,10 +1892,17 @@
   }
 </style>
 <style id="bs-perf-anim-css">
-@keyframes bsPerfIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-.bs-perf-row-card{animation:bsPerfIn .32s cubic-bezier(.22,1,.36,1) both;transition:transform .22s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .22s ease}
-.bs-perf-row-card:hover,.bs-perf-row-card:active{transform:translateY(-2px);border-color:rgba(20,184,166,.45)!important;box-shadow:0 8px 24px -10px rgba(20,184,166,.28)}
-.bs-perf-bar{transition:width .55s cubic-bezier(.22,1,.36,1)}
+@keyframes bsPerfIn{from{opacity:0;transform:translateY(10px) scale(.982)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bsDrawerIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.bs-perf-kpi{position:relative;overflow:hidden;transition:transform .24s cubic-bezier(.22,1,.36,1),border-color .24s ease,box-shadow .24s ease,background .24s ease}
+.bs-perf-kpi:hover,.bs-perf-kpi:active{transform:translateY(-2px)}
+.bs-perf-kpi.is-active{border-color:rgba(45,212,191,.7)!important;box-shadow:0 10px 26px -12px rgba(20,184,166,.42),inset 0 1px 0 rgba(255,255,255,.08)}
+.bs-perf-kpi.is-active::before{content:'';position:absolute;top:0;left:16%;right:16%;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#2dd4bf,#34d399,transparent)}
+.bs-perf-row-card{animation:bsPerfIn .34s cubic-bezier(.22,1,.36,1) both;transition:transform .22s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .22s ease}
+.bs-perf-row-card:hover,.bs-perf-row-card:active{transform:translateY(-2px);border-color:rgba(45,212,191,.5)!important;box-shadow:0 10px 26px -12px rgba(20,184,166,.32)}
+.bs-perf-bar{transition:width .6s cubic-bezier(.22,1,.36,1)}
+.bs-perf-drawer{animation:bsDrawerIn .22s cubic-bezier(.22,1,.36,1) both}
+.bs-seg-btn{transition:all .22s cubic-bezier(.22,1,.36,1)}
 </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2733,6 +2741,10 @@
               <label for="capLimit" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">حد التركّز الآمن للسهم الواحد %</label>
               <input id="capLimit" type="number" step="1" min="5" max="100" class="inp ltr" />
             </div>
+            <div>
+              <label for="capFeePct" class="block text-[11px] sm:text-xs mb-1 truncate" style="color: var(--muted)">نسبة العمولة والدمغة %</label>
+              <input id="capFeePct" type="number" step="0.005" min="0" max="5" placeholder="0.175" class="inp ltr" />
+            </div>
             <div class="col-span-2 sm:col-span-1">
               <label for="capProxy" class="block text-xs mb-1" style="color: var(--muted)">رابط بروكسي البورصة الحية</label>
               <input id="capProxy" type="url" class="inp ltr" />
@@ -3090,8 +3102,13 @@
       }
     }
 
+    function basiraStocksInit() {
+      return !!(state && (state.stocksInit === true || (Array.isArray(state.holdings) && state.holdings.length > 0) || (Array.isArray(state.tradeLog) && state.tradeLog.length > 0)));
+    }
+
     function pushStocksToWlt1() {
       try {
+        if (!basiraStocksInit()) return; // لا نكتب قائمة أسهم فارغة فوق أسهم محفظتي قبل أن تُهيَّأ بيانات بصيرة
         const rawWlt = localStorage.getItem('wlt1');
         if (!rawWlt || rawWlt[0] !== '{') return;
         const w = JSON.parse(rawWlt);
@@ -3106,14 +3123,19 @@
           const cost = Number(h.cost) || 0;
           const price = Number(h.price) || cost;
           const prev = Number(h.prev) > 0 ? Number(h.prev) : price;
+          const hPriceTs = Number(h.priceTs) || 0;
+          const curQ = w.egx.q[sym] || {};
+          const curQTs = Number(curQ.cachedAt) || 0;
           totalMv += qty * price;
           totalCost += qty * cost;
-          w.egx.q[sym] = Object.assign(w.egx.q[sym] || {}, {
-            price,
-            prev,
-            cachedAt: now,
-            source: 'بصيرة (تلقائي)'
-          });
+          if (!curQ.price || (hPriceTs > 0 && hPriceTs > curQTs)) {
+            w.egx.q[sym] = Object.assign({}, curQ, {
+              price,
+              prev,
+              cachedAt: hPriceTs || now,
+              source: 'بصيرة (تلقائي)'
+            });
+          }
           return [sym, h.name || sym, qty, h.sector || 'أخرى', cost];
         });
         if (state.limitPct >= 5 && state.limitPct <= 100) w.egx.lim = Number(state.limitPct);
@@ -3127,11 +3149,51 @@
         w.man.sc = Math.round((Number(state.capital?.cash) || 0) * 100) / 100;
         if (!w.egx.ovSm) w.man.sm = Math.round(totalMv * 100) / 100;
         if (!w.egx.ovCb && totalCost > 0) w.man.cb = Math.round(totalCost * 100) / 100;
-        localStorage.setItem('wlt1', JSON.stringify(w));
+        const stripWltVolatile = (rawStr) => {
+          try {
+            const o = JSON.parse(rawStr);
+            if (o && o.egx) {
+              delete o.egx.lastFetch;
+              delete o.egx.lastSaveAt;
+              if (o.egx.q && typeof o.egx.q === 'object') {
+                Object.keys(o.egx.q).forEach(k => { if (o.egx.q[k]) delete o.egx.q[k].cachedAt; });
+              }
+            }
+            return JSON.stringify(o);
+          } catch (_) { return rawStr; }
+        };
+        const nextWltRaw = JSON.stringify(w);
+        if (stripWltVolatile(nextWltRaw) === stripWltVolatile(rawWlt)) return;
+        _lastWlt1Written = nextWltRaw;
+        localStorage.setItem('wlt1', nextWltRaw);
       } catch (_) {}
     }
 
-    function recordProfitInWlt1(sym, qty, price, realizedPnl) {
+    let _wlt1PushTimer = null;
+    let _lastWlt1Written = '';
+    let _lastWlt1EventRaw = '';
+    function schedulePushStocksToWlt1() {
+      clearTimeout(_wlt1PushTimer);
+      _wlt1PushTimer = setTimeout(() => { _wlt1PushTimer = null; pushStocksToWlt1(); }, 300);
+    }
+    function flushWlt1Push() {
+      if (_wlt1PushTimer) {
+        clearTimeout(_wlt1PushTimer);
+        _wlt1PushTimer = null;
+        pushStocksToWlt1();
+      }
+    }
+    window.addEventListener('pagehide', flushWlt1Push);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushWlt1Push();
+    });
+
+    function getFeeRate() {
+      const pct = Number(state?.capital?.feePct);
+      return Math.max(0, Number.isFinite(pct) ? pct : 0.175) / 100;
+    }
+
+    function recordProfitInWlt1(sym, qty, price, realizedPnl, tradeTimeMs = Date.now()) {
       try {
         const pnl = Math.round((Number(realizedPnl) || 0) * 100) / 100;
         if (Math.abs(pnl) < 0.01) return;
@@ -3143,12 +3205,14 @@
         const dt = cairoDateStr();
         const normSym = String(sym || '').trim().toUpperCase();
         const pxStr = Number(price).toFixed(2);
-        const recId = `${normSym}|${dt}|${qty}|${pxStr}|${pnl}`;
-        const desc = `إغلاق ${sym} (${qty} × ${pxStr})`;
-        const isDup = w.tx.some(x => Array.isArray(x) && x[0] === 'Profit' && x[1] === dt && x[2] === desc && Math.round((Number(x[5]) || 0) * 100) / 100 === pnl && recId === `${normSym}|${x[1]}|${qty}|${pxStr}|${Math.round((Number(x[5]) || 0) * 100) / 100}`);
+        const tid = Number(tradeTimeMs) || Date.now();
+        const desc = `إغلاق ${sym} (${qty} × ${pxStr}) [#${tid}]`;
+        const isDup = w.tx.some(x => Array.isArray(x) && x[0] === 'Profit' && x[1] === dt && x[2] === desc && Math.round((Number(x[5]) || 0) * 100) / 100 === pnl);
         if (isDup) return;
         w.tx.push(['Profit', dt, desc, 0, 0, pnl]);
-        localStorage.setItem('wlt1', JSON.stringify(w));
+        const nextWltRaw = JSON.stringify(w);
+        _lastWlt1Written = nextWltRaw;
+        localStorage.setItem('wlt1', nextWltRaw);
       } catch (_) {}
     }
 
@@ -3197,8 +3261,9 @@
     function saveState() {
       try {
         state.updatedAt = Date.now();
+        if (basiraStocksInit()) state.stocksInit = true;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        pushStocksToWlt1();
+        schedulePushStocksToWlt1();
         return true;
       } catch (err) {
         if (typeof showToast === 'function') showToast('⚠ تعذر الحفظ: مساحة التخزين المحلية ممتلئة', true);
@@ -4103,6 +4168,7 @@
         }
       }
 
+      if (typeof window.__bsEnhanceFlows === 'function') setTimeout(window.__bsEnhanceFlows, 20);
       $('flowsHistoryBody').innerHTML = [...state.flows].slice(-10).reverse().map(r => {
         const cell = v => v == null ? '—' : `<span class="ltr font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v >= 0 ? '+' : ''}${fmtNum(v, 1)}</span>`;
         const turnVal = r.turnoverB ?? r.turn;
@@ -4607,13 +4673,14 @@
       const limitFrac = limitPct / 100;
       const over = items.filter(x => x.weight > limitPct);
       const trimEgp = over.reduce((s, x) => s + Math.max(0, x.mv - totals.marketVal * limitFrac), 0);
-      const netFreed = Math.round(trimEgp * (1 - 0.00175));
+      const _fr = getFeeRate();
+      const netFreed = Math.round(trimEgp * (1 - _fr));
       const topBuy = items.find(x => x.headroomPct > 0 && x.category === 'buy') || items.find(x => x.headroomPct > 0);
 
       if ($('aiCopilotRebalance')) {
         $('aiCopilotRebalance').innerHTML = over.length
           ? `<p style="color:var(--muted)">تقليص ${over.map(x => `<b class="ltr text-amber-400">${esc(x.sym)}</b> (${x.weight.toFixed(1)}% ← ${limitPct}%)`).join('، ')} يحرر صافي <b class="ltr text-emerald-400">${fmtNum(netFreed, 0)} ج.م</b> بعد عمولة البيع.</p>` +
-            (topBuy ? `<div class="card p-2.5 flex items-center justify-between gap-2"><span>المرشح الأول لاستقبال السيولة: <b class="ltr text-teal-400">${esc(topBuy.sym)}</b> (${topBuy.totalScore}/100)</span><b class="ltr text-emerald-400">${Math.floor(netFreed / Math.max(0.01, topBuy.entry * 1.00175)).toLocaleString('en-US')} سهم</b></div>` : '')
+            (topBuy ? `<div class="card p-2.5 flex items-center justify-between gap-2"><span>المرشح الأول لاستقبال السيولة: <b class="ltr text-teal-400">${esc(topBuy.sym)}</b> (${topBuy.totalScore}/100)</span><b class="ltr text-emerald-400">${Math.floor(netFreed / Math.max(0.01, topBuy.entry * (1 + _fr))).toLocaleString('en-US')} سهم</b></div>` : '')
           : `<div class="text-emerald-400 font-bold">✔ توزيع المحفظة متوازن حالياً ولا يوجد سهم يتجاوز سقف ${limitPct}%.</div>`;
       }
 
@@ -5339,8 +5406,8 @@
       const netSmart10 = flows10.reduce((a, b) => a + (+b.fo || 0) + (+b.inst || 0), 0);
       const flowPositive = netSmart10 >= 0;
       const tech = (typeof decTechCtx !== 'undefined' && decTechCtx[h.sym]) ? decTechCtx[h.sym] : null;
-      const buyFee = 0.00175; // 0.175% EGX buy brokerage + stamp
-      const rtFee = 0.0035;   // 0.35% round-trip breakeven adjustment
+      const buyFee = getFeeRate();
+      const rtFee = buyFee * 2;
 
       const oldBePct = h.price > 0 && (h.cost * (1 + rtFee)) > h.price
         ? (((h.cost * (1 + rtFee)) / h.price - 1) * 100)
@@ -5979,7 +6046,7 @@
       if (sumBox) {
         sumBox.innerHTML = `
           <div class="card-soft p-2.5"><div style="color:var(--muted)">إجمالي الصفقات</div><b class="ltr text-sm">${state.tradeLog.length}</b></div>
-          <div class="card-soft p-2.5"><div style="color:var(--muted)">الربح المحقق</div><b class="ltr text-sm sensitive-num ${netRealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${netRealized >= 0 ? '+' : ''}${fmtNum(netRealized, 0)}</b></div>
+          <div class="card-soft p-2.5"><div style="color:var(--muted)">الربح المحقق <span class="text-[10px]">(صافي بعد العمولة)</span></div><b class="ltr text-sm sensitive-num ${netRealized >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${netRealized >= 0 ? '+' : ''}${fmtNum(netRealized, 0)}</b></div>
           <div class="card-soft p-2.5"><div style="color:var(--muted)">نسبة النجاح</div><b class="ltr text-sm text-teal-400">${winRate}</b></div>
         `;
       }
@@ -7078,13 +7145,14 @@
       $('btnConfirmDecExec').onclick = () => {
         let h = state.holdings.find(x => x.sym === sym);
         if (!h) {
-          h = { sym, name: sym, qty: shares, sector: 'أخرى', cost: entry, price: entry, prev: entry };
+          h = { sym, name: sym, qty: shares, sector: 'أخرى', cost: entry, price: entry, prev: entry, priceTs: Date.now() };
           state.holdings.push(h);
         } else {
           const oldVal = h.qty * h.cost;
           h.qty += shares;
           h.cost = (oldVal + costTotal) / h.qty;
           h.price = entry;
+          h.priceTs = Date.now();
         }
         state.capital.cash = Math.max(0, state.capital.cash - costTotal);
         state.tradeLog.push({ side: 'buy', sym, qty: shares, price: entry, realizedPnl: null, time: new Date().toISOString() });
@@ -7097,18 +7165,40 @@
     }
 
     function renderZakat(totals) {
-      const zakatDue = Math.max(0, totals.totalBalance * 0.025);
+      const zakatEst = Math.max(0, totals.totalBalance * 0.025);
+      let wltZk = null;
+      try {
+        const rawW = localStorage.getItem('wlt1');
+        if (rawW && rawW[0] === '{') {
+          const parsedW = JSON.parse(rawW);
+          if (parsedW && parsedW.zk && typeof parsedW.zk === 'object' && (Number(parsedW.zk.base) > 0 || parsedW.zk.due)) {
+            const zBase = Math.max(0, Number(parsedW.zk.base) || 0);
+            const zTotal = Math.round(zBase * 0.025 * 100) / 100;
+            const zPaid = Math.max(0, Number(parsedW.zk.paid) || 0);
+            const zRem = Math.max(0, Math.round((zTotal - zPaid) * 100) / 100);
+            wltZk = { base: zBase, total: zTotal, paid: zPaid, rem: zRem, due: String(parsedW.zk.due || '').trim() };
+          }
+        }
+      } catch (_) {}
+      const zakatDue = wltZk ? wltZk.rem : zakatEst;
       const zakatMonthly = zakatDue / 12;
       const extCash = Math.max(0, +state.capital.extCash || 0);
       const freeAfterZakat = extCash - zakatDue;
+      const wltZkHtml = wltZk
+        ? `<div class="rounded-xl p-2.5 border text-xs space-y-1" style="background:rgba(20,184,166,0.08);border-color:rgba(20,184,166,0.3)">
+            <div class="flex justify-between gap-2 font-bold text-teal-400"><span>زكاة محفظتي الفعلية (3 شعبان${wltZk.due ? ' · ' + esc(wltZk.due) : ''}):</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(wltZk.total)} ج.م</b></div>
+            <div class="flex justify-between gap-2" style="color:var(--muted)"><span>المدفوع: <b class="ltr">${fmtNum(wltZk.paid)}</b></span><span>المتبقي: <b class="ltr text-amber-400">${fmtNum(wltZk.rem)} ج.م</b></span></div>
+          </div>`
+        : '';
       $('zakatBox').innerHTML = `
         <div class="flex justify-between gap-2"><span>إجمالي الإيداعات:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.deposits)} ج.م</b></div>
         <div class="flex justify-between gap-2"><span>إجمالي المستثمر (مع الرسوم والتطهير):</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(totals.invested)} ج.م</b></div>
         <div class="flex justify-between gap-2"><span>التطهير المدفوع المسجل:</span><b class="ltr text-amber-400 sensitive-num whitespace-nowrap">${fmtNum(state.capital.purif)} ج.م</b></div>
-        <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>الزكاة التقديرية السنوية (2.5%):</span><b class="ltr text-teal-400 sensitive-num whitespace-nowrap">${fmtNum(zakatDue)} ج.م</b></div>
+        ${wltZkHtml}
+        <div class="flex justify-between gap-2 border-t pt-2" style="border-color:var(--border)"><span>${wltZk ? 'تقدير بصيرة الاحتياطي (2.5% من المحفظة):' : 'الزكاة التقديرية السنوية (2.5%):'}</span><b class="ltr ${wltZk ? 'text-slate-300' : 'text-teal-400'} sensitive-num whitespace-nowrap">${fmtNum(zakatEst)} ج.م</b></div>
         <div class="flex justify-between gap-2 text-xs" style="color:var(--muted)"><span>الاحتياطي الشهري المقترح للزكاة:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(zakatMonthly)} ج.م / شهر</b></div>
         <div class="flex justify-between gap-2 border-t pt-2 text-xs" style="border-color:var(--border)"><span>السيولة النقدية المتاحة للزكاة:</span><b class="ltr sensitive-num whitespace-nowrap">${fmtNum(extCash)} ج.م</b></div>
-        <div class="flex justify-between gap-2 text-xs"><span>الكاش الحر بعد خصم زكاة الأسهم:</span><b class="ltr sensitive-num whitespace-nowrap ${freeAfterZakat >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(freeAfterZakat)} ج.م</b></div>
+        <div class="flex justify-between gap-2 text-xs"><span>الكاش الحر بعد خصم ${wltZk ? 'المتبقي من الزكاة' : 'زكاة الأسهم'}:</span><b class="ltr sensitive-num whitespace-nowrap ${freeAfterZakat >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtNum(freeAfterZakat)} ج.م</b></div>
       `;
       if (typeof Chart !== 'undefined' && $('chartCapitalMix')) {
         const capLabels = ['إيداعات العمليات', 'الدخل الشهري', 'التوزيعات المحققة', 'الرسوم والتطهير', 'الزكاة السنوية'];
@@ -7175,7 +7265,8 @@
           sector: String(h[3] || 'عام'),
           cost: Number(h[4]) || 0,
           price: Number(q.price) || 0,
-          prev: Number(q.prev) || 0
+          prev: Number(q.prev) || 0,
+          priceTs: Number(q.cachedAt) || 0
         };
       }).filter(x => x && x.sym && x.qty > 0);
 
@@ -7261,11 +7352,20 @@
           const sym = String(extH.sym).trim().toUpperCase().replace(/\.CA$/, '');
           const cur = state.holdings.find(x => x.sym === sym);
           if (cur) {
-            if (extH.qty > 0 && cur.qty !== Number(extH.qty)) { cur.qty = Number(extH.qty); changed = true; }
-            if (extH.cost > 0 && cur.cost !== Number(extH.cost)) { cur.cost = Number(extH.cost); changed = true; }
-            if (extH.price > 0 && cur.price !== Number(extH.price)) { cur.price = Number(extH.price); changed = true; }
-            if (extH.prev > 0 && cur.prev !== Number(extH.prev)) { cur.prev = Number(extH.prev); changed = true; }
-          } else if (extH.qty > 0) {
+            const extPxTs = Number(extH.priceTs) || 0;
+            const curPxTs = Number(cur.priceTs) || 0;
+            const extPriceNewer = !cur.price || (extPxTs > 0 && extPxTs > curPxTs);
+            if (!normalized.capitalOnly) {
+              if (extH.qty > 0 && cur.qty !== Number(extH.qty)) { cur.qty = Number(extH.qty); changed = true; }
+              if (extH.cost > 0 && cur.cost !== Number(extH.cost)) { cur.cost = Number(extH.cost); changed = true; }
+            }
+            if (extH.price > 0 && extPriceNewer && cur.price !== Number(extH.price)) {
+              cur.price = Number(extH.price);
+              if (extPxTs > 0) cur.priceTs = extPxTs;
+              changed = true;
+            }
+            if (extH.prev > 0 && extPriceNewer && cur.prev !== Number(extH.prev)) { cur.prev = Number(extH.prev); changed = true; }
+          } else if (!normalized.capitalOnly && extH.qty > 0) {
             state.holdings.push({
               sym,
               name: extH.name || sym,
@@ -7273,7 +7373,8 @@
               qty: Number(extH.qty),
               cost: Number(extH.cost) || Number(extH.price) || 0,
               price: Number(extH.price) || Number(extH.cost) || 0,
-              prev: Number(extH.prev) || Number(extH.price) || Number(extH.cost) || 0
+              prev: Number(extH.prev) || Number(extH.price) || Number(extH.cost) || 0,
+              priceTs: Number(extH.priceTs) || 0
             });
             changed = true;
           }
@@ -7299,7 +7400,9 @@
         renderAll();
       }
       if ($('capGitHubStatus')) {
-        $('capGitHubStatus').textContent = `✔ تمت المزامنة من ${sourceLabel} (${new Date().toLocaleTimeString('ar-EG')})`;
+        $('capGitHubStatus').textContent = normalized.capitalOnly
+          ? `✔ تمت مزامنة رأس المال والزكاة من ${sourceLabel} — الأسهم محفوظة من بصيرة (${new Date().toLocaleTimeString('ar-EG')})`
+          : `✔ تمت المزامنة الكاملة من ${sourceLabel} (${new Date().toLocaleTimeString('ar-EG')})`;
       }
       return true;
     }
@@ -7319,16 +7422,15 @@
             const rawWlt = localStorage.getItem('wlt1');
             if (rawWlt && rawWlt[0] === '{') {
               const parsedWlt = JSON.parse(rawWlt);
-              const bTs = Number(state.updatedAt || 0);
-              const mEgxTs = Number(parsedWlt && parsedWlt.egx && parsedWlt.egx.lastSaveAt || 0);
-              // إذا كانت تعديلات محفظتي أحدث زمنيًا نزامن الأسهم والكاش أيضًا، وإلا نحفظ أسهم بصيرة ونزامن رأس المال والزكاة فقط
-              const payloadToApply = (silent && bTs > 0 && mEgxTs <= bTs)
+              const hasBasiraLocal = basiraStocksInit();
+              // بصيرة هي المرجع في الأسهم: عند وجود بيانات لبصيرة نزامن رأس المال والزكاة (وأسعار أحدث فقط حسب cachedAt) دون استبدال الأسهم
+              const payloadToApply = hasBasiraLocal
                 ? (() => {
                     const p = parseMahfazatiWlt1(parsedWlt);
                     if (!p) return null;
                     p.capital.cash = state.capital.cash;
-                    p.holdings = [];
                     p.replaceHoldings = false;
+                    p.capitalOnly = true;
                     return p;
                   })()
                 : parsedWlt;
@@ -7398,6 +7500,7 @@
       if ($('capExtCash')) $('capExtCash').value = state.capital.extCash ?? 0;
       $('capDivs').value = state.capital.divs;
       $('capLimit').value = state.limitPct;
+      if ($('capFeePct')) $('capFeePct').value = state.capital.feePct ?? 0.175;
       $('capProxy').value = state.proxy;
       if ($('capGitHubUrl')) $('capGitHubUrl').value = state.capital.githubUrl || '';
       renderZakat(totals);
@@ -7538,6 +7641,7 @@
               const keepPrev = (tv.prev === tv.price && h.prev > 0 && h.prev !== tv.price) ? h.prev : (tv.prev || h.price);
               h.prev = keepPrev;
               h.price = tv.price;
+              h.priceTs = Date.now();
               ok++;
               return;
             }
@@ -7552,6 +7656,7 @@
             if (px > 0 && ref > 0 && px >= ref * 0.35 && px <= ref * 2.8) {
               h.prev = prevDay;
               h.price = px;
+              h.priceTs = Date.now();
               ok++;
             }
           } catch (_) {}
@@ -7619,7 +7724,7 @@
           <div><label class="block text-xs mb-1">سعر التنفيذ</label><input id="trPrice" type="number" step="0.01" class="inp ltr" value="10" /></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]" style="color:var(--muted)">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="trIncludeFee" type="checkbox" checked class="accent-teal-500" /><span>تضمين العمولة والدمغة (0.175%)</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="trIncludeFee" type="checkbox" checked class="accent-teal-500" /><span>تضمين العمولة والدمغة (${(getFeeRate() * 100).toFixed(3).replace(/\.?0+$/, '')}%)</span></label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="trSyncLivePx" type="checkbox" checked class="accent-teal-500" /><span>تحديث السعر الحالي</span></label>
         </div>
         <button id="btnExecTrade" type="button" class="w-full py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">تنفيذ وتحديث المتوسط</button>
@@ -7658,28 +7763,29 @@
         const q = Math.max(1, +$('trQty').value || 0);
         const p = Math.max(0.01, +$('trPrice').value || 0);
         if (!h) return;
-        const feeRate = ($('trIncludeFee') && $('trIncludeFee').checked) ? 0.00175 : 0;
+        const feeRate = ($('trIncludeFee') && $('trIncludeFee').checked) ? getFeeRate() : 0;
         const syncPx = !($('trSyncLivePx') && !$('trSyncLivePx').checked);
+        const tradeTimeMs = Date.now();
         let realizedPnl = null;
         if (side === 'buy') {
           const gross = q * p;
           const totalWithFee = gross * (1 + feeRate);
           const newCost = ((h.qty * h.cost) + totalWithFee) / (h.qty + q);
           h.qty += q; h.cost = newCost;
-          if (syncPx) h.price = p;
+          if (syncPx) { h.price = p; h.priceTs = tradeTimeMs; }
           state.capital.cash = Math.max(0, (+state.capital.cash || 0) - totalWithFee);
         } else {
           if (q > h.qty) return showToast('الكمية المباعة أكبر من المملوكة', true);
           const netProceeds = (q * p) * (1 - feeRate);
           realizedPnl = netProceeds - (h.cost * q);
           h.qty -= q;
-          if (syncPx) h.price = p;
+          if (syncPx) { h.price = p; h.priceTs = tradeTimeMs; }
           state.capital.cash = (+state.capital.cash || 0) + netProceeds;
           state.capital.realized = Math.round(((+state.capital.realized || 0) + realizedPnl) * 100) / 100;
-          recordProfitInWlt1(h.sym, q, p, realizedPnl);
+          recordProfitInWlt1(h.sym, q, p, realizedPnl, tradeTimeMs);
           if (h.qty === 0) state.holdings = state.holdings.filter(x => x.sym !== h.sym);
         }
-        state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, realizedPnl, time: new Date().toISOString() });
+        state.tradeLog.push({ side, sym: h.sym, qty: q, price: p, realizedPnl, time: new Date(tradeTimeMs).toISOString() });
         saveState(); closeModal(); renderAll(); showToast('✔ تم تسجيل الصفقة وتحديث المحفظة');
       };
     }
@@ -7947,7 +8053,7 @@
         $('btnSaveEdit').onclick = () => {
           h.qty = Math.max(0, +$('edQty').value || 0);
           h.cost = Math.max(0, +$('edCost').value || 0);
-          h.price = Math.max(0, +$('edPrice').value || 0);
+          { const _np = Math.max(0, +$('edPrice').value || 0); if (_np !== h.price) h.priceTs = Date.now(); h.price = _np; }
           h.alert = Math.max(0, +$('edAlert').value || 0);
           if (h.alert > 0 && typeof Notification !== 'undefined' && Notification.permission === 'default') {
             try { Notification.requestPermission(); } catch (_) {}
@@ -8127,7 +8233,7 @@
           const totalQty = existing.qty + addQty;
           existing.cost = ((existing.qty * existing.cost) + (addQty * addCost)) / totalQty;
           existing.qty = totalQty;
-          if (addPrice > 0) existing.price = addPrice;
+          if (addPrice > 0) { existing.price = addPrice; existing.priceTs = Date.now(); }
           if (fetchedPrev > 0) existing.prev = fetchedPrev;
           saveState(); closeModal(); renderAll(); showToast(`✔ تم دمج الكمية وتحديث متوسط ${sym}`);
         } else {
@@ -8138,7 +8244,8 @@
             qty: addQty,
             cost: addCost,
             price: addPrice,
-            prev: fetchedPrev > 0 ? fetchedPrev : addPrice
+            prev: fetchedPrev > 0 ? fetchedPrev : addPrice,
+            priceTs: Date.now()
           });
           saveState(); closeModal(); renderAll(); showToast(`✔ تمت إضافة ${sym}`);
           setTimeout(() => fetchLivePrices(true), 200);
@@ -8245,7 +8352,9 @@
       if (e.key === STORAGE_KEY || e.key === 'u_flows_v1') {
         state = loadState();
         renderAll();
-      } else if (e.key === 'wlt1') {
+      } else if (e.key === 'wlt1' && e.newValue) {
+        if (e.newValue === _lastWlt1Written || e.newValue === _lastWlt1EventRaw) return;
+        _lastWlt1EventRaw = e.newValue;
         syncCapitalFromGitHub(true);
       }
     });
@@ -8357,6 +8466,10 @@
       if ($('capExtCash')) state.capital.extCash = Math.max(0, +$('capExtCash').value || 0);
       state.capital.divs = +$('capDivs').value || 0;
       state.limitPct = Math.max(5, Math.min(100, +$('capLimit').value || 30));
+      if ($('capFeePct')) {
+        const rawFee = parseFloat($('capFeePct').value);
+        state.capital.feePct = Number.isFinite(rawFee) ? Math.max(0, Math.min(5, rawFee)) : 0.175;
+      }
       state.proxy = $('capProxy').value.trim();
       if ($('capGitHubUrl')) state.capital.githubUrl = $('capGitHubUrl').value.trim();
       saveState();
@@ -8368,7 +8481,7 @@
       calcDecision();
       if (showNotice) showToast('✔ تم حفظ وتحديث بيانات رأس المال');
     }
-    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capExtCash', 'capDivs', 'capLimit', 'capProxy', 'capGitHubUrl'].forEach(id => {
+    ['capOps', 'capMonthly', 'capFees', 'capPurif', 'capCash', 'capExtCash', 'capDivs', 'capLimit', 'capFeePct', 'capProxy', 'capGitHubUrl'].forEach(id => {
       $(id).addEventListener('input', () => syncCapitalInputs(false));
     });
     $('btnFetchFlows').addEventListener('click', () => fetchInvestorFlows(false));
@@ -9591,6 +9704,22 @@
     if (!Number.isFinite(n)) return '—';
     return (n > 0 ? '+' : '') + n.toFixed(1) + ' م';
   }
+  let flowViewMode = 'cards';
+  function flowSparkBars(vals) {
+    const clean = vals.filter(v => Number.isFinite(v)).slice(0, 10).reverse();
+    if (clean.length < 2) return '';
+    const w = 88, h = 18, mid = h / 2, maxA = Math.max(1, ...clean.map(v => Math.abs(v)));
+    const bw = Math.max(3, (w - (clean.length - 1) * 2) / clean.length);
+    const rects = clean.map((v, i) => {
+      const mag = Math.max(2, (Math.abs(v) / maxA) * (mid - 1.5));
+      const x = i * (bw + 2);
+      const y = v >= 0 ? (mid - mag) : mid;
+      const col = v >= 0 ? '#34d399' : '#fb7185';
+      return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + mag.toFixed(1) + '" rx="1.2" fill="' + col + '" opacity="0.88"/>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="w-full h-4 mt-1" preserveAspectRatio="none"><line x1="0" y1="' + mid + '" x2="' + w + '" y2="' + mid + '" stroke="rgba(148,163,184,0.22)" stroke-width="0.7"/>' + rects + '</svg>';
+  }
+
   function enhanceFlows(){
     var tab = document.getElementById('tab-flows');
     if (!tab) return;
@@ -9598,13 +9727,13 @@
     if (!table) return;
     var all = getFlows();
     if (!all.length) return;
+    var wrap = table.closest('.overflow-x-auto, .tw, .table-wrap, .egx-tw, .sc') || table.parentNode;
 
     var ribbon = document.getElementById('bsFlowsInteractiveBar');
     if (!ribbon) {
       ribbon = document.createElement('div');
       ribbon.id = 'bsFlowsInteractiveBar';
-      ribbon.className = 'bs-fl-ribbon';
-      var wrap = table.closest('.tw, .table-wrap, .egx-tw, .sc') || table;
+      ribbon.className = 'space-y-2.5 mb-3';
       wrap.parentNode.insertBefore(ribbon, wrap);
     }
 
@@ -9620,128 +9749,146 @@
     var sumInst = filtered.reduce(function(a, r){ return a + (Number(r.inst) || 0); }, 0);
     var sumEg = filtered.reduce(function(a, r){ return a + (Number(r.eg) || 0); }, 0);
 
-    ribbon.textContent = '';
-    var pRow = document.createElement('div');
-    pRow.className = 'bs-fl-pills';
-    [[5, '5 جلسات'], [10, '10 جلسات'], [0, 'كل الجلسات']].forEach(function(pair){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'bs-fl-pill' + (winLimit === pair[0] ? ' on' : '');
-      b.textContent = pair[1];
-      b.addEventListener('click', function(){ winLimit = pair[0]; enhanceFlows(); });
-      pRow.appendChild(b);
-    });
-    [['all', 'الكل'], ['fo', 'شراء الأجانب'], ['inst', 'شراء المؤسسات'], ['eg', 'شراء المصريين']].forEach(function(pair){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'bs-fl-pill' + (catFilter === pair[0] ? ' on' : '');
-      b.setAttribute('data-fl-cat', pair[0]);
-      b.textContent = pair[1];
-      b.addEventListener('click', function(){ catFilter = pair[0]; enhanceFlows(); });
-      pRow.appendChild(b);
-    });
-    ribbon.appendChild(pRow);
+    var winHtml = [[5, '5 جلسات'], [10, '10 جلسات'], [0, 'الكل']].map(function(p){
+      var on = winLimit === p[0];
+      return '<button type="button" data-fl-win="' + p[0] + '" class="bs-seg-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold text-center whitespace-nowrap ' + (on ? 'bg-gradient-to-l from-teal-500 to-emerald-500 text-slate-950 shadow-md shadow-teal-500/20' : 'opacity-80 hover:opacity-100') + '">' + p[1] + '</button>';
+    }).join('');
 
-    var sGrid = document.createElement('div');
-    sGrid.className = 'bs-fl-stats';
-    [
-      ['أجانب (' + filtered.length + ')', fmtM(sumFo), '#06b6d4'],
-      ['مؤسسات (' + filtered.length + ')', fmtM(sumInst), '#6366f1'],
-      ['مصريون (' + filtered.length + ')', fmtM(sumEg), '#f59e0b'],
-    ].forEach(function(it){
-      var card = document.createElement('div');
-      card.className = 'bs-fl-stat';
-      card.style.borderTop = '2.5px solid ' + it[2];
-      var sm = document.createElement('small');
-      sm.textContent = it[0];
-      var bv = document.createElement('b');
-      bv.dir = 'ltr';
-      bv.style.color = it[2];
-      bv.textContent = it[1];
-      card.append(sm, bv);
-      sGrid.appendChild(card);
+    var catHtml = [['all', 'الكل'], ['fo', 'أجانب +'], ['inst', 'مؤسسات +'], ['eg', 'مصريون +']].map(function(p){
+      var on = catFilter === p[0];
+      return '<button type="button" data-fl-cat="' + p[0] + '" class="bs-seg-btn py-1.5 px-1 rounded-xl text-[11px] font-extrabold text-center whitespace-nowrap ' + (on ? 'bg-teal-600 text-white shadow' : 'opacity-80 hover:opacity-100') + '">' + p[1] + '</button>';
+    }).join('');
+
+    var statCardsHtml = [
+      ['أجانب (' + filtered.length + ')', sumFo, '#06b6d4', filtered.map(function(r){ return Number(r.fo) || 0; })],
+      ['مؤسسات (' + filtered.length + ')', sumInst, '#818cf8', filtered.map(function(r){ return Number(r.inst) || 0; })],
+      ['مصريون (' + filtered.length + ')', sumEg, '#f59e0b', filtered.map(function(r){ return Number(r.eg) || 0; })]
+    ].map(function(it){
+      var v = it[1];
+      return '<div class="card-soft rounded-2xl p-2.5 text-center" style="border:1px solid rgba(148,163,184,.16);border-top:2.5px solid ' + it[2] + '">' +
+        '<div class="text-[10px] truncate" style="color:var(--muted)">' + it[0] + '</div>' +
+        '<div class="text-xs sm:text-sm font-black ltr mt-0.5" style="color:' + it[2] + '">' + fmtM(v) + '</div>' +
+        flowSparkBars(it[3]) +
+      '</div>';
+    }).join('');
+
+    ribbon.innerHTML =
+      '<div class="grid grid-cols-3 p-1 rounded-2xl card-soft gap-1" style="border:1px solid rgba(148,163,184,.16)">' + winHtml + '</div>' +
+      '<div class="grid grid-cols-4 p-1 rounded-2xl card-soft gap-1" style="border:1px solid rgba(148,163,184,.16)">' + catHtml + '</div>' +
+      '<div class="grid grid-cols-3 gap-2">' + statCardsHtml + '</div>' +
+      '<div class="flex items-center justify-between gap-2 pt-0.5">' +
+        '<span class="text-[11px] font-bold" style="color:var(--muted)">عرض ' + filtered.length + ' جلسات</span>' +
+        '<div class="inline-flex p-0.5 rounded-xl card-soft gap-0.5 text-[11px]" style="border:1px solid rgba(148,163,184,.15)">' +
+          '<button type="button" data-fl-view="cards" class="bs-seg-btn px-2.5 py-1 rounded-lg font-bold whitespace-nowrap ' + (flowViewMode === 'cards' ? 'bg-teal-600 text-white' : '') + '">بطاقات</button>' +
+          '<button type="button" data-fl-view="table" class="bs-seg-btn px-2.5 py-1 rounded-lg font-bold whitespace-nowrap ' + (flowViewMode === 'table' ? 'bg-teal-600 text-white' : '') + '">جدول</button>' +
+        '</div>' +
+      '</div>';
+
+    ribbon.querySelectorAll('[data-fl-win]').forEach(function(b){
+      b.onclick = function(){ winLimit = Number(b.getAttribute('data-fl-win')); enhanceFlows(); };
     });
-    ribbon.appendChild(sGrid);
+    ribbon.querySelectorAll('[data-fl-cat]').forEach(function(b){
+      b.onclick = function(){ catFilter = b.getAttribute('data-fl-cat'); enhanceFlows(); };
+    });
+    ribbon.querySelectorAll('[data-fl-view]').forEach(function(b){
+      b.onclick = function(){ flowViewMode = b.getAttribute('data-fl-view'); enhanceFlows(); };
+    });
 
-    // Annotate table rows with micro-bars and click-to-inspect
-    var visibleDates = new Set(filtered.map(function(r){ return r.date; }));
-    var maxAbs = Math.max(1, filtered.reduce(function(mx, r){
-      return Math.max(mx, Math.abs(Number(r.eg) || 0), Math.abs(Number(r.ar) || 0), Math.abs(Number(r.fo) || 0));
-    }, 0));
-
-    var tbody = table.querySelector('tbody');
-    if (tbody) {
-      Array.from(tbody.querySelectorAll('tr')).forEach(function(tr){
-        var dCell = tr.cells && tr.cells[0] ? tr.cells[0].textContent.trim() : '';
-        var show = !dCell || visibleDates.has(dCell);
-        tr.style.display = show ? '' : 'none';
-        tr.classList.toggle('bs-fl-sel', !!dCell && dCell === selectedDate);
-        var rec = filtered.find(function(x){ return x.date === dCell; });
-        if (rec && tr.cells.length >= 4 && !tr.querySelector('.bs-fl-bar')) {
-          [[1, rec.eg, '#f59e0b'], [2, rec.ar, '#34d399'], [3, rec.fo, '#06b6d4']].forEach(function(spec){
-            var cell = tr.cells[spec[0]];
-            if (!cell) return;
-            var bar = document.createElement('span');
-            bar.className = 'bs-fl-bar';
-            var pct = Math.min(100, Math.round(Math.abs(Number(spec[1]) || 0) / maxAbs * 100));
-            bar.style.width = Math.max(8, pct) + '%';
-            bar.style.background = Number(spec[1]) >= 0 ? spec[2] : '#fb7185';
-            bar.style.opacity = '0.78';
-            cell.appendChild(bar);
-          });
-        }
-        if (rec && !tr.dataset.flBound) {
-          tr.dataset.flBound = '1';
-          tr.addEventListener('click', function(){
-            selectedDate = selectedDate === rec.date ? '' : rec.date;
-            enhanceFlows();
-          });
-        }
-      });
+    var cardsWrap = document.getElementById('bsFlowsCardsWrap');
+    if (!cardsWrap) {
+      cardsWrap = document.createElement('div');
+      cardsWrap.id = 'bsFlowsCardsWrap';
+      cardsWrap.className = 'space-y-2.5';
+      wrap.parentNode.insertBefore(cardsWrap, wrap.nextSibling);
     }
 
-    var insp = document.getElementById('bsFlowSessionInspector');
-    var activeRec = all.find(function(x){ return x.date === selectedDate; });
-    if (activeRec) {
-      if (!insp) {
-        insp = document.createElement('div');
-        insp.id = 'bsFlowSessionInspector';
-        insp.className = 'bs-fl-inspect';
-        var host = table.closest('.tw, .table-wrap, .egx-tw, .sc') || table;
-        host.insertAdjacentElement('afterend', insp);
-      }
-      insp.textContent = '';
-      var hdr = document.createElement('div');
-      hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800';
-      var bal = Math.abs((Number(activeRec.eg) || 0) + (Number(activeRec.ar) || 0) + (Number(activeRec.fo) || 0));
-      hdr.textContent = 'تفاصيل جلسة ' + activeRec.date + ' • فرق الاتزان: ' + bal.toFixed(2) + ' م';
-      insp.appendChild(hdr);
+    if (flowViewMode === 'cards') {
+      wrap.style.display = 'none';
+      cardsWrap.style.display = '';
+      var maxMag = Math.max(50, filtered.reduce(function(mx, r){
+        return Math.max(mx, Math.abs(Number(r.inst) || 0), Math.abs(Number(r.fo) || 0));
+      }, 0));
+      var fmtSignedM = function(v){
+        if (v == null || !Number.isFinite(Number(v))) return '—';
+        var n = Number(v);
+        return (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' م';
+      };
+      cardsWrap.innerHTML = filtered.length ? filtered.map(function(r, idx){
+        var inst = r.inst != null ? Number(r.inst) : null;
+        var fo = Number(r.fo) || 0, eg = Number(r.eg) || 0, ar = Number(r.ar) || 0;
+        var isPos = (inst != null ? inst : fo) >= 0;
+        var turnV = r.turnoverB ?? r.turn;
+        var dayBadge = String(r.date || '').slice(8, 10) || '--';
+        var isSel = selectedDate === r.date;
+        var sentTxt = (inst != null && inst > 150) ? 'شراء مؤسسي قوي' : (inst != null && inst < -150) ? 'ضغط بيعي مؤسسي' : (fo > 80 ? 'تجميع أجنبي' : (fo < -80 ? 'بيع أجنبي' : 'جلسة متوازنة'));
+        var sentCls = (inst != null ? inst >= 0 : fo >= 0) ? 'bg-teal-500/15 text-teal-300' : 'bg-rose-500/15 text-rose-300';
+        var barW = Math.min(100, Math.max(8, Math.round((Math.abs(inst != null ? inst : fo) / maxMag) * 100)));
+        var subLine = function(iVal, oVal){
+          if (iVal == null && oVal == null) return '<div class="text-[9.5px]" style="color:var(--muted)">صافي</div>';
+          return '<div class="text-[9px] ltr truncate" style="color:var(--muted)">أ:' + (iVal != null ? Math.round(iVal) : '—') + ' • م:' + (oVal != null ? Math.round(oVal) : '—') + '</div>';
+        };
+        return '<div data-fl-card="' + r.date + '" style="animation-delay:' + Math.min(idx * 30, 240) + 'ms;border:1px solid ' + (isSel ? 'rgba(45,212,191,.7)' : 'rgba(148,163,184,.18)') + '" class="bs-perf-row-card card-soft rounded-2xl p-3.5 cursor-pointer">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0" style="background:' + (isPos ? 'rgba(16,185,129,.14)' : 'rgba(244,63,94,.14)') + ';color:' + (isPos ? '#34d399' : '#fb7185') + ';border:1px solid ' + (isPos ? 'rgba(16,185,129,.3)' : 'rgba(244,63,94,.3)') + '">' + dayBadge + '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5 flex-wrap"><span class="font-extrabold text-sm ltr">' + r.date + '</span><span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold ' + sentCls + '">' + sentTxt + '</span></div>' +
+                '<div class="text-[10.5px] truncate mt-0.5" style="color:var(--muted)">' + (r.source || 'تلقائي') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="text-left shrink-0">' +
+              '<div class="text-xs sm:text-sm font-black ltr">' + (r.egx30 ? Number(r.egx30).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—') + ' <span class="text-[9.5px] font-normal" style="color:var(--muted)">EGX30</span></div>' +
+              '<div class="text-[10.5px] font-bold ltr text-teal-300">' + (turnV ? Number(turnV).toFixed(2) + ' مليار' : '—') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mt-3 rounded-xl p-2.5 grid grid-cols-3 divide-x divide-x-reverse divide-slate-400/15 text-center" style="background:rgba(15,23,42,.42);border:1px solid rgba(148,163,184,.14)">' +
+            '<div class="px-1"><div class="text-[10px]" style="color:var(--muted)">مصريون</div><div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ' + (eg >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + fmtSignedM(eg) + '</div>' + subLine(r.egI, r.egO) + '</div>' +
+            '<div class="px-1"><div class="text-[10px]" style="color:var(--muted)">عرب</div><div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ' + (ar >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + fmtSignedM(ar) + '</div>' + subLine(r.arI, r.arO) + '</div>' +
+            '<div class="px-1"><div class="text-[10px]" style="color:var(--muted)">أجانب</div><div class="text-xs sm:text-sm font-extrabold ltr mt-0.5 ' + (fo >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + fmtSignedM(fo) + '</div>' + subLine(r.foI, r.foO) + '</div>' +
+          '</div>' +
+          '<div class="mt-2.5 h-1.5 w-full rounded-full overflow-hidden" style="background:rgba(148,163,184,.12)">' +
+            '<div class="bs-perf-bar h-full rounded-full" style="width:' + barW + '%;background:' + (isPos ? 'linear-gradient(90deg,#10b981,#2dd4bf)' : 'linear-gradient(90deg,#f43f5e,#fb7185)') + '"></div>' +
+          '</div>' +
+          (isSel ? '<div class="bs-perf-drawer mt-2 pt-2 flex items-center justify-between gap-2 text-[10.5px]" style="border-top:1px dashed rgba(148,163,184,.2);color:var(--muted)"><span>مؤسسات: <b class="ltr ' + ((inst||0)>=0?'text-emerald-400':'text-rose-400') + '">' + fmtSignedM(inst) + '</b> • أفراد: <b class="ltr">' + fmtSignedM(r.ind) + '</b></span><button type="button" data-fl-del="' + r.date + '" class="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 font-bold">✕ حذف</button></div>' : '') +
+        '</div>';
+      }).join('') : '<div class="card-soft rounded-2xl p-4 text-center text-xs" style="color:var(--muted)">لا توجد جلسات مطابقة للفلتر المحدد</div>';
 
-      var ig = document.createElement('div');
-      ig.className = 'bs-fl-inspect-grid';
-      [
-        ['مصريون', fmtM(activeRec.eg), '#f59e0b'],
-        ['عرب', fmtM(activeRec.ar), '#34d399'],
-        ['أجانب', fmtM(activeRec.fo), '#06b6d4'],
-      ].forEach(function(c){
-        var box = document.createElement('div');
-        box.className = 'bs-fl-stat';
-        box.style.borderTop = '2px solid ' + c[2];
-        var s = document.createElement('small');
-        s.textContent = c[0];
-        var v = document.createElement('b');
-        v.dir = 'ltr';
-        v.style.color = c[2];
-        v.textContent = c[1];
-        box.append(s, v);
-        ig.appendChild(box);
+      cardsWrap.querySelectorAll('[data-fl-card]').forEach(function(el){
+        el.onclick = function(ev){
+          if (ev.target && ev.target.closest && ev.target.closest('[data-fl-del]')) return;
+          var dt = el.getAttribute('data-fl-card');
+          selectedDate = (selectedDate === dt) ? '' : dt;
+          enhanceFlows();
+        };
       });
-      insp.appendChild(ig);
-    } else if (insp) {
-      insp.remove();
+      cardsWrap.querySelectorAll('[data-fl-del]').forEach(function(btn){
+        btn.onclick = function(ev){
+          ev.stopPropagation();
+          var dt = btn.getAttribute('data-fl-del');
+          if (typeof state !== 'undefined' && Array.isArray(state.flows)) {
+            state.flows = state.flows.filter(function(x){ return x.date !== dt; });
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderFlowsTab === 'function') renderFlowsTab();
+            enhanceFlows();
+          }
+        };
+      });
+      var oldInsp = document.getElementById('bsFlowSessionInspector');
+      if (oldInsp) oldInsp.remove();
+    } else {
+      wrap.style.display = '';
+      cardsWrap.style.display = 'none';
+      var visibleDates = new Set(filtered.map(function(r){ return r.date; }));
+      var tbody = table.querySelector('tbody');
+      if (tbody) {
+        Array.from(tbody.querySelectorAll('tr')).forEach(function(tr){
+          var dCell = tr.cells && tr.cells[0] ? tr.cells[0].textContent.trim() : '';
+          tr.style.display = (!dCell || visibleDates.has(dCell)) ? '' : 'none';
+        });
+      }
     }
   }
-
+  window.__bsEnhanceFlows = enhanceFlows;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhanceFlows);
   else enhanceFlows();
   document.addEventListener('click', function(e){
@@ -10498,9 +10645,10 @@ h1, h2, h3, h4 {
   };
 })();
 </script>
-<script id="bs-v115-version-badge">
+<script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v115';
+  const APP_VER = 'v122';
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){
     const hdr = document.querySelector('header, .sticky');
@@ -10519,7 +10667,7 @@ h1, h2, h3, h4 {
 })();
 </script>
 
-<script id="bs-perf-tracker-v115">
+<script id="bs-perf-tracker-v117">
 (function(){
   if (window.__bsPerfTrackerV113) return;
   window.__bsPerfTrackerV113 = true;
@@ -10921,20 +11069,29 @@ h1, h2, h3, h4 {
     return snaps;
   }
 
+  let _sparkSeq = 0;
   function buildSvgSparkline(vals, upColor = '#34d399', downColor = '#fb7185') {
     const clean = (vals || []).filter(v => Number.isFinite(v));
     if (clean.length < 2) return '';
-    const w = 100, h = 24, pad = 2;
+    const gid = 'bsSpk' + (++_sparkSeq);
+    const w = 100, h = 26, pad = 3;
     const min = Math.min(...clean), max = Math.max(...clean);
     const span = (max - min) || 1;
-    const pts = clean.map((v, i) => {
+    const coords = clean.map((v, i) => {
       const x = pad + (i / (clean.length - 1)) * (w - pad * 2);
       const y = (h - pad) - ((v - min) / span) * (h - pad * 2);
-      return x.toFixed(1) + ',' + y.toFixed(1);
-    }).join(' ');
-    const last = clean[clean.length - 1];
-    const col = last >= clean[0] ? upColor : downColor;
-    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-6 overflow-visible mt-1.5" preserveAspectRatio="none"><polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+      return [x, y];
+    });
+    const pts = coords.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+    const areaPts = `${coords[0][0].toFixed(1)},${h} ${pts} ${coords[coords.length - 1][0].toFixed(1)},${h}`;
+    const [lx, ly] = coords[coords.length - 1];
+    const col = clean[clean.length - 1] >= clean[0] ? upColor : downColor;
+    return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-7 overflow-visible mt-1.5" preserveAspectRatio="none">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.28"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <polygon fill="url(#${gid})" points="${areaPts}"/>
+      <polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+      <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.3" fill="${col}"/>
+    </svg>`;
   }
 
   function computePeriodStats(rows) {
@@ -10996,10 +11153,10 @@ h1, h2, h3, h4 {
 
     const lastOf = arr => arr.length ? arr[arr.length - 1] : null;
     const kpis = [
-      { id: 'daily', title: 'اليومي (عن الأمس)', rows: dailyRows, row: lastOf(dailyRows) },
-      { id: 'weekly', title: 'الأسبوعي (نهاية أسبوع)', rows: weeklyRows, row: lastOf(weeklyRows) },
-      { id: 'monthly', title: 'الشهري (نهاية شهر)', rows: monthlyRows, row: lastOf(monthlyRows) },
-      { id: 'yearly', title: 'السنوي / YTD', rows: yearlyRows, row: lastOf(yearlyRows) }
+      { id: 'daily', title: 'اليومي', subTag: r => r ? r.key : '—', rows: dailyRows, row: lastOf(dailyRows) },
+      { id: 'weekly', title: 'الأسبوعي', subTag: r => r ? r.key.slice(5) : '—', rows: weeklyRows, row: lastOf(weeklyRows) },
+      { id: 'monthly', title: 'الشهري', subTag: r => r ? r.key : '—', rows: monthlyRows, row: lastOf(monthlyRows) },
+      { id: 'yearly', title: 'السنوي', subTag: r => r ? ('YTD ' + r.key) : '—', rows: yearlyRows, row: lastOf(yearlyRows) }
     ];
 
     const curRows = activePeriod === 'weekly' ? weeklyRows : activePeriod === 'monthly' ? monthlyRows : activePeriod === 'yearly' ? yearlyRows : dailyRows;
@@ -11010,10 +11167,10 @@ h1, h2, h3, h4 {
     const kpiHtml = kpis.map(k => {
       const r = k.row;
       const isAct = activePeriod === k.id;
-      const activeCls = isAct ? 'ring-2 ring-teal-400/75 shadow-lg shadow-teal-500/10' : 'opacity-90 hover:opacity-100';
+      const activeCls = isAct ? 'is-active' : 'opacity-90 hover:opacity-100';
       if (!r) {
-        return `<button type="button" data-perf-tab="${k.id}" class="card-soft p-3 rounded-xl text-right transition cursor-pointer ${activeCls}">
-          <div class="text-[11px]" style="color:var(--muted)">${k.title}</div>
+        return `<button type="button" data-perf-tab="${k.id}" class="bs-perf-kpi card-soft p-3 rounded-2xl text-right cursor-pointer ${activeCls}">
+          <div class="text-[11px] font-bold" style="color:var(--muted)">${k.title}</div>
           <div class="text-sm font-black mt-1" style="color:var(--muted)">—</div>
           <div class="text-[10px] mt-0.5" style="color:var(--muted)">اضغط تحديث السجل</div>
         </button>`;
@@ -11022,47 +11179,47 @@ h1, h2, h3, h4 {
       const aUp = (r.alpha || 0) >= 0;
       const sparkVals = k.rows.slice(-12).map(x => x.equity);
       const sparkSvg = buildSvgSparkline(sparkVals);
-      return `<button type="button" data-perf-tab="${k.id}" class="card-soft p-3 rounded-xl text-right transition cursor-pointer ${activeCls}">
-        <div class="text-[11px] flex items-center justify-between gap-1.5" style="color:var(--muted)">
-          <span class="font-bold ${isAct ? 'text-teal-300' : ''}">${k.title}</span>
-          <span class="ltr text-[10px] whitespace-nowrap">${r.key}</span>
+      return `<button type="button" data-perf-tab="${k.id}" class="bs-perf-kpi card-soft p-3 rounded-2xl text-right cursor-pointer ${activeCls}" style="border:1px solid rgba(148,163,184,.18)">
+        <div class="text-[11px] flex items-center justify-between gap-1" style="color:var(--muted)">
+          <span class="font-extrabold whitespace-nowrap ${isAct ? 'text-teal-300' : ''}">${k.title}</span>
+          <span class="ltr text-[10px] whitespace-nowrap opacity-85">${k.subTag(r)}</span>
         </div>
-        <div class="flex items-baseline justify-between gap-1 mt-1">
-          <div class="text-base sm:text-lg font-black ltr ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.pct, 2)}%</div>
-          ${r.alpha != null ? `<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold ltr ${aUp ? 'bg-teal-500/15 text-teal-300' : 'bg-amber-500/15 text-amber-300'}">${aUp ? '▲' : '▼'} ${fmtSg(r.alpha, 2)}%</span>` : ''}
+        <div class="flex items-center justify-between gap-1 mt-1.5">
+          <div class="text-base sm:text-lg font-black ltr leading-none ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.pct, 2)}%</div>
+          ${r.alpha != null ? `<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold ltr whitespace-nowrap ${aUp ? 'bg-teal-500/15 text-teal-300' : 'bg-amber-500/15 text-amber-300'}">${aUp ? '▲' : '▼'} ${fmtSg(r.alpha, 2)}%</span>` : ''}
         </div>
-        <div class="text-[11px] font-bold ltr ${up ? 'text-emerald-300/90' : 'text-rose-300/90'}">${fmtSg(r.chg, 0)} ج.م</div>
+        <div class="text-[11px] font-bold ltr mt-1 ${up ? 'text-emerald-300/90' : 'text-rose-300/90'}">${fmtSg(r.chg, 0)} ج.م</div>
         ${sparkSvg}
-        <div class="text-[10px] mt-1 flex items-center justify-between gap-1" style="color:var(--muted)">
-          <span>${r.egxPct != null ? `EGX30: <span class="ltr ${r.egxPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.egxPct, 2)}%</span>` : r.sub}</span>
+        <div class="text-[10px] mt-1.5 flex items-center justify-between gap-1" style="color:var(--muted)">
+          <span class="truncate">${r.egxPct != null ? `EGX30: <span class="ltr font-bold ${r.egxPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(r.egxPct, 2)}%</span>` : r.sub}</span>
         </div>
       </button>`;
     }).join('');
 
-    const badgeTxt = isLoadingHist ? 'جارٍ تحميل السجل...' : (histSeries && histSeries.length > 10 ? `سجل ${histSeries.length} جلسة (${histCoverage.loaded}/${histCoverage.total} أسهم)` : `محلي (${series.length} جلسات)`);
+    const badgeTxt = isLoadingHist ? 'جارٍ التحديث...' : (histSeries && histSeries.length > 10 ? `${histSeries.length} جلسة • ${histCoverage.loaded}/${histCoverage.total} أسهم` : `محلي (${series.length} جلسات)`);
     const periodTitleMap = { daily: 'اليومي', weekly: 'الأسبوعي', monthly: 'الشهري', yearly: 'السنوي' };
 
     const statsRibbonHtml = pStats.count ? `
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="card-soft rounded-xl p-2.5">
+        <div class="card-soft rounded-2xl p-2.5" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">نسبة النجاح (${periodTitleMap[activePeriod]})</div>
           <div class="text-xs sm:text-sm font-black mt-0.5 flex items-center justify-between">
             <span class="text-teal-300 ltr">${pStats.winRate.toFixed(0)}%</span>
             <span class="text-[10px] font-bold ltr" style="color:var(--muted)">${pStats.wins}/${pStats.count}</span>
           </div>
-          <div class="mt-1.5 h-1 rounded-full overflow-hidden" style="background:rgba(148,163,184,.16)"><div class="h-full rounded-full bg-teal-400" style="width:${Math.round(pStats.winRate)}%"></div></div>
+          <div class="mt-1.5 h-1.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,.14)"><div class="bs-perf-bar h-full rounded-full bg-gradient-to-l from-teal-400 to-emerald-400" style="width:${Math.round(pStats.winRate)}%"></div></div>
         </div>
-        <div class="card-soft rounded-xl p-2.5">
+        <div class="card-soft rounded-2xl p-2.5" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">العائد التراكمي للفترة</div>
           <div class="text-xs sm:text-sm font-black ltr mt-0.5 ${pStats.cumPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSg(pStats.cumPct, 2)}%</div>
           <div class="text-[10px] mt-0.5 ltr" style="color:var(--muted)">متوسط: ${fmtSg(pStats.avgPct, 2)}%</div>
         </div>
-        <button type="button" data-perf-jump="${pStats.best ? pStats.best.key : ''}" class="card-soft rounded-xl p-2.5 text-right hover:ring-1 hover:ring-emerald-400/40 transition">
+        <button type="button" data-perf-jump="${pStats.best ? pStats.best.key : ''}" class="card-soft rounded-2xl p-2.5 text-right hover:ring-1 hover:ring-emerald-400/50 transition" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">أفضل فترة</div>
           <div class="text-xs sm:text-sm font-black ltr mt-0.5 text-emerald-400">${pStats.best ? fmtSg(pStats.best.pct, 2) + '%' : '—'}</div>
           <div class="text-[10px] mt-0.5 ltr truncate" style="color:var(--muted)">${pStats.best ? pStats.best.key : ''}</div>
         </button>
-        <button type="button" data-perf-jump="${pStats.worst ? pStats.worst.key : ''}" class="card-soft rounded-xl p-2.5 text-right hover:ring-1 hover:ring-rose-400/40 transition">
+        <button type="button" data-perf-jump="${pStats.worst ? pStats.worst.key : ''}" class="card-soft rounded-2xl p-2.5 text-right hover:ring-1 hover:ring-rose-400/50 transition" style="border:1px solid rgba(148,163,184,.14)">
           <div class="text-[10px]" style="color:var(--muted)">أسوأ فترة / التراجع</div>
           <div class="text-xs sm:text-sm font-black ltr mt-0.5 text-rose-400">${pStats.worst ? fmtSg(pStats.worst.pct, 2) + '%' : '—'}</div>
           <div class="text-[10px] mt-0.5 ltr truncate" style="color:var(--muted)">${pStats.worst ? pStats.worst.key + ' • DD -' + pStats.maxDd.toFixed(1) + '%' : ''}</div>
@@ -11071,35 +11228,33 @@ h1, h2, h3, h4 {
     ` : '';
 
     card.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="text-sm sm:text-base font-extrabold">📈 تتبع أداء المحفظة والفترات</h3>
-          <p class="text-[11px]" style="color:var(--muted)">تغير الجلسات اليومي، نهاية كل أسبوع عن السابق، الأداء الشهري، والسنوي مقابل EGX30</p>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"><span>📈</span><span>تتبع أداء المحفظة والفترات</span></h3>
+          <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold card-soft ltr whitespace-nowrap">${badgeTxt}</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold card-soft">${badgeTxt}</span>
-          <button id="btnPerfRefreshHist" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition" ${isLoadingHist ? 'disabled style="opacity:.65"' : ''}>${isLoadingHist ? '⏳ جارٍ التحميل...' : '⟳ تحديث السجل التاريخي'}</button>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] leading-snug" style="color:var(--muted)">مقارنة يومية، نهاية أسبوع، شهرية، وسنوية مقابل EGX30</p>
+          <button id="btnPerfRefreshHist" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-l from-teal-500 to-emerald-500 text-slate-950 shadow-md shadow-teal-500/20 hover:opacity-95 transition shrink-0 whitespace-nowrap" ${isLoadingHist ? 'disabled style="opacity:.65"' : ''}>${isLoadingHist ? '⏳ جارٍ...' : '⟳ تحديث السجل'}</button>
         </div>
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">${kpiHtml}</div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex flex-wrap p-1 rounded-xl card-soft gap-1">
-          ${[['daily','يومي (جلسات)'],['weekly','أسبوعي (نهاية أسبوع)'],['monthly','شهري'],['yearly','سنوي']].map(([id, lbl]) =>
-            `<button type="button" data-perf-tab="${id}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${activePeriod === id ? 'bg-teal-600 text-white' : ''}">${lbl}</button>`
-          ).join('')}
-        </div>
-        ${histErr ? `<span class="text-[11px] text-amber-400">${histErr}</span>` : ''}
+      <div class="grid grid-cols-4 p-1 rounded-2xl card-soft gap-1" style="border:1px solid rgba(148,163,184,.16)">
+        ${[['daily','يومي'],['weekly','أسبوعي'],['monthly','شهري'],['yearly','سنوي']].map(([id, lbl]) =>
+          `<button type="button" data-perf-tab="${id}" class="bs-seg-btn py-1.5 px-1 rounded-xl text-xs font-extrabold text-center whitespace-nowrap ${activePeriod === id ? 'bg-gradient-to-l from-teal-500 to-emerald-500 text-slate-950 shadow-md shadow-teal-500/20' : 'opacity-80 hover:opacity-100'}">${lbl}</button>`
+        ).join('')}
       </div>
+      ${histErr ? `<div class="text-[11px] text-amber-400">${histErr}</div>` : ''}
 
       ${statsRibbonHtml}
 
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold" style="color:var(--muted)">الرسم البياني — ${periodTitleMap[activePeriod]}</span>
-        <div class="inline-flex p-0.5 rounded-lg card-soft gap-0.5 text-[11px]">
-          <button type="button" data-perf-chart="bars" class="px-2.5 py-1 rounded-md font-bold transition ${chartMode === 'bars' ? 'bg-teal-600 text-white' : ''}">تغيّر الفترات %</button>
-          <button type="button" data-perf-chart="cum" class="px-2.5 py-1 rounded-md font-bold transition ${chartMode === 'cum' ? 'bg-teal-600 text-white' : ''}">تراكمي مقابل EGX30</button>
+        <span class="text-[11px] font-bold whitespace-nowrap" style="color:var(--muted)">الرسم البياني — ${periodTitleMap[activePeriod]}</span>
+        <div class="inline-flex p-0.5 rounded-xl card-soft gap-0.5 text-[11px]" style="border:1px solid rgba(148,163,184,.15)">
+          <button type="button" data-perf-chart="bars" class="bs-seg-btn px-2.5 py-1 rounded-lg font-bold whitespace-nowrap ${chartMode === 'bars' ? 'bg-teal-600 text-white' : ''}">تغيّر الفترات</button>
+          <button type="button" data-perf-chart="cum" class="bs-seg-btn px-2.5 py-1 rounded-lg font-bold whitespace-nowrap ${chartMode === 'cum' ? 'bg-teal-600 text-white' : ''}">منحنى تراكمي</button>
         </div>
       </div>
 
@@ -11161,7 +11316,7 @@ h1, h2, h3, h4 {
               <div class="mt-2.5 h-1.5 w-full rounded-full overflow-hidden" style="background:rgba(148,163,184,.12)">
                 <div class="bs-perf-bar h-full rounded-full" style="width:${barW}%;background:${up ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#f43f5e,#fb7185)'}"></div>
               </div>
-              ${isSel && r.prevEquity ? `<div class="mt-2 pt-2 flex items-center justify-between text-[10.5px]" style="border-top:1px dashed rgba(148,163,184,.2);color:var(--muted)"><span>رصيد الفترة السابقة: <b class="ltr text-slate-200">${fmtNum(r.prevEquity, 0)} ج.م</b></span><span>الإغلاق الحالي: <b class="ltr text-slate-200">${fmtNum(r.equity, 0)} ج.م</b></span></div>` : ''}
+              ${isSel && r.prevEquity ? `<div class="bs-perf-drawer mt-2 pt-2 flex items-center justify-between text-[10.5px]" style="border-top:1px dashed rgba(148,163,184,.2);color:var(--muted)"><span>رصيد الفترة السابقة: <b class="ltr text-slate-200">${fmtNum(r.prevEquity, 0)} ج.م</b></span><span>الإغلاق الحالي: <b class="ltr text-slate-200">${fmtNum(r.equity, 0)} ج.م</b></span></div>` : ''}
             </div>`;
           }).join('') : `<div class="card-soft rounded-2xl p-5 text-center text-xs" style="color:var(--muted)">لا توجد مقارنات كافية لهذه الفترة بعد — اضغط «تحديث السجل التاريخي» لجلب بيانات حتى سنتين.</div>`}
         </div>

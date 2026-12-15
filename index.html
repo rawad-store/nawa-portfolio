@@ -2594,6 +2594,31 @@
         </div>
       </div>
 
+      <!-- Gold Decision Card (Auto-synced from Mahfazati) -->
+      <div id="decisionGoldCard" class="card p-4 sm:p-5 space-y-3.5 border-amber-500/30">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                <span>🪙</span>
+                <span>قرار الذهب (مزامنة تلقائية من محفظتي)</span>
+              </h2>
+              <span id="goldSyncBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400">جارٍ الفحص...</span>
+            </div>
+            <p id="goldSyncMeta" class="text-[11px]" style="color: var(--muted)">يجلب سعر الأونصة والدولار والوزن والتكلفة ونسبة الهدف تلقائياً من محفظتي (wlt1)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSyncGoldMahfazati" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold card-soft hover:border-amber-500/50 transition whitespace-nowrap">
+              🔄 مزامنة من محفظتي
+            </button>
+            <button id="btnLoadGoldToCalc" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-l from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white shadow-md shadow-amber-900/20 transition whitespace-nowrap">
+              ⚡ تعبئة الذهب في الحاسبة
+            </button>
+          </div>
+        </div>
+        <div id="goldDecisionBody" class="space-y-3"></div>
+      </div>
+
       <div id="decCalculatorAnchor" class="scroll-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="card p-3.5 sm:p-5 lg:col-span-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -5858,11 +5883,15 @@
       const opts = totals.enriched.map(h =>
         `<option value="${esc(h.sym)}">${esc(h.sym)} — ${esc(h.name)} (${fmtNum(h.price)} ج.م)</option>`
       ).join('');
+      const gSnap = typeof getLiveGoldSnapshot === 'function' ? getLiveGoldSnapshot() : (state.gold || null);
+      const goldOpt = gSnap && gSnap.gp > 0
+        ? `<option value="GOLD24">🪙 GOLD24 — ذهب عيار 24 (${fmtNum(gSnap.gp, 0)} ج.م/جم · ${fmtNum(gSnap.grams, 2)} جم)</option>`
+        : '';
       const curDec = $('decStock').value;
       const curTech = $('techStockSelect').value;
-      $('decStock').innerHTML = opts;
+      $('decStock').innerHTML = opts + goldOpt;
       $('techStockSelect').innerHTML = opts;
-      if (curDec && totals.enriched.some(h => h.sym === curDec)) $('decStock').value = curDec;
+      if (curDec && (curDec === 'GOLD24' || totals.enriched.some(h => h.sym === curDec))) $('decStock').value = curDec;
       if (curTech && totals.enriched.some(h => h.sym === curTech)) $('techStockSelect').value = curTech;
       if ($('techQuickChips')) {
         $('techQuickChips').innerHTML = totals.enriched.map(h =>
@@ -6677,6 +6706,43 @@
       if (!sym) return null;
       const cached = decTechCtx[sym];
       if (!force && cached && (Date.now() - cached.ts) < 900000) return cached;
+      if (sym === 'GOLD24' || sym === 'GOLD') {
+        const gSnap = typeof getLiveGoldSnapshot === 'function' ? getLiveGoldSnapshot() : (state.gold || null);
+        const gp = gSnap && gSnap.gp > 0 ? gSnap.gp : 0;
+        try {
+          const json = await fetchYahooChart('GC=F', '6mo', '1d');
+          const res = json.chart.result[0];
+          const q = res.indicators?.quote?.[0] || {};
+          const highs = [], lows = [], closes = [];
+          (res.timestamp || []).forEach((_, i) => {
+            const c = q.close?.[i];
+            if (c != null && isFinite(c) && c > 0) {
+              closes.push(+c);
+              highs.push(q.high?.[i] != null && isFinite(q.high[i]) ? +q.high[i] : +c);
+              lows.push(q.low?.[i] != null && isFinite(q.low[i]) ? +q.low[i] : +c);
+            }
+          });
+          if (closes.length >= 15) {
+            const lastUsdOz = closes[closes.length - 1];
+            const rsi = calcRSI(closes, 14);
+            const e20Arr = emaSeries(closes, 20);
+            const e50Arr = emaSeries(closes, 50);
+            const scale = gp > 0 && lastUsdOz > 0 ? (gp / lastUsdOz) : 1;
+            const ema20 = e20Arr[e20Arr.length - 1] * scale;
+            const ema50 = e50Arr[e50Arr.length - 1] * scale;
+            const atrUsd = calcATR(highs, lows, closes, 14) || (lastUsdOz * 0.018);
+            const atrPct = lastUsdOz > 0 ? (atrUsd / lastUsdOz) * 100 : 1.8;
+            const last = gp > 0 ? gp : lastUsdOz;
+            const atr = last * (atrPct / 100);
+            decTechCtx[sym] = { last, rsi, ema20, ema50, atr, atrPct, ts: Date.now() };
+            return decTechCtx[sym];
+          }
+        } catch (_) {}
+        if (gp > 0) {
+          decTechCtx[sym] = { last: gp, rsi: 52, ema20: gp, ema50: gp * 0.985, atr: gp * 0.022, atrPct: 2.2, ts: Date.now() };
+          return decTechCtx[sym];
+        }
+      }
       const json = await fetchYahooChart(sym, '6mo', '1d');
       const res = json.chart.result[0];
       const q = res.indicators?.quote?.[0] || {};
@@ -6795,7 +6861,13 @@
       }
 
       const totals = computeTotals();
-      const equity = Math.max(1, totals.totalBalance);
+      const isGold = sym === 'GOLD24' || sym === 'GOLD';
+      const goldSnap = isGold && typeof getLiveGoldSnapshot === 'function' ? getLiveGoldSnapshot() : null;
+      const unitLabel = isGold ? 'جم' : 'سهم';
+      const roundQty = v => isGold ? Math.max(0, Math.floor(v * 100) / 100) : Math.max(0, Math.floor(v));
+      const fmtQty = v => isGold ? v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : v.toLocaleString('en-US');
+      const equity = (isGold && goldSnap && goldSnap.totalWealth > 0) ? goldSnap.totalWealth : Math.max(1, totals.totalBalance);
+      const effLimitPct = (isGold && goldSnap && goldSnap.targetPct > 0) ? goldSnap.targetPct : state.limitPct;
       const riskPerShare = (entry - stop) + (entry + stop) * (feePct / 200);
       const t1GainPerShare = (t1 - entry) - (entry + t1) * (feePct / 200);
       const t2GainPerShare = (t2 - entry) - (entry + t2) * (feePct / 200);
@@ -6816,10 +6888,12 @@
       const daySmart = latestFlow ? ((+latestFlow.fo || 0) + (+latestFlow.inst || 0)) : 0;
       const avg10Smart = flows10.length ? (flows10.reduce((a, b) => a + (+b.fo || 0) + (+b.inst || 0), 0) / flows10.length) : 0;
       const smartScore = 0.4 * daySmart + 0.6 * avg10Smart;
-      const existing = state.holdings.find(h => h.sym === sym) || null;
-      const existingVal = existing ? (existing.qty * existing.price) : 0;
-      const sectorName = existing ? existing.sector : 'أخرى';
-      const existingSecVal = totals.enriched.filter(h => h.sector === sectorName).reduce((a, b) => a + b.mv, 0);
+      const existing = isGold
+        ? (goldSnap && goldSnap.grams > 0 ? { qty: goldSnap.grams, cost: goldSnap.avgCostPerGram, price: goldSnap.gp } : null)
+        : (state.holdings.find(h => h.sym === sym) || null);
+      const existingVal = isGold && goldSnap ? goldSnap.goldValue : (existing ? (existing.qty * existing.price) : 0);
+      const sectorName = isGold ? 'الذهب' : (existing ? existing.sector : 'أخرى');
+      const existingSecVal = isGold ? existingVal : totals.enriched.filter(h => h.sector === sectorName).reduce((a, b) => a + b.mv, 0);
 
       let autoProb = 48;
       if (rrT1Net >= 2.5) autoProb += 4;
@@ -6843,24 +6917,24 @@
 
       const expectancyR = pWin * rrBlendedNet - pLoss * 1;
       const fullKelly = rrBlendedNet > 0 ? ((pWin * rrBlendedNet - pLoss) / rrBlendedNet) : 0;
-      const halfKellyPct = Math.max(0, Math.min(state.limitPct, (fullKelly * 0.5) * 100));
+      const halfKellyPct = Math.max(0, Math.min(effLimitPct, (fullKelly * 0.5) * 100));
 
       const maxRiskBudget = equity * (riskPct / 100);
-      const sharesRisk = Math.floor(maxRiskBudget / riskPerShare);
-      const sharesCash = Math.floor(cap / netEntryCost);
-      const sharesKelly = halfKellyPct > 0 ? Math.floor((equity * (halfKellyPct / 100)) / entry) : 0;
+      const sharesRisk = roundQty(maxRiskBudget / riskPerShare);
+      const sharesCash = roundQty(cap / netEntryCost);
+      const sharesKelly = halfKellyPct > 0 ? roundQty((equity * (halfKellyPct / 100)) / entry) : 0;
 
-      const extCashAdd = Math.max(0, cap - totals.cash);
+      const extCashAdd = isGold ? Math.max(0, cap - (goldSnap ? goldSnap.freeCash : 0)) : Math.max(0, cap - totals.cash);
       const postEquity = equity + extCashAdd;
-      const maxAllowedStockVal = postEquity * (state.limitPct / 100);
+      const maxAllowedStockVal = postEquity * (effLimitPct / 100);
       const headroomVal = Math.max(0, maxAllowedStockVal - existingVal);
-      const sharesConc = Math.floor(headroomVal / netEntryCost);
-      const sharesVol = tech ? Math.floor((equity * 0.01) / tech.atr) : Infinity;
+      const sharesConc = roundQty(headroomVal / netEntryCost);
+      const sharesVol = tech ? roundQty((equity * 0.01) / tech.atr) : Infinity;
 
       const candidates = [
         { k: 'ميزانية المخاطرة', n: sharesRisk },
         { k: 'السيولة المخصصة', n: sharesCash },
-        { k: 'حد التركّز (' + state.limitPct + '%)', n: sharesConc }
+        { k: (isGold ? 'هدف الذهب (' : 'حد التركّز (') + effLimitPct + '%)', n: sharesConc }
       ];
       if (tech) candidates.push({ k: 'تذبذب السهم (ATR)', n: sharesVol });
       if (halfKellyPct > 0 && sharesKelly > 0) candidates.push({ k: 'نصف كيلي (Kelly)', n: sharesKelly });
@@ -6891,19 +6965,20 @@
         else if (atrMult > 3.2) warnings.push(`الوقف واسع (${atrMult.toFixed(1)}×ATR) — يقلل كفاءة رأس المال`);
       }
       let sConc = 25;
-      if (newStockWeight > state.limitPct) {
-        sConc = Math.max(0, 25 - (newStockWeight - state.limitPct) * 1.5);
-        warnings.push(`الوزن المجمع للسهم (${newStockWeight.toFixed(1)}%) يتجاوز حد التركّز (${state.limitPct}%)`);
-      } else if (newStockWeight > state.limitPct * 0.8) {
+      if (newStockWeight > effLimitPct) {
+        sConc = Math.max(0, 25 - (newStockWeight - effLimitPct) * 1.5);
+        warnings.push(`الوزن المجمع (${newStockWeight.toFixed(1)}%) يتجاوز ${isGold ? 'هدف الذهب' : 'حد التركّز'} (${effLimitPct}%)`);
+      } else if (newStockWeight > effLimitPct * 0.8) {
         sConc = 17;
       }
-      if (newSecWeight > 45) {
+      if (!isGold && newSecWeight > 45) {
         sConc = Math.max(0, sConc - 6);
         warnings.push(`تركّز قطاع «${esc(sectorName)}» سيرتفع إلى ${newSecWeight.toFixed(1)}% (فوق 45%)`);
       }
-      let sFlow = smartScore > 40 ? 15 : smartScore > 0 ? 11 : smartScore < -40 ? 4 : 8;
-      if (smartScore < -40) warnings.push('تدفقات المؤسسات والأجانب سلبية حالياً');
-      if (cap > state.capital.cash) warnings.push(`السيولة المخصصة تتجاوز الكاش المتاح (${fmtNum(state.capital.cash)} ج.م)`);
+      let sFlow = isGold ? 11 : (smartScore > 40 ? 15 : smartScore > 0 ? 11 : smartScore < -40 ? 4 : 8);
+      if (!isGold && smartScore < -40) warnings.push('تدفقات المؤسسات والأجانب سلبية حالياً');
+      const availCashCheck = isGold ? Math.max(state.capital.cash, goldSnap ? goldSnap.freeCash : 0) : state.capital.cash;
+      if (cap > availCashCheck) warnings.push(`السيولة المخصصة تتجاوز الكاش المتاح (${fmtNum(availCashCheck)} ج.م)`);
 
       const aiScore = Math.round(Math.max(0, Math.min(100, sRR + sTech + sConc + sFlow)));
       let verdict = 'مراقبة وانتظار تأكيد', verdictCls = 'text-amber-400 border-amber-500/40 bg-amber-500/10';
@@ -6912,15 +6987,15 @@
       else if (aiScore < 42 || expectancyR <= 0) { verdict = 'تجنّب الصفقة / مخاطرة غير مبررة'; verdictCls = 'text-rose-400 border-rose-500/40 bg-rose-500/10'; }
 
       const mc = runMonteCarlo(pWin, Math.max(0.1, rrBlendedNet), riskPct, 1000, 20);
-      const tranche1 = Math.ceil(optimalShares * 0.5);
-      const tranche2 = Math.max(0, optimalShares - tranche1);
+      const tranche1 = isGold ? Math.round(optimalShares * 50) / 100 : Math.ceil(optimalShares * 0.5);
+      const tranche2 = isGold ? Math.max(0, Math.round((optimalShares - tranche1) * 100) / 100) : Math.max(0, optimalShares - tranche1);
       const entry2 = tech ? Math.max(stop + 0.05, entry - 0.7 * tech.atr) : Math.max(stop + 0.05, entry * 0.975);
       const blendedEntry = optimalShares > 0 ? ((tranche1 * entry + tranche2 * entry2) / optimalShares) : entry;
       const newAvgCost = existing && optimalShares > 0
         ? ((existing.qty * existing.cost + posVal) / (existing.qty + optimalShares))
         : entry;
 
-      lastDecPlan = { sym, shares: optimalShares, entry, stop, t1, t2, posVal, feePct, aiScore, verdict };
+      lastDecPlan = { sym, unitLabel, shares: optimalShares, entry, stop, t1, t2, posVal, feePct, aiScore, verdict };
       if (typeof Chart !== 'undefined' && $('chartDecision')) {
         const feeFrac = feePct / 100;
         const stopPnl = optimalShares > 0 ? Math.round((stop - entry) * optimalShares - posVal * feeFrac) : 0;
@@ -6989,7 +7064,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="card-soft p-3">
             <div class="text-[11px]" style="color:var(--muted)">الكمية الموصى بها</div>
-            <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${optimalShares.toLocaleString('en-US')} سهم</div>
+            <div class="text-base sm:text-lg font-extrabold ltr mt-1 sensitive-num">${fmtQty(optimalShares)} ${unitLabel}</div>
             <div class="text-[10px] mt-0.5 text-teal-400">المحدد: ${esc(binding)}</div>
           </div>
           <div class="card-soft p-3">
@@ -7012,17 +7087,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="card-soft p-3.5 space-y-1.5 text-xs">
             <div class="font-bold text-teal-400">مقارنة نماذج تحجيم المركز</div>
-            <div class="flex justify-between"><span>قاعدة المخاطرة (${riskPct}%):</span><b class="ltr">${sharesRisk.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>الوزن المتوازن (نصف كيلي ${halfKellyPct.toFixed(1)}%):</span><b class="ltr">${sharesKelly.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>أقصى كمية ضمن حد ${state.limitPct}%:</span><b class="ltr">${sharesConc.toLocaleString('en-US')} سهم</b></div>
-            ${tech ? `<div class="flex justify-between"><span>تكافؤ التذبذب (ATR Parity):</span><b class="ltr">${sharesVol.toLocaleString('en-US')} سهم</b></div>` : ''}
+            <div class="flex justify-between"><span>قاعدة المخاطرة (${riskPct}%):</span><b class="ltr">${fmtQty(sharesRisk)} ${unitLabel}</b></div>
+            <div class="flex justify-between"><span>الوزن المتوازن (نصف كيلي ${halfKellyPct.toFixed(1)}%):</span><b class="ltr">${fmtQty(sharesKelly)} ${unitLabel}</b></div>
+            <div class="flex justify-between"><span>أقصى كمية ضمن ${isGold ? 'الهدف' : 'حد'} ${effLimitPct}%:</span><b class="ltr">${fmtQty(sharesConc)} ${unitLabel}</b></div>
+            ${tech ? `<div class="flex justify-between"><span>تكافؤ التذبذب (ATR Parity):</span><b class="ltr">${fmtQty(sharesVol)} ${unitLabel}</b></div>` : ''}
             <div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>أقصى خسارة عند الوقف:</span><b class="text-rose-400 ltr">−${fmtNum(maxLossVal)} ج.م</b></div>
           </div>
 
           <div class="card-soft p-3.5 space-y-1.5 text-xs">
             <div class="font-bold text-indigo-400">خطة التنفيذ المتدرجة والمتوسط</div>
-            <div class="flex justify-between"><span>الدفعة الأولى (50% الآن @ ${entry.toFixed(2)}):</span><b class="ltr">${tranche1.toLocaleString('en-US')} سهم</b></div>
-            <div class="flex justify-between"><span>الدفعة الثانية (50% عند الدعم @ ${entry2.toFixed(2)}):</span><b class="ltr">${tranche2.toLocaleString('en-US')} سهم</b></div>
+            <div class="flex justify-between"><span>الدفعة الأولى (50% الآن @ ${entry.toFixed(2)}):</span><b class="ltr">${fmtQty(tranche1)} ${unitLabel}</b></div>
+            <div class="flex justify-between"><span>الدفعة الثانية (50% عند الدعم @ ${entry2.toFixed(2)}):</span><b class="ltr">${fmtQty(tranche2)} ${unitLabel}</b></div>
             <div class="flex justify-between"><span>سعر التعادل الصافي (بعد العمولات):</span><b class="ltr">${bePrice.toFixed(2)} ج.م</b></div>
             <div class="flex justify-between"><span>صافي ربح T1 / T2:</span><b class="ltr text-emerald-400">+${t1NetPct.toFixed(1)}% / +${t2NetPct.toFixed(1)}%</b></div>
             ${existing && optimalShares > 0 ? `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط تكلفتك بعد التعزيز:</span><b class="ltr text-sky-400">${existing.cost.toFixed(2)} ← ${newAvgCost.toFixed(2)}</b></div>` : `<div class="flex justify-between border-t pt-1 mt-1" style="border-color:var(--border)"><span>متوسط الدخول المتدرج:</span><b class="ltr">${blendedEntry.toFixed(2)} ج.م</b></div>`}
@@ -7132,6 +7207,9 @@
       }
       const { sym, shares, entry, feePct = 0.35 } = lastDecPlan;
       if (!sym) return showToast('حدد السهم أولاً', true);
+      if (sym === 'GOLD24' || sym === 'GOLD') {
+        return showToast('الذهب يُسجَّل من تبويب العمليات في «محفظتي» حتى لا يختلط بأسهم البورصة هنا', true);
+      }
       const buyFeeRate = Math.max(0, Number(feePct) || 0) / 200;
       const costTotal = shares * entry * (1 + buyFeeRate);
       if (costTotal > state.capital.cash) {
@@ -7277,7 +7355,9 @@
         };
       }).filter(x => x && x.sym && x.qty > 0);
 
+      const goldSnap = typeof extractMahfazatiGoldSnapshot === 'function' ? extractMahfazatiGoldSnapshot(wlt) : null;
       return {
+        gold: goldSnap,
         capital: {
           ops,
           monthly,
@@ -7344,6 +7424,10 @@
       }
       if (cap.proxy && typeof cap.proxy === 'string' && cap.proxy.startsWith('http') && cap.proxy !== state.proxy) {
         state.proxy = cap.proxy;
+        changed = true;
+      }
+      if (normalized.gold && typeof normalized.gold === 'object' && Number(normalized.gold.gp) > 0) {
+        state.gold = normalized.gold;
         changed = true;
       }
 
@@ -8004,6 +8088,10 @@
     $('btnCalcDec').addEventListener('click', calcDecision);
     $('decStock').addEventListener('change', () => {
       $('decCustomSym').value = '';
+      if ($('decStock').value === 'GOLD24' && typeof loadGoldIntoDecisionCalc === 'function') {
+        loadGoldIntoDecisionCalc(false);
+        return;
+      }
       const h = state.holdings.find(x => x.sym === $('decStock').value);
       if (h) {
         $('decEntry').value = h.price.toFixed(2);
@@ -8445,7 +8533,7 @@
       const txt = [
         `خطة صفقة ${p.sym || 'EGX'} — منصة بصيرة`,
         `التوصية: ${p.verdict} (${p.aiScore}/100)`,
-        `الكمية المعتمدة: ${p.shares.toLocaleString('en-US')} سهم (${fmtNum(p.posVal, 0)} ج.م)`,
+        `الكمية المعتمدة: ${p.shares.toLocaleString('en-US')} ${p.unitLabel || 'سهم'} (${fmtNum(p.posVal, 0)} ج.م)`,
         `الدخول: ${p.entry.toFixed(2)} | الوقف: ${p.stop.toFixed(2)} | هدف 1: ${p.t1.toFixed(2)} | هدف 2: ${p.t2.toFixed(2)}`
       ].join('\n');
       const fallbackCopy = () => {
@@ -10857,7 +10945,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 </script>
 <script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v128';
+  const APP_VER = 'v130';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){
@@ -11788,6 +11876,299 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
       loadHistoricalSeries(false);
     }
   }, 600);
+})();
+</script>
+<script id="bs-v129-gold-decision">
+(function(){
+  const OZ_TO_G = 31.1034768;
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+  window.extractMahfazatiGoldSnapshot = function(wlt) {
+    if (!wlt || typeof wlt !== 'object') return null;
+    const usd = num(wlt.usd);
+    const oz = num(wlt.oz);
+    if (!(usd > 0 && oz > 0)) return null;
+    const gp = (oz / OZ_TO_G) * usd;
+    const gp21 = gp * (21 / 24);
+    const gp18 = gp * (18 / 24);
+    const tx = Array.isArray(wlt.tx) ? wlt.tx : [];
+    const im = Array.isArray(wlt.im) ? wlt.im : [];
+
+    const incGold = im.reduce((s, m) => s + num(m?.a?.Gold), 0);
+    const goldTx = tx.filter(x => Array.isArray(x) && x[0] === 'Gold');
+    const grams = goldTx.reduce((s, x) => s + num(x[4]), 0);
+    const gB = goldTx.filter(x => num(x[5]) > 0).reduce((s, x) => s + num(x[5]), 0) + incGold;
+    const gG = goldTx.filter(x => num(x[4]) > 0).reduce((s, x) => s + num(x[4]), 0);
+    const gS = -goldTx.filter(x => num(x[4]) < 0).reduce((s, x) => s + num(x[4]), 0);
+    const goldCost = Math.max(0, gB - (gG > 0 ? (gB / gG) * gS : 0)) + goldTx.filter(x => num(x[5]) <= 0 && num(x[4]) >= 0).reduce((s, x) => s + num(x[5]), 0);
+    const goldValue = grams * gp;
+    const profit = goldValue - goldCost;
+    const roiPct = goldCost > 0 ? (profit / goldCost) * 100 : 0;
+    const avgCostPerGram = grams > 0 ? (goldCost / grams) : 0;
+    const targetPct = num(wlt.alloc?.Gold);
+
+    // Total wealth calculation matching Mahfazati
+    const FX = { USD: usd, QAR: usd / 3.64, SAR: usd / 3.75, EGP: 1 };
+    const cashList = Array.isArray(wlt.cash) ? wlt.cash : [];
+    const incCash = im.reduce((s, m) => s + num(m?.a?.Cash), 0);
+    const extCash = cashList.reduce((s, c) => s + num(c?.[2]) * (FX[c?.[1]] || 1), 0) + incCash;
+    const crV = num(wlt.man?.cr) * usd;
+    const reVal = tx.filter(x => x && x[0] === 'RealEstate').reduce((s, x) => s + num(x[5]), 0) + im.reduce((s, m) => s + num(m?.a?.RealEstate), 0);
+    const libVal = num(wlt.man?.lv);
+    const certVal = tx.filter(x => x && x[0] === 'Cert').reduce((s, x) => s + num(x[5]), 0);
+    let egxVal = 0;
+    try {
+      if (typeof computeTotals === 'function') egxVal = num(computeTotals().totalBalance);
+    } catch (_) {}
+    if (!(egxVal > 0)) {
+      const qMap = wlt.egx?.q || {};
+      const hList = Array.isArray(wlt.egx?.h) ? wlt.egx.h : [];
+      egxVal = hList.reduce((s, h) => {
+        const sym = String(h?.[0] || '').trim().toUpperCase();
+        const q = qMap[sym] || qMap[sym.replace(/\.CA$/, '')] || {};
+        return s + num(h?.[2]) * num(q.price);
+      }, 0) + num(wlt.man?.sc);
+    }
+    const totalWealth = Math.max(goldValue, goldValue + egxVal + certVal + crV + extCash + reVal + libVal);
+    const weightPct = totalWealth > 0 ? (goldValue / totalWealth) * 100 : 0;
+    const targetEgp = totalWealth * (targetPct / 100);
+    const gapEgp = targetEgp - goldValue;
+    const gapGrams = gp > 0 ? (gapEgp / gp) : 0;
+
+    const zkBase = num(wlt.zk?.base) || totalWealth;
+    const zkPaid = num(wlt.zk?.paid);
+    const zkRem = Math.max(0, zkBase * 0.025 - zkPaid);
+    const freeCash = Math.max(0, extCash - zkRem);
+
+    const recentTxs = goldTx
+      .slice()
+      .sort((a, b) => String(b[1] || '').localeCompare(String(a[1] || '')))
+      .slice(0, 4)
+      .map(x => ({
+        date: String(x[1] || ''),
+        desc: String(x[2] || 'عملية ذهب'),
+        grams: num(x[4]),
+        egp: num(x[5]),
+        unitCost: num(x[4]) > 0 ? num(x[5]) / num(x[4]) : 0
+      }));
+
+    return {
+      usd, oz, gp, gp21, gp18,
+      pd: String(wlt.pd || ''),
+      pdt: num(wlt.pdt),
+      pds: String(wlt.pds || ''),
+      grams, goldValue, goldCost, profit, roiPct, avgCostPerGram,
+      targetPct, weightPct, totalWealth, targetEgp, gapEgp, gapGrams,
+      extCash, zkRem, freeCash,
+      txCount: goldTx.length,
+      recentTxs,
+      syncedAt: Date.now()
+    };
+  };
+
+  window.getLiveGoldSnapshot = function() {
+    try {
+      const raw = localStorage.getItem('wlt1');
+      if (raw && raw[0] === '{') {
+        const snap = window.extractMahfazatiGoldSnapshot(JSON.parse(raw));
+        if (snap && snap.gp > 0) {
+          if (typeof state === 'object' && state) state.gold = snap;
+          return snap;
+        }
+      }
+    } catch (_) {}
+    return (typeof state === 'object' && state && state.gold) ? state.gold : null;
+  };
+
+  window.loadGoldIntoDecisionCalc = function(scrollToCalc = true) {
+    const g = window.getLiveGoldSnapshot();
+    if (!g || !(g.gp > 0)) {
+      if (typeof showToast === 'function') showToast('لا توجد بيانات ذهب متاحة من محفظتي بعد', true);
+      return;
+    }
+    const sel = document.getElementById('decStock');
+    const custom = document.getElementById('decCustomSym');
+    if (custom) custom.value = '';
+    if (sel) {
+      if (!Array.from(sel.options).some(o => o.value === 'GOLD24')) {
+        const opt = document.createElement('option');
+        opt.value = 'GOLD24';
+        opt.textContent = `🪙 GOLD24 — ذهب عيار 24 (${fmtNum(g.gp, 0)} ج.م/جم · ${fmtNum(g.grams, 2)} جم)`;
+        sel.appendChild(opt);
+      }
+      sel.value = 'GOLD24';
+    }
+    const entry = g.gp;
+    const stop = entry * 0.94;
+    const t1 = entry * 1.08;
+    const t2 = entry * 1.15;
+    if (document.getElementById('decEntry')) document.getElementById('decEntry').value = entry.toFixed(2);
+    if (document.getElementById('decStop')) document.getElementById('decStop').value = stop.toFixed(2);
+    if (document.getElementById('decT1')) document.getElementById('decT1').value = t1.toFixed(2);
+    if (document.getElementById('decT2')) document.getElementById('decT2').value = t2.toFixed(2);
+    if (document.getElementById('decFeePct')) document.getElementById('decFeePct').value = '0.50';
+    if (document.getElementById('decCap')) {
+      const smartCap = g.gapEgp > 0 && g.freeCash > 0
+        ? Math.min(Math.round(g.gapEgp), Math.round(g.freeCash))
+        : Math.round(g.freeCash || g.extCash || (state?.capital?.cash || 25000));
+      if (smartCap > 0) document.getElementById('decCap').value = smartCap;
+    }
+    if (typeof calcDecision === 'function') calcDecision();
+    if (scrollToCalc) {
+      document.getElementById('decCalculatorAnchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (typeof showToast === 'function') showToast('✔ تم تحميل بيانات الذهب من محفظتي في حاسبة القرار');
+    }
+  };
+
+  window.renderGoldDecisionCard = function() {
+    const body = document.getElementById('goldDecisionBody');
+    const badge = document.getElementById('goldSyncBadge');
+    const meta = document.getElementById('goldSyncMeta');
+    if (!body) return;
+
+    const g = window.getLiveGoldSnapshot();
+    if (!g || !(g.gp > 0)) {
+      if (badge) { badge.textContent = 'بانتظار المزامنة'; badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/20 text-slate-300'; }
+      body.innerHTML = `<div class="card-soft p-3.5 text-xs" style="color:var(--muted)">لم يُعثر على بيانات الذهب في <span class="ltr">wlt1</span> حالياً. افتح «محفظتي» على نفس المتصفح أو استورد نسخة JSON/GitHub ثم اضغط «🔄 مزامنة من محفظتي».</div>`;
+      return;
+    }
+
+    const hasLiveWlt = (() => { try { return !!localStorage.getItem('wlt1'); } catch (_) { return false; } })();
+    if (badge) {
+      badge.textContent = hasLiveWlt ? 'متصل بمحفظتي (wlt1)' : 'بيانات محفوظة';
+      badge.className = hasLiveWlt
+        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400'
+        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400';
+    }
+    if (meta) {
+      const tsStr = g.pdt ? new Date(g.pdt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+      meta.textContent = `الأونصة $${fmtNum(g.oz, 0)} • الدولار ${fmtNum(g.usd, 2)} ج.م` + (g.pd ? ` • تاريخ السعر: ${g.pd}` : '') + (tsStr ? ` (${tsStr})` : '') + (g.pds ? ` · ${g.pds}` : '');
+    }
+
+    // Decision signal based on Target Weight vs Current Weight + Free Liquidity
+    let sigTitle = 'احتفاظ متوازن (ضمن الهدف)', sigCol = 'text-teal-400', sigBorder = 'border-teal-500/30 bg-teal-500/10', sigSub = '';
+    const hasTarget = g.targetPct > 0;
+    if (hasTarget && g.gapEgp > g.gp * 0.5 && g.weightPct < g.targetPct - 1.5) {
+      const deployNow = g.freeCash > 0 ? Math.min(g.gapEgp, g.freeCash) : g.gapEgp;
+      const tr1Egp = Math.round(deployNow * 0.6);
+      const tr2Egp = Math.max(0, Math.round(deployNow - tr1Egp));
+      sigTitle = g.freeCash > 0 ? 'تعزيز متدرج للذهب (أقل من الهدف)' : 'أقل من الهدف — ينتظر سيولة حرة';
+      sigCol = g.freeCash > 0 ? 'text-emerald-400' : 'text-amber-400';
+      sigBorder = g.freeCash > 0 ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-amber-500/35 bg-amber-500/10';
+      sigSub = `الفجوة للوصول لهدف <b class="ltr">${g.targetPct.toFixed(0)}%</b> هي <b class="ltr">${fmtNum(g.gapEgp, 0)} ج.م</b> (≈ <b class="ltr">${fmtNum(g.gapGrams, 2)} جم</b> عيار 24)` +
+        (g.freeCash > 0 ? ` • السيولة الحرة بعد الزكاة: <b class="ltr">${fmtNum(g.freeCash, 0)} ج.م</b> (شريحة 1: <b class="ltr">${fmtNum(tr1Egp, 0)}</b> · شريحة 2: <b class="ltr">${fmtNum(tr2Egp, 0)} ج.م</b>).` : ' • السيولة الحرة بعد الزكاة الحالية غير كافية.');
+    } else if (hasTarget && g.gapEgp < -(g.gp * 0.5) && g.weightPct > g.targetPct + 3) {
+      sigTitle = 'إيقاف شراء مؤقت (وزن الذهب أعلى من الهدف)';
+      sigCol = 'text-amber-400';
+      sigBorder = 'border-amber-500/35 bg-amber-500/10';
+      sigSub = `الوزن الحالي <b class="ltr">${g.weightPct.toFixed(1)}%</b> يتجاوز هدف محفظتي (<b class="ltr">${g.targetPct.toFixed(0)}%</b>) بفائض <b class="ltr">${fmtNum(Math.abs(g.gapEgp), 0)} ج.م</b> (≈ <b class="ltr">${fmtNum(Math.abs(g.gapGrams), 2)} جم</b>). يُفضّل توجيه السيولة الجديدة للأسهم أو الأصول الأقل وزناً.`;
+    } else {
+      sigSub = hasTarget
+        ? `وزن الذهب الحالي (<b class="ltr">${g.weightPct.toFixed(1)}%</b>) قريب جداً من هدفك في محفظتي (<b class="ltr">${g.targetPct.toFixed(0)}%</b>) — الفجوة <b class="ltr">${g.gapEgp >= 0 ? '+' : ''}${fmtNum(g.gapEgp, 0)} ج.م</b>.`
+        : `القيمة الحالية <b class="ltr">${fmtNum(g.goldValue, 0)} ج.م</b> تمثل <b class="ltr">${g.weightPct.toFixed(1)}%</b> من إجمالي الثروة.`;
+    }
+
+    const pnlCol = g.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+    const pnlSign = g.profit >= 0 ? '+' : '';
+    const txHtml = g.recentTxs && g.recentTxs.length ? `
+      <details class="card-soft rounded-xl px-3 py-2 text-xs">
+        <summary class="cursor-pointer font-bold select-none flex items-center justify-between gap-2">
+          <span>📜 أحدث عمليات الذهب في محفظتي (${g.txCount} عملية)</span>
+          <span class="text-[11px]" style="color:var(--muted)">عرض / إخفاء</span>
+        </summary>
+        <div class="mt-2 space-y-1.5 border-t pt-2" style="border-color:var(--border)">
+          ${g.recentTxs.map(t => `
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0 truncate"><span class="ltr opacity-70">${esc(t.date)}</span> · ${esc(t.desc)}</div>
+              <div class="shrink-0 ltr font-bold">${t.grams >= 0 ? '+' : ''}${fmtNum(t.grams, 2)}g · ${fmtNum(t.egp, 0)} ج.م</div>
+            </div>
+          `).join('')}
+        </div>
+      </details>` : '';
+
+    body.innerHTML = `
+      <div class="rounded-xl p-3 border ${sigBorder} text-xs space-y-1">
+        <div class="font-extrabold ${sigCol}">🎯 التوصية: ${sigTitle}</div>
+        <div class="text-[11.5px] leading-relaxed" style="color:var(--text)">${sigSub}</div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="card-soft p-3 rounded-xl min-w-0">
+          <div class="text-[11px]" style="color:var(--muted)">سعر جرام 24 (الحي)</div>
+          <div class="text-base font-black mt-0.5 ltr text-amber-400">${fmtNum(g.gp, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">21K: ${fmtNum(g.gp21, 0)} · 18K: ${fmtNum(g.gp18, 0)}</div>
+        </div>
+        <div class="card-soft p-3 rounded-xl min-w-0">
+          <div class="text-[11px]" style="color:var(--muted)">الوزن والقيمة الحالية</div>
+          <div class="text-base font-black mt-0.5 ltr sensitive-num">${fmtNum(g.goldValue, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">${fmtNum(g.grams, 3)} جم (عيار 24)</div>
+        </div>
+        <div class="card-soft p-3 rounded-xl min-w-0">
+          <div class="text-[11px]" style="color:var(--muted)">الربح غير المحقق</div>
+          <div class="text-base font-black mt-0.5 ltr sensitive-num ${pnlCol}">${pnlSign}${fmtNum(g.profit, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">${pnlSign}${g.roiPct.toFixed(1)}% · متوسط ${fmtNum(g.avgCostPerGram, 0)} ج/جم</div>
+        </div>
+        <div class="card-soft p-3 rounded-xl min-w-0">
+          <div class="text-[11px]" style="color:var(--muted)">الوزن من الثروة vs الهدف</div>
+          <div class="text-base font-black mt-0.5 ltr">${g.weightPct.toFixed(1)}% <span class="text-[11px] font-bold" style="color:var(--muted)">/ ${g.targetPct.toFixed(0)}%</span></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden mt-1.5" style="background:rgba(148,163,184,0.18)">
+            <div class="h-full rounded-full" style="width:${Math.min(100, Math.max(4, g.targetPct > 0 ? (g.weightPct / g.targetPct) * 100 : g.weightPct)).toFixed(0)}%;background:${g.weightPct > g.targetPct + 3 ? '#f59e0b' : '#10b981'}"></div>
+          </div>
+          <div class="text-[10.5px] mt-1 ltr" style="color:var(--muted)">${g.gapEgp >= 0 ? 'فجوة +' : 'فائض '}${fmtNum(Math.abs(g.gapEgp), 0)} ج.م</div>
+        </div>
+      </div>
+      ${(() => {
+        try {
+          if (typeof computeTotals === 'function') {
+            const t = computeTotals();
+            const egxRoi = t.costBasis > 0 ? ((t.marketVal - t.costBasis) / t.costBasis) * 100 : null;
+            if (egxRoi !== null) {
+              return `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted)">
+                <span>📊 مقارنة العائد غير المحقق: ذهب <b class="ltr ${pnlCol}">${pnlSign}${g.roiPct.toFixed(1)}%</b> مقابل الأسهم <b class="ltr ${egxRoi >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${egxRoi >= 0 ? '+' : ''}${egxRoi.toFixed(1)}%</b></span>
+                <span class="ltr">السيولة الحرة: <b>${fmtNum(g.freeCash, 0)} ج.م</b></span>
+              </div>`;
+            }
+          }
+        } catch (_) {}
+        return '';
+      })()}
+      ${txHtml}
+    `;
+    const decSel = document.getElementById('decStock');
+    if (decSel && !Array.from(decSel.options).some(o => o.value === 'GOLD24')) {
+      const opt = document.createElement('option');
+      opt.value = 'GOLD24';
+      opt.textContent = `🪙 GOLD24 — ذهب عيار 24 (${fmtNum(g.gp, 0)} ج.م/جم · ${fmtNum(g.grams, 2)} جم)`;
+      decSel.appendChild(opt);
+    }
+  };
+
+  document.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest('#btnSyncGoldMahfazati')) {
+      if (typeof syncFromGitHubOrMahfazati === 'function') {
+        syncFromGitHubOrMahfazati(false).then(() => window.renderGoldDecisionCard());
+      } else {
+        window.renderGoldDecisionCard();
+      }
+    } else if (ev.target && ev.target.closest('#btnLoadGoldToCalc')) {
+      window.loadGoldIntoDecisionCalc(true);
+    }
+  });
+
+  window.addEventListener('storage', (ev) => {
+    if (ev && ev.key === 'wlt1') {
+      window.renderGoldDecisionCard();
+    }
+  });
+
+  if (typeof window.renderAll === 'function') {
+    const _origRA = window.renderAll;
+    window.renderAll = function() {
+      const r = _origRA.apply(this, arguments);
+      setTimeout(window.renderGoldDecisionCard, 15);
+      return r;
+    };
+  }
+  setTimeout(window.renderGoldDecisionCard, 80);
 })();
 </script>
 </body>

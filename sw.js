@@ -1,6 +1,6 @@
 /* بصيرة PWA — Service Worker v132 — مزامنة رأس المال والرسوم والتوزيعات، حاسبة تخفيف التركّز، شريط تحديث PWA وشارة الربط مع محفظتي
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v132';
+const CACHE_NAME = 'basira-egx-shell-v132-clean';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];

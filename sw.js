@@ -1,6 +1,6 @@
-/* بصيرة PWA — Service Worker v130
+/* بصيرة PWA — Service Worker v132 — مزامنة رأس المال والرسوم والتوزيعات، حاسبة تخفيف التركّز، شريط تحديث PWA وشارة الربط مع محفظتي
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v130';
+const CACHE_NAME = 'basira-egx-shell-v132';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
@@ -84,10 +84,10 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(req);
         const networkPromise = fetch(req).then((res) => {
           if (res && (res.status === 200 || res.type === 'opaque')) {
-            event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+            event.waitUntil(cache.put(req, res.clone()).then(() => trimCache(cache)).catch(() => {}));
           }
           return res;
-        }).catch(() => cached);
+        }).catch(() => cached || Response.error());
         return cached || networkPromise;
       })
     );
@@ -105,7 +105,7 @@ self.addEventListener('fetch', (event) => {
           );
         }
         return res;
-      }))
+      }).catch(() => Response.error()))
     );
   }
 });

@@ -229,7 +229,26 @@
     }
     body.light-mode .text-emerald-400 { color: #059669 !important; }
     body.light-mode .text-rose-400 { color: #e11d48 !important; }
-    body.light-mode .text-amber-400 { color: #d97706 !important; }
+    body.light-mode .text-amber-400 { color: #b45309 !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+    @keyframes bsVaultPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.42); }
+    }
+    .bs-vault-pulse {
+      animation: bsVaultPulse 0.9s ease-in-out 2;
+      border-color: rgba(20, 184, 166, 0.65) !important;
+    }
     body.light-mode .text-teal-400 { color: #0d9488 !important; }
     body.light-mode .text-sky-400 { color: #0284c7 !important; }
     body.light-mode .text-indigo-400 { color: #4f46e5 !important; }
@@ -2070,6 +2089,7 @@
     </header>
 
     <!-- Navigation Tabs -->
+    <div id="bsMfSyncPill" class="hidden"><div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 text-[11px] font-semibold" style="color:var(--text)"><span>🔗 متزامن لحظيًا مع «محفظتي» · آخر تحديث: <b id="bsMfSyncTime" class="ltr">—</b></span><a id="bsBackToMf" href="../" class="px-2.5 py-0.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 transition" style="color:var(--text)">فتح محفظتي ↩</a></div></div>
     <nav class="hidden md:flex card p-1.5 items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="أقسام المنصة">
       <button type="button" data-tab="overview" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5">
         <span>📊</span><span>نظرة عامة والرسوم</span>
@@ -2093,6 +2113,20 @@
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="tab-panel space-y-5">
+      <!-- First-Run Empty State Onboarding Card -->
+      <div id="bs-first-run" class="hidden card p-4 sm:p-5 border border-teal-500/35 bg-gradient-to-l from-teal-500/10 via-transparent to-emerald-500/5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-sm sm:text-base font-black text-teal-400">مرحباً بك في بصيرة — محفظتك جاهزة للبدء</div>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">أضف سهمك الأول يدوياً أو انتقل مباشرة إلى خزنة النسخ الاحتياطي لاستعادة بياناتك أو مزامنتها من محفظتي.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="bsFirstRunRestoreBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">📥 استعادة / مزامنة من الخزنة</button>
+            <button id="bsFirstRunAddBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-teal-500/40 text-teal-400 hover:bg-teal-500/10 transition whitespace-nowrap">+ إضافة سهم</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Executive Health & Intraday Pulse Hero -->
       <div id="ovExecutiveHero" class="card p-4 sm:p-5 space-y-4"></div>
 
@@ -3169,6 +3203,12 @@
         if (state.idx30 && Number(state.idx30.price) > 0) {
           w.egx.idx30 = Object.assign({}, w.egx.idx30 || {}, state.idx30);
         }
+        w.egx.cap = {
+          ops: Math.round((Number(state.capital?.ops) || 0) * 100) / 100,
+          fees: Math.round((Number(state.capital?.fees) || 0) * 100) / 100,
+          divs: Math.round((Number(state.capital?.divs) || 0) * 100) / 100,
+          purif: Math.round((Number(state.capital?.purif) || 0) * 100) / 100
+        };
         w.egx.lastFetch = now;
         w.egx.lastSaveAt = now;
         w.man = w.man && typeof w.man === 'object' ? w.man : {};
@@ -3273,9 +3313,25 @@
           banner.className = 'hidden mt-2 px-3 py-2 rounded-xl text-xs font-bold border border-amber-500/35 bg-amber-500/10 text-amber-200 flex flex-wrap items-center justify-between gap-2';
           $('headerAlert').parentElement.appendChild(banner);
         }
+        const quantAlerts = [];
+        try {
+          const t = computeTotals();
+          const lim = Math.max(5, Number(state.limitPct) || 30);
+          const over = t.enriched.filter(x => x.weight > lim).sort((a, b) => b.weight - a.weight);
+          if (over.length) quantAlerts.push(`⚖️ تجاوز تركّز: ${over[0].sym} (${over[0].weight.toFixed(1)}% > ${lim}%)`);
+          if (t.totalBalance > 0 && t.cashRatio < 3) quantAlerts.push(`💧 سيولة منخفضة (${t.cashRatio.toFixed(1)}%)`);
+          Object.keys(decTechCtx || {}).forEach(sym => {
+            const c = decTechCtx[sym];
+            if (c && (Date.now() - c.ts) < 900000) {
+              if (c.rsi > 75) quantAlerts.push(`🔥 تشبع شرائي ${sym} (RSI=${c.rsi.toFixed(0)})`);
+              else if (c.rsi > 0 && c.rsi < 28) quantAlerts.push(`💎 تشبع بيعي ${sym} (RSI=${c.rsi.toFixed(0)})`);
+            }
+          });
+        } catch (_) {}
+        const allBannerMsgs = [...hits.map(x => x.msg), ...quantAlerts];
         if (banner) {
-          if (hits.length) {
-            banner.innerHTML = `<span>${hits.map(x => esc(x.msg)).join(' · ')}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-[11px] opacity-80 hover:opacity-100">إخفاء</button>`;
+          if (allBannerMsgs.length) {
+            banner.innerHTML = `<span>${allBannerMsgs.map(x => esc(x)).join(' · ')}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-[11px] opacity-80 hover:opacity-100">إخفاء</button>`;
             banner.classList.remove('hidden');
           } else {
             banner.classList.add('hidden');
@@ -4344,7 +4400,8 @@
       drawer.classList.toggle('is-open', bsHeroExpanded);
       const zakatDue = Math.max(0, totals.totalBalance * 0.025);
       const netZakat = Math.max(0, totals.totalBalance - zakatDue);
-      const eqPct = totals.totalBalance > 0 ? Math.max(0, Math.min(100, (totals.marketVal / totals.totalBalance) * 100)) : 100;
+      const eqPct = totals.totalBalance > 0 ? Math.max(0, Math.min(100, (totals.marketVal / totals.totalBalance) * 100)) : 0;
+      const cashPct = totals.totalBalance > 0 ? Math.max(0, 100 - eqPct) : 0;
       const uPos = totals.unrealized >= 0;
       box.innerHTML = `
         <div class="pt-3 border-t space-y-2.5 text-[11px]" style="border-color: var(--border)">
@@ -4369,7 +4426,7 @@
           <div class="space-y-1">
             <div class="flex items-center justify-between text-[10.5px]" style="color:var(--muted)">
               <span>توزيع الرصيد: أسهم <b class="ltr text-teal-400">${eqPct.toFixed(1)}%</b></span>
-              <span>كاش <b class="ltr">${(100 - eqPct).toFixed(1)}%</b></span>
+              <span>كاش <b class="ltr">${cashPct.toFixed(1)}%</b></span>
             </div>
             <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
               <div class="h-full bg-gradient-to-l from-emerald-400 to-teal-500 transition-all duration-500" style="width:${eqPct.toFixed(1)}%"></div>
@@ -4698,16 +4755,18 @@
       const limitPct = Math.max(5, Number(state.limitPct) || 30);
       const limitFrac = limitPct / 100;
       const over = items.filter(x => x.weight > limitPct);
-      const trimEgp = over.reduce((s, x) => s + Math.max(0, x.mv - totals.marketVal * limitFrac), 0);
+      const trimEgp = over.reduce((s, x) => s + Math.max(0, x.mv - totals.totalBalance * limitFrac), 0);
       const _fr = getFeeRate();
       const netFreed = Math.round(trimEgp * (1 - _fr));
       const topBuy = items.find(x => x.headroomPct > 0 && x.category === 'buy') || items.find(x => x.headroomPct > 0);
 
       if ($('aiCopilotRebalance')) {
-        $('aiCopilotRebalance').innerHTML = over.length
-          ? `<p style="color:var(--muted)">تقليص ${over.map(x => `<b class="ltr text-amber-400">${esc(x.sym)}</b> (${x.weight.toFixed(1)}% ← ${limitPct}%)`).join('، ')} يحرر صافي <b class="ltr text-emerald-400">${fmtNum(netFreed, 0)} ج.م</b> بعد عمولة البيع.</p>` +
-            (topBuy ? `<div class="card p-2.5 flex items-center justify-between gap-2"><span>المرشح الأول لاستقبال السيولة: <b class="ltr text-teal-400">${esc(topBuy.sym)}</b> (${topBuy.totalScore}/100)</span><b class="ltr text-emerald-400">${Math.floor(netFreed / Math.max(0.01, topBuy.entry * (1 + _fr))).toLocaleString('en-US')} سهم</b></div>` : '')
-          : `<div class="text-emerald-400 font-bold">✔ توزيع المحفظة متوازن حالياً ولا يوجد سهم يتجاوز سقف ${limitPct}%.</div>`;
+        $('aiCopilotRebalance').innerHTML = !items.length
+          ? `<div style="color:var(--muted)">لا توجد أسهم مسجلة بعد — أضف أسهماً أو استعد نسختك الاحتياطية لتفعيل المستشار الذكي.</div>`
+          : (over.length
+            ? `<p style="color:var(--muted)">تقليص ${over.map(x => `<b class="ltr text-amber-400">${esc(x.sym)}</b> (<span class="inline-block ltr">${x.weight.toFixed(1)}% → ${limitPct}%</span>)`).join('، ')} يحرر صافي <b class="ltr text-emerald-400">${fmtNum(netFreed, 0)} ج.م</b> بعد عمولة البيع.</p>` +
+              (topBuy ? `<div class="card p-2.5 flex items-center justify-between gap-2"><span>المرشح الأول لاستقبال السيولة: <b class="ltr text-teal-400">${esc(topBuy.sym)}</b> (<span class="inline-block ltr">${topBuy.totalScore}/100</span>)</span><b class="ltr text-emerald-400">${Math.floor(netFreed / Math.max(0.01, topBuy.entry * (1 + _fr))).toLocaleString('en-US')} سهم</b></div>` : '')
+            : `<div class="text-emerald-400 font-bold">✔ توزيع المحفظة متوازن حالياً ولا يوجد سهم يتجاوز سقف ${limitPct}%.</div>`);
       }
 
       if ($('btnCopilotApplyTop')) {
@@ -4788,10 +4847,11 @@
       const zakatDue = Math.max(0, totals.totalBalance * 0.025);
       const netAfterZakat = Math.max(0, totals.totalBalance - zakatDue);
       $('kpiCashSub').innerHTML = `الكاش: <b class="inline-block ltr sensitive-num">${fmtNum(totals.cash)}</b> ج.م (<span class="ltr">${totals.cashRatio.toFixed(1)}%</span>) • بعد الزكاة: <b class="inline-block ltr sensitive-num">${fmtNum(netAfterZakat, 0)}</b>`;
-      const eqShare = totals.totalBalance > 0 ? Math.min(100, Math.max(0, (totals.marketVal / totals.totalBalance) * 100)) : 100;
+      const eqShare = totals.totalBalance > 0 ? Math.min(100, Math.max(0, (totals.marketVal / totals.totalBalance) * 100)) : 0;
+      const cashShare = totals.totalBalance > 0 ? Math.max(0, 100 - eqShare) : 0;
       if ($('kpiTotalBar')) {
         $('kpiTotalBar').innerHTML = `
-          <div class="flex items-center justify-between" style="color:var(--muted)"><span>أسهم <b class="ltr text-teal-400">${eqShare.toFixed(1)}%</b></span><span>كاش <b class="ltr">${(100 - eqShare).toFixed(1)}%</b></span></div>
+          <div class="flex items-center justify-between" style="color:var(--muted)"><span>أسهم <b class="ltr text-teal-400">${eqShare.toFixed(1)}%</b></span><span>كاش <b class="ltr">${cashShare.toFixed(1)}%</b></span></div>
           <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background:rgba(148,163,184,0.16)">
             <div class="h-full bg-teal-500" style="width:${eqShare.toFixed(1)}%"></div>
             <div class="h-full bg-indigo-400" style="width:${(100 - eqShare).toFixed(1)}%"></div>
@@ -4808,7 +4868,7 @@
       }
 
       $('kpiCostBasis').innerHTML = `<span class="inline-block ltr">${fmtNum(totals.costBasis)}</span> ${egp}`;
-      const covRatio = totals.costBasis > 0 ? (totals.marketVal / totals.costBasis) * 100 : 100;
+      const covRatio = totals.costBasis > 0 ? (totals.marketVal / totals.costBasis) * 100 : (totals.marketVal > 0 ? 100 : 0);
       const covBarW = Math.max(8, Math.min(100, (covRatio / 150) * 100));
       if ($('kpiCostBar')) {
         $('kpiCostBar').innerHTML = `
@@ -4869,9 +4929,16 @@
       const top2Alert = top2.length === 2 && top2Weight >= 50;
       if (overLimit.length || top2Alert) {
         const parts = [];
-        if (overLimit.length) parts.push(`${overLimit.map(h => `${h.sym} (${h.weight.toFixed(1)}%)`).join('، ')} يتجاوز ${state.limitPct}%`);
-        if (top2Alert) parts.push(`أكبر سهمين (${top2.map(h => h.sym).join(' + ')}) يمثلان ${top2Weight.toFixed(1)}% من المحفظة`);
-        $('concentrationAlert').textContent = `⚠ تنبيه تركّز: ${parts.join(' • ')} (اضغط للمراجعة)`;
+        const limFrac = Math.max(0.05, Math.min(0.99, (Number(state.limitPct) || 30) / 100));
+        if (overLimit.length) {
+          parts.push(overLimit.map(h => {
+            const sellSh = (h.price > 0 && totals.totalBalance > 0) ? Math.max(1, Math.ceil((h.mv - limFrac * totals.totalBalance) / Math.max(0.01, h.price * (1 - limFrac)))) : 0;
+            const addCash = (totals.totalBalance > 0) ? Math.max(1, Math.ceil(h.mv / limFrac - totals.totalBalance)) : 0;
+            return `<b>${esc(h.sym)}</b> (<span class="ltr inline-block">${h.weight.toFixed(1)}%</span> &gt; ${state.limitPct}% · بيع ≈ <b class="ltr inline-block">${sellSh.toLocaleString('en-US')}</b> سهم أو ضخ <b class="ltr inline-block">${fmtNum(addCash, 0)}</b> ج.م ببقية الأسهم)`;
+          }).join('، '));
+        }
+        if (top2Alert) parts.push(`أكبر سهمين (${top2.map(h => esc(h.sym)).join(' + ')}) يمثلان <span class="ltr inline-block">${top2Weight.toFixed(1)}%</span> من المحفظة`);
+        $('concentrationAlert').innerHTML = `⚠ <b>تنبيه تركّز:</b> ${parts.join(' • ')} <span class="underline opacity-80">(اضغط للمراجعة)</span>`;
         $('concentrationAlert').onclick = () => {
           holdQuickFilter = overLimit.length ? 'over' : 'all';
           if ($('holdSector')) $('holdSector').value = '';
@@ -4905,7 +4972,7 @@
       const top2Sum = top2Pairs.reduce((s, x) => s + x.weight, 0);
       $('ovInsightStrip').innerHTML = `
         <div data-jump-tab="capital" class="card p-3.5 min-w-0 cursor-pointer hover:border-amber-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">العائد النقدي المحقق</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap text-amber-400 sensitive-num"><span class="inline-block ltr">${fmtNum(cashReturn, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
-        <div data-jump-tab="holdings" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">تركّز أكبر سهمين</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap ${top2Sum >= 50 ? 'text-amber-400' : 'text-teal-400'}"><span class="inline-block ltr">${top2Sum.toFixed(1)}%</span> <span class="text-[10px] opacity-80 ltr">(${top2Pairs.map(x => esc(x.sym)).join('+')})</span></div></div>
+        <div data-jump-tab="holdings" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">تركّز أكبر سهمين</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap ${top2Sum >= 50 ? 'text-amber-400' : 'text-teal-400'}"><span class="inline-block ltr">${top2Sum.toFixed(1)}%</span>${top2Pairs.length ? ` <span class="text-[10px] opacity-80 ltr">(${top2Pairs.map(x => esc(x.sym)).join('+')})</span>` : ''}</div></div>
         <div data-jump-tab="flows" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">صافي الأجانب (آخر جلسة)</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap sensitive-num ${foVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}"><span class="inline-block ltr">${foVal >= 0 ? '+' : ''}${fmtNum(foVal, 2)}</span> <span class="text-[10px] opacity-80">م</span></div></div>
         <div data-jump-tab="capital" class="card p-3.5 min-w-0 cursor-pointer hover:border-teal-500/40 transition"><div class="text-[11px] sm:text-xs" style="color:var(--muted)">الزكاة التقديرية (2.5%)</div><div class="text-[13.5px] sm:text-base font-extrabold mt-1 whitespace-nowrap text-teal-400 sensitive-num"><span class="inline-block ltr">${fmtNum(zakatEst, 0)}</span> <span class="text-[10px] opacity-80">ج.م</span></div></div>
       `;
@@ -4955,47 +5022,58 @@
     }
 
     function renderOverviewDeep(totals) {
+      const isEmptyPortfolio = !totals.enriched.length && totals.totalBalance <= 0;
+      const firstRunEl = $('bs-first-run');
+      if (firstRunEl) {
+        firstRunEl.classList.toggle('hidden', !(state.holdings.length === 0 && state.flows.length === 0));
+      }
       // 1. Portfolio Health Score (0-100)
       const weights = totals.enriched.map(h => h.weight / 100);
       const hhi = weights.reduce((a, w) => a + w * w, 0); // 1/N ideal, 1.0 worst
       const overMax = totals.enriched.reduce((mx, h) => Math.max(mx, h.weight - state.limitPct), 0);
-      const divScore = Math.max(5, Math.min(25, Math.round(25 * (1 - Math.min(0.6, hhi)) - Math.max(0, overMax * 0.6))));
+      const divScore = isEmptyPortfolio ? 0 : Math.max(5, Math.min(25, Math.round(25 * (1 - Math.min(0.6, hhi)) - Math.max(0, overMax * 0.6))));
 
       const winVal = totals.enriched.filter(h => h.pnl >= 0).reduce((a, h) => a + h.mv, 0);
       const winCapRatio = totals.marketVal > 0 ? winVal / totals.marketVal : 0;
       const roiBonus = Math.max(0, Math.min(10, totals.unrealizedPct * 0.35));
-      const profScore = Math.max(5, Math.min(25, Math.round(winCapRatio * 15 + roiBonus)));
+      const profScore = isEmptyPortfolio ? 0 : Math.max(5, Math.min(25, Math.round(winCapRatio * 15 + roiBonus)));
 
       const cr = totals.cashRatio;
-      const cashScore = cr >= 3 && cr <= 18 ? 25 : cr > 18 && cr <= 35 ? 20 : cr >= 1 && cr < 3 ? 14 : cr > 35 ? 12 : 8;
+      const cashScore = isEmptyPortfolio ? 0 : (cr >= 3 && cr <= 18 ? 25 : cr > 18 && cr <= 35 ? 20 : cr >= 1 && cr < 3 ? 14 : cr > 35 ? 12 : 8);
 
       const cumFo10 = state.flows.slice(-10).reduce((a, b) => a + (+b.fo || 0), 0);
       const cumInst10 = state.flows.slice(-10).reduce((a, b) => a + (+b.inst || 0), 0);
-      const flowScore = (cumFo10 > 0 && cumInst10 > 0) ? 24 : (cumFo10 > 0 || cumInst10 > 0) ? 18 : 11;
+      const flowScore = isEmptyPortfolio ? 0 : ((cumFo10 > 0 && cumInst10 > 0) ? 24 : (cumFo10 > 0 || cumInst10 > 0) ? 18 : 11);
 
-      const healthScore = Math.max(10, Math.min(100, divScore + profScore + cashScore + flowScore));
-      const hCol = healthScore >= 75 ? '#22c55e' : healthScore >= 55 ? '#eab308' : '#f43f5e';
-      const hLabel = healthScore >= 80 ? 'ممتازة' : healthScore >= 65 ? 'جيدة جداً' : healthScore >= 50 ? 'متوازنة' : 'تحتاج ضبط';
+      const healthScore = isEmptyPortfolio ? 0 : Math.max(10, Math.min(100, divScore + profScore + cashScore + flowScore));
+      const hCol = isEmptyPortfolio ? '#94a3b8' : (healthScore >= 75 ? '#22c55e' : healthScore >= 55 ? '#eab308' : '#f43f5e');
+      const hLabel = isEmptyPortfolio ? 'بانتظار البيانات' : (healthScore >= 80 ? 'ممتازة' : healthScore >= 65 ? 'جيدة جداً' : healthScore >= 50 ? 'متوازنة' : 'تحتاج ضبط');
+      const effN = hhi > 0 ? (1 / hhi) : 0;
+      const mktRegime = (cumFo10 > 200 && cumInst10 > 0) ? 'تجميع مؤسسي' : (cumFo10 < -200 && cumInst10 < -100) ? 'تصريف / حذر' : 'انتقائي متوازن';
       const circ = 2 * Math.PI * 36;
       const dashOff = circ - (healthScore / 100) * circ;
 
       // Actionable recommendations
       const recs = [];
-      const overStocks = [...totals.enriched].filter(h => h.weight > state.limitPct).sort((a, b) => b.weight - a.weight);
-      if (overStocks.length) {
-        const topO = overStocks[0];
-        const excessEgp = Math.max(0, topO.mv - (totals.marketVal * (state.limitPct / 100)));
-        recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="inline-block ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="inline-block ltr">≤${state.limitPct}%</span> يحرر <b class="font-bold text-teal-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(excessEgp, 0)}</span> ج.م</b> لإعادة التوازن.`);
+      if (isEmptyPortfolio) {
+        recs.push('أضف سهمك الأول أو استعد نسختك الاحتياطية من الخزنة لتفعيل التقييم الكمي والتنبيهات الذكية.');
       } else {
-        recs.push(`أوزان الأسهم متزنة جميعها ضمن سقف التركّز المحدد (<span class="ltr">${state.limitPct}%</span>).`);
-      }
-      if (cr < 2) {
-        const targetCash = totals.totalBalance * 0.05;
-        recs.push(`نسبة الكاش منخفضة (<span class="inline-block ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <b class="font-bold text-amber-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(targetCash, 0)}</span> ج.م</b> لفرص التعديل.`);
-      } else if (cr > 30) {
-        recs.push(`السيولة مرتفعة (<span class="ltr">${cr.toFixed(1)}%</span>) — يمكنك دراسة ضخ جزء منها في الأسهم القيادية عند الدعوم.`);
-      } else {
-        recs.push(`هامش السيولة (${cr.toFixed(1)}%) يمنحك مرونة جيدة لاقتناص الفرص دون تسرّع.`);
+        const overStocks = [...totals.enriched].filter(h => h.weight > state.limitPct).sort((a, b) => b.weight - a.weight);
+        if (overStocks.length) {
+          const topO = overStocks[0];
+          const excessEgp = Math.max(0, topO.mv - (totals.totalBalance * (state.limitPct / 100)));
+          recs.push(`تقليص <b>${esc(topO.sym)}</b> من <span class="inline-block ltr">${topO.weight.toFixed(1)}%</span> إلى <span class="inline-block ltr">≤${state.limitPct}%</span> يحرر <b class="font-bold text-teal-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(excessEgp, 0)}</span> ج.م</b> لإعادة التوازن.`);
+        } else {
+          recs.push(`أوزان الأسهم متزنة جميعها ضمن سقف التركّز المحدد (<span class="ltr">${state.limitPct}%</span>).`);
+        }
+        if (cr < 2) {
+          const targetCash = totals.totalBalance * 0.05;
+          recs.push(`نسبة الكاش منخفضة (<span class="inline-block ltr">${cr.toFixed(1)}%</span>) — يُنصح بتكوين احتياطي سيولة <b class="font-bold text-amber-400 whitespace-nowrap"><span class="inline-block ltr">~${fmtNum(targetCash, 0)}</span> ج.م</b> لفرص التعديل.`);
+        } else if (cr > 30) {
+          recs.push(`السيولة مرتفعة (<span class="ltr">${cr.toFixed(1)}%</span>) — يمكنك دراسة ضخ جزء منها في الأسهم القيادية عند الدعوم.`);
+        } else {
+          recs.push(`هامش السيولة (${cr.toFixed(1)}%) يمنحك مرونة جيدة لاقتناص الفرص دون تسرّع.`);
+        }
       }
 
       const byDay = [...totals.enriched].sort((a, b) => b.chgPct - a.chgPct);
@@ -5043,7 +5121,7 @@
                   <div>
                     <div class="text-xs font-bold" style="color:var(--muted)">مؤشر صحة المحفظة</div>
                     <div class="text-base font-black" style="color:${hCol}">${hLabel}</div>
-                    <div class="text-[11px]" style="color:var(--muted)">تقييم كمي من 4 محاور</div>
+                    <div class="text-[11px]" style="color:var(--muted)">تقييم كمي · تنويع فعلي <bdi dir="ltr" class="font-bold">N=${effN.toFixed(1)}</bdi> · ${mktRegime}</div>
                   </div>
                 </div>
                 <div class="flex-1 grid grid-cols-2 gap-2 text-[11px]">
@@ -6140,6 +6218,7 @@
         const tech = decTechCtx[h.sym] || null;
         const hasLiveTech = !!tech;
         const alertDistPct = (h.alert > 0 && h.price > 0) ? ((h.price - h.alert) / h.alert) * 100 : null;
+        const isAlertTarget = h.alert > 0 && h.cost > 0 && h.alert > h.cost * 1.03;
         const isInstFav = INSTITUTIONAL_SECTORS.includes(h.sector || '');
 
         // 1. Actual performance & cost quality (0..100 raw)
@@ -6178,10 +6257,15 @@
           else sLive = 36;
         }
         if (alertDistPct != null) {
-          if (alertDistPct >= 0 && alertDistPct <= 6.0) sLive = Math.min(100, sLive + 14);
-          else if (alertDistPct > 6.0 && alertDistPct <= 8.0) sLive = Math.min(100, sLive + 7);
-          else if (alertDistPct > 8.0) sLive = Math.max(30, sLive - 6);
-          else if (alertDistPct < 0 && alertDistPct >= -4) sLive = Math.min(100, sLive + 8);
+          if (isAlertTarget) {
+            if (alertDistPct >= -2) sLive = Math.max(35, sLive - 10);
+            else if (alertDistPct < -12) sLive = Math.min(100, sLive + 6);
+          } else {
+            if (alertDistPct >= 0 && alertDistPct <= 6.0) sLive = Math.min(100, sLive + 14);
+            else if (alertDistPct > 6.0 && alertDistPct <= 8.0) sLive = Math.min(100, sLive + 7);
+            else if (alertDistPct > 8.0) sLive = Math.max(30, sLive - 6);
+            else if (alertDistPct < 0 && alertDistPct >= -4) sLive = Math.min(100, sLive + 8);
+          }
         }
 
         // 3. Technical score (live RSI/EMA/ATR when fetched, else structural proxy)
@@ -6284,9 +6368,15 @@
         if (tech) {
           reasons.push(`فني حي: ${iso('RSI=' + tech.rsi.toFixed(1))} • ${tech.ema20 >= tech.ema50 ? `اتجاه صاعد (${iso('EMA20≥50')})` : `ضغط فني (${iso('EMA20<50')})`}.`);
         } else if (alertDistPct != null) {
-          reasons.push(alertDistPct >= 0
-            ? `قريب من دعم التنبيه ${iso(h.alert.toFixed(2))} ج.م (فوقه بـ ${iso(alertDistPct.toFixed(1) + '%')}).`
-            : `يتداول أسفل مستوى التنبيه ${iso(h.alert.toFixed(2))} ج.م — يُفضّل تأكيد الارتداد.`);
+          if (isAlertTarget) {
+            reasons.push(alertDistPct >= -3
+              ? `قريب من مستهدف جني الأرباح ${iso(h.alert.toFixed(2))} ج.م (${iso(alertDistPct.toFixed(1) + '%')}).`
+              : `لا يزال أمامه هامش صعود نحو مستهدف ${iso(h.alert.toFixed(2))} ج.م.`);
+          } else {
+            reasons.push(alertDistPct >= 0
+              ? `قريب من دعم التنبيه ${iso(h.alert.toFixed(2))} ج.م (فوقه بـ ${iso(alertDistPct.toFixed(1) + '%')}).`
+              : `يتداول أسفل مستوى التنبيه ${iso(h.alert.toFixed(2))} ج.م — يُفضّل تأكيد الارتداد.`);
+          }
         }
         if (isInstFav && cumFo10 > 200) {
           reasons.push(`قطاع مفضل لتدفقات الأجانب (${iso('+' + fmtNum(cumFo10, 0))} م خلال 10 جلسات).`);
@@ -6710,7 +6800,7 @@
         const gSnap = typeof getLiveGoldSnapshot === 'function' ? getLiveGoldSnapshot() : (state.gold || null);
         const gp = gSnap && gSnap.gp > 0 ? gSnap.gp : 0;
         try {
-          const json = await fetchYahooChart('GC=F', '6mo', '1d');
+          const json = await Promise.race([fetchYahooChart('GC=F', '6mo', '1d'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
           const res = json.chart.result[0];
           const q = res.indicators?.quote?.[0] || {};
           const highs = [], lows = [], closes = [];
@@ -6854,9 +6944,9 @@
       const feePct = Math.max(0, Math.min(5, parseFloat($('decFeePct').value) || 0));
       const manualProbRaw = parseFloat($('decWinProb') ? $('decWinProb').value : '');
 
-      if (entry <= 0 || stop <= 0 || entry <= stop) {
+      if (entry <= 0 || stop <= 0 || entry <= stop || t1 <= entry) {
         lastDecPlan = null;
-        $('decOutput').innerHTML = `<div class="card-soft p-4 text-rose-400 text-sm font-bold">تأكد أن سعر الدخول أعلى من وقف الخسارة وأن القيم أكبر من صفر.</div>`;
+        $('decOutput').innerHTML = `<div class="card-soft p-4 text-rose-400 text-sm font-bold">تأكد أن سعر الدخول أعلى من وقف الخسارة وأن الهدف الأول أعلى من سعر الدخول.</div>`;
         return;
       }
 
@@ -6946,10 +7036,13 @@
         : (candidates.slice().sort((a, b) => a.n - b.n)[0]?.k || 'ميزانية المخاطرة');
 
       const posVal = optimalShares * entry;
-      const newStockWeight = ((existingVal + posVal) / equity) * 100;
-      const newSecWeight = ((existingSecVal + posVal) / equity) * 100;
+      const availCashBase = isGold ? (goldSnap ? goldSnap.freeCash : 0) : totals.cash;
+      const effPostEquity = equity + Math.max(0, posVal * (1 + halfFeeFrac) - availCashBase);
+      const newStockWeight = ((existingVal + posVal) / effPostEquity) * 100;
+      const newSecWeight = ((existingSecVal + posVal) / effPostEquity) * 100;
       const maxLossVal = optimalShares * riskPerShare;
       const expProfitVal = optimalShares * blendedGainPerShare;
+      const profitFactor = pLoss > 0 ? ((pWin * Math.max(0, rrBlendedNet)) / pLoss) : 0;
 
       let sRR = Math.min(35, Math.max(0, (rrBlendedNet / 2.5) * 25 + (expectancyR > 0 ? Math.min(10, expectancyR * 12) : 0)));
       let sTech = 14;
@@ -6960,9 +7053,10 @@
         if (tech.rsi >= 38 && tech.rsi <= 64) sTech += 5;
         else if (tech.rsi > 72) warnings.push(`تشبع شرائي مرتفع (RSI = ${tech.rsi.toFixed(1)})`);
         const atrMult = (entry - stop) / tech.atr;
+        const atrStopSug = Math.max(0.01, entry - 1.8 * tech.atr);
         if (atrMult >= 1.2 && atrMult <= 2.8) sTech += 4;
-        else if (atrMult < 1.0) warnings.push(`الوقف ضيق جداً (${atrMult.toFixed(2)}×ATR) — عرضة لضرب الوقف العشوائي`);
-        else if (atrMult > 3.2) warnings.push(`الوقف واسع (${atrMult.toFixed(1)}×ATR) — يقلل كفاءة رأس المال`);
+        else if (atrMult < 1.0) warnings.push(`الوقف ضيق جداً (${atrMult.toFixed(2)}×ATR) — المقترح فنياً ≈ ${atrStopSug.toFixed(2)} ج.م`);
+        else if (atrMult > 3.2) warnings.push(`الوقف واسع (${atrMult.toFixed(1)}×ATR) — المقترح فنياً ≈ ${atrStopSug.toFixed(2)} ج.م`);
       }
       let sConc = 25;
       if (newStockWeight > effLimitPct) {
@@ -6982,7 +7076,10 @@
 
       const aiScore = Math.round(Math.max(0, Math.min(100, sRR + sTech + sConc + sFlow)));
       let verdict = 'مراقبة وانتظار تأكيد', verdictCls = 'text-amber-400 border-amber-500/40 bg-amber-500/10';
-      if (aiScore >= 78 && expectancyR > 0.15) { verdict = 'شراء قوي — فرصة عالية الجودة'; verdictCls = 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'; }
+      if (headroomVal <= 0) {
+        verdict = isGold ? 'تجاوز هدف الذهب — إيقاف شراء مؤقت' : 'تجاوز حد التركّز — لا يُنصح بالإضافة';
+        verdictCls = 'text-rose-400 border-rose-500/40 bg-rose-500/10';
+      } else if (aiScore >= 78 && expectancyR > 0.15) { verdict = 'شراء قوي — فرصة عالية الجودة'; verdictCls = 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'; }
       else if (aiScore >= 60 && expectancyR > 0) { verdict = 'شراء متدرج منضبط'; verdictCls = 'text-teal-400 border-teal-500/40 bg-teal-500/10'; }
       else if (aiScore < 42 || expectancyR <= 0) { verdict = 'تجنّب الصفقة / مخاطرة غير مبررة'; verdictCls = 'text-rose-400 border-rose-500/40 bg-rose-500/10'; }
 
@@ -6992,15 +7089,14 @@
       const entry2 = tech ? Math.max(stop + 0.05, entry - 0.7 * tech.atr) : Math.max(stop + 0.05, entry * 0.975);
       const blendedEntry = optimalShares > 0 ? ((tranche1 * entry + tranche2 * entry2) / optimalShares) : entry;
       const newAvgCost = existing && optimalShares > 0
-        ? ((existing.qty * existing.cost + posVal) / (existing.qty + optimalShares))
-        : entry;
+        ? ((existing.qty * existing.cost + optimalShares * netEntryCost) / (existing.qty + optimalShares))
+        : netEntryCost;
 
       lastDecPlan = { sym, unitLabel, shares: optimalShares, entry, stop, t1, t2, posVal, feePct, aiScore, verdict };
       if (typeof Chart !== 'undefined' && $('chartDecision')) {
-        const feeFrac = feePct / 100;
-        const stopPnl = optimalShares > 0 ? Math.round((stop - entry) * optimalShares - posVal * feeFrac) : 0;
-        const t1Pnl = optimalShares > 0 ? Math.round((t1 - entry) * optimalShares - posVal * feeFrac) : 0;
-        const t2Pnl = optimalShares > 0 ? Math.round((t2 - entry) * optimalShares - posVal * feeFrac) : 0;
+        const stopPnl = optimalShares > 0 ? -Math.round(optimalShares * riskPerShare) : 0;
+        const t1Pnl = optimalShares > 0 ? Math.round(optimalShares * t1GainPerShare) : 0;
+        const t2Pnl = optimalShares > 0 ? Math.round(optimalShares * t2GainPerShare) : 0;
         const decLabels = ['وقف الخسارة', 'التعادل', 'الهدف الأول T1', 'الهدف الثاني T2'];
         const decVals = [stopPnl, 0, t1Pnl, t2Pnl];
         const tCol = state.theme === 'light' ? '#334155' : '#cbd5e1';
@@ -7032,19 +7128,24 @@
         });
       }
 
-      const whyTxt = expectancyR <= 0
+      const whyTxt = headroomVal <= 0
+        ? (isGold
+          ? `الوزن الحالي للذهب (${(goldSnap ? goldSnap.weightPct : newStockWeight).toFixed(1)}%) يتجاوز هدف محفظتي (${effLimitPct}%) — يُفضّل توجيه السيولة لأصل آخر.`
+          : `الوزن الحالي للسهم (${newStockWeight.toFixed(1)}%) وصل أو تجاوز سقف التركّز (${effLimitPct}%) دون سيولة إضافية كافية.`)
+        : (expectancyR <= 0
         ? 'العائد المتوقع لا يغطي المخاطرة — يُنصح بتحسين سعر الدخول أو رفع الأهداف.'
         : (aiScore >= 78
           ? `صفقة متوازنة: كل 1 ج.م مخاطرة يستهدف ${rrBlendedNet.toFixed(1)} ج.م ربحاً، والمخاطرة محدودة عند ${riskPct}%.`
           : (aiScore >= 60
             ? `صفقة مقبولة بكمية منضبطة؛ التزم بالوقف (${stop.toFixed(2)}) وقسّم الدخول على دفعتين.`
-            : 'الجودة الكلية ضعيفة حالياً — انتظر إشارة فنية أو سيولة أوضح قبل التنفيذ.'));
+            : 'الجودة الكلية ضعيفة حالياً — انتظر إشارة فنية أو سيولة أوضح قبل التنفيذ.')));
+      const decRegime = isGold ? 'تحوّط ذهب' : (smartScore > 30 ? 'تجميع مؤسسي' : smartScore < -30 ? 'ضغط مؤسسي' : 'سيولة متوازنة');
 
       $('decOutput').innerHTML = `
         <div class="rounded-2xl border p-4 ${verdictCls}">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <div class="text-xs opacity-80">توصية المستشار الكمي (${esc(sym || 'صفقة')})</div>
+              <div class="text-xs opacity-80">توصية المستشار الكمي (${esc(sym || 'صفقة')}) · <span class="font-bold">${decRegime}</span> · <bdi dir="ltr">PF ${profitFactor.toFixed(2)}</bdi></div>
               <div class="text-lg font-extrabold mt-0.5">${verdict}</div>
               <div class="text-[11px] opacity-90 mt-1">${whyTxt}</div>
             </div>
@@ -7426,6 +7527,7 @@
         state.proxy = cap.proxy;
         changed = true;
       }
+
       if (normalized.gold && typeof normalized.gold === 'object' && Number(normalized.gold.gp) > 0) {
         state.gold = normalized.gold;
         changed = true;
@@ -8408,8 +8510,10 @@
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed.holdings)) {
             if (parsed && parsed.egx && Array.isArray(parsed.egx.h)) {
+              const keepTrades = !Array.isArray(state.tradeLog) || state.tradeLog.length === 0 || confirm('تم التعرف على نسخة «محفظتي» الاحتياطية.\n• اضغط "موافق" لتحديث الأسهم والأرصدة فقط مع الحفاظ على سجل صفقات بصيرة الحالي (' + state.tradeLog.length + ' صفقة).');
+              if (!keepTrades) return;
               if (applyExternalPortfolioPayload(parsed, 'ملف محفظتي JSON')) {
-                showToast('✔ تم استيراد بيانات الأسهم ورأس المال من ملف محفظتي');
+                showToast('✔ تم تحديث الأسهم والأرصدة من محفظتي مع الحفاظ على سجل الصفقات');
                 return;
               }
             }
@@ -8475,10 +8579,21 @@
           if (!refreshing) { refreshing = true; location.reload(); }
         });
         const swFile = /(%D8%A8%D8%B5%D9%8A%D8%B1%D8%A9|بصيرة)/i.test(location.pathname) ? './swبصيرة.js' : './sw.js';
+        const showSwUpdateBanner = (w) => {
+          try {
+            if (!w || document.getElementById('bsSwUpdateBar')) return;
+            const bar = document.createElement('div');
+            bar.id = 'bsSwUpdateBar';
+            bar.className = 'fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-2xl shadow-xl border border-teal-500/40 bg-slate-900/95 text-slate-100 text-xs font-bold backdrop-blur';
+            bar.innerHTML = '<span>✨ يتوفر تحديث جديد لبصيرة</span><button type="button" class="px-3 py-1 rounded-xl bg-teal-500 text-slate-950 hover:bg-teal-400 transition">تحديث الآن</button>';
+            bar.querySelector('button').onclick = () => { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {} };
+            document.body.appendChild(bar);
+          } catch (_) {}
+        };
         navigator.serviceWorker.register(swFile, { updateViaCache: 'none' }).then(reg => {
-          const poke = w => { try { if (w && w.state === 'installed' && navigator.serviceWorker.controller) w.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {} };
-          if (reg.waiting) poke(reg.waiting);
-          reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => poke(w)); });
+          const onReady = w => { try { if (w && w.state === 'installed' && navigator.serviceWorker.controller) showSwUpdateBanner(w); } catch (_) {} };
+          if (reg.waiting) onReady(reg.waiting);
+          reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => onReady(w)); });
           document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
           reg.update().catch(() => {});
         }).catch(() => {});
@@ -10945,7 +11060,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 </script>
 <script id="bs-v117-version-badge">
 (function(){
-  const APP_VER = 'v130';
+  const APP_VER = 'v132';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bsAppVersion = APP_VER;
   function paintVer(){
@@ -10960,7 +11075,35 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
       h1.appendChild(sp);
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintVer);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => {
+    paintVer();
+    const rBtn = document.getElementById('bsFirstRunRestoreBtn');
+    if (rBtn && !rBtn.dataset.bound) {
+      rBtn.dataset.bound = '1';
+      rBtn.addEventListener('click', () => {
+        const capBtn = document.querySelector('[data-tab="capital"]');
+        if (capBtn) capBtn.click();
+        setTimeout(() => {
+          const vault = document.getElementById('bsVaultSuite');
+          if (vault) {
+            vault.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            vault.classList.remove('bs-vault-pulse');
+            void vault.offsetWidth;
+            vault.classList.add('bs-vault-pulse');
+            setTimeout(() => vault.classList.remove('bs-vault-pulse'), 2000);
+          }
+        }, 120);
+      });
+    }
+    const aBtn = document.getElementById('bsFirstRunAddBtn');
+    if (aBtn && !aBtn.dataset.bound) {
+      aBtn.dataset.bound = '1';
+      aBtn.addEventListener('click', () => {
+        const addBtn = document.getElementById('btnOpenAddStock');
+        if (addBtn) addBtn.click();
+      });
+    }
+  });
   else setTimeout(paintVer, 120);
 })();
 </script>
@@ -11907,7 +12050,6 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
     const avgCostPerGram = grams > 0 ? (goldCost / grams) : 0;
     const targetPct = num(wlt.alloc?.Gold);
 
-    // Total wealth calculation matching Mahfazati
     const FX = { USD: usd, QAR: usd / 3.64, SAR: usd / 3.75, EGP: 1 };
     const cashList = Array.isArray(wlt.cash) ? wlt.cash : [];
     const incCash = im.reduce((s, m) => s + num(m?.a?.Cash), 0);
@@ -11915,7 +12057,11 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
     const crV = num(wlt.man?.cr) * usd;
     const reVal = tx.filter(x => x && x[0] === 'RealEstate').reduce((s, x) => s + num(x[5]), 0) + im.reduce((s, m) => s + num(m?.a?.RealEstate), 0);
     const libVal = num(wlt.man?.lv);
-    const certVal = tx.filter(x => x && x[0] === 'Cert').reduce((s, x) => s + num(x[5]), 0);
+    let certVal = tx.filter(x => x && x[0] === 'Cert').reduce((s, x) => s + num(x[5]), 0);
+    if (wlt.cert && Array.isArray(wlt.cert.rates) && certVal > 0 && wlt.cert.reinvest) {
+      const bonus = wlt.cert.rates.reduce((a, r) => a + num(r?.[1]), 0) / 4;
+      if (bonus > 0 && bonus < 1) certVal = certVal * (1 + bonus * 0.25);
+    }
     let egxVal = 0;
     try {
       if (typeof computeTotals === 'function') egxVal = num(computeTotals().totalBalance);
@@ -12042,10 +12188,9 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
     }
     if (meta) {
       const tsStr = g.pdt ? new Date(g.pdt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
-      meta.textContent = `الأونصة $${fmtNum(g.oz, 0)} • الدولار ${fmtNum(g.usd, 2)} ج.م` + (g.pd ? ` • تاريخ السعر: ${g.pd}` : '') + (tsStr ? ` (${tsStr})` : '') + (g.pds ? ` · ${g.pds}` : '');
+      meta.innerHTML = `الأونصة <bdi dir="ltr">$${fmtNum(g.oz, 0)}</bdi> • الدولار <bdi dir="ltr">${fmtNum(g.usd, 2)}</bdi> ج.م` + (g.pd ? ` • تاريخ السعر: <bdi dir="ltr">${esc(g.pd)}</bdi>` : '') + (tsStr ? ` (${esc(tsStr)})` : '') + (g.pds ? ` · ${esc(g.pds)}` : '');
     }
 
-    // Decision signal based on Target Weight vs Current Weight + Free Liquidity
     let sigTitle = 'احتفاظ متوازن (ضمن الهدف)', sigCol = 'text-teal-400', sigBorder = 'border-teal-500/30 bg-teal-500/10', sigSub = '';
     const hasTarget = g.targetPct > 0;
     if (hasTarget && g.gapEgp > g.gp * 0.5 && g.weightPct < g.targetPct - 1.5) {
@@ -12055,17 +12200,17 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
       sigTitle = g.freeCash > 0 ? 'تعزيز متدرج للذهب (أقل من الهدف)' : 'أقل من الهدف — ينتظر سيولة حرة';
       sigCol = g.freeCash > 0 ? 'text-emerald-400' : 'text-amber-400';
       sigBorder = g.freeCash > 0 ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-amber-500/35 bg-amber-500/10';
-      sigSub = `الفجوة للوصول لهدف <b class="ltr">${g.targetPct.toFixed(0)}%</b> هي <b class="ltr">${fmtNum(g.gapEgp, 0)} ج.م</b> (≈ <b class="ltr">${fmtNum(g.gapGrams, 2)} جم</b> عيار 24)` +
-        (g.freeCash > 0 ? ` • السيولة الحرة بعد الزكاة: <b class="ltr">${fmtNum(g.freeCash, 0)} ج.م</b> (شريحة 1: <b class="ltr">${fmtNum(tr1Egp, 0)}</b> · شريحة 2: <b class="ltr">${fmtNum(tr2Egp, 0)} ج.م</b>).` : ' • السيولة الحرة بعد الزكاة الحالية غير كافية.');
+      sigSub = `الفجوة للوصول لهدف <bdi dir="ltr" class="font-bold">${g.targetPct.toFixed(0)}%</bdi> هي <bdi dir="ltr" class="font-bold">${fmtNum(g.gapEgp, 0)}</bdi> ج.م (≈ <bdi dir="ltr" class="font-bold">${fmtNum(g.gapGrams, 2)}</bdi> جم عيار 24)` +
+        (g.freeCash > 0 ? ` • السيولة الحرة بعد الزكاة: <bdi dir="ltr" class="font-bold">${fmtNum(g.freeCash, 0)}</bdi> ج.م (شريحة 1: <bdi dir="ltr" class="font-bold">${fmtNum(tr1Egp, 0)}</bdi> · شريحة 2: <bdi dir="ltr" class="font-bold">${fmtNum(tr2Egp, 0)}</bdi> ج.م).` : ' • السيولة الحرة بعد الزكاة الحالية غير كافية.');
     } else if (hasTarget && g.gapEgp < -(g.gp * 0.5) && g.weightPct > g.targetPct + 3) {
       sigTitle = 'إيقاف شراء مؤقت (وزن الذهب أعلى من الهدف)';
       sigCol = 'text-amber-400';
       sigBorder = 'border-amber-500/35 bg-amber-500/10';
-      sigSub = `الوزن الحالي <b class="ltr">${g.weightPct.toFixed(1)}%</b> يتجاوز هدف محفظتي (<b class="ltr">${g.targetPct.toFixed(0)}%</b>) بفائض <b class="ltr">${fmtNum(Math.abs(g.gapEgp), 0)} ج.م</b> (≈ <b class="ltr">${fmtNum(Math.abs(g.gapGrams), 2)} جم</b>). يُفضّل توجيه السيولة الجديدة للأسهم أو الأصول الأقل وزناً.`;
+      sigSub = `الوزن الحالي <bdi dir="ltr" class="font-bold">${g.weightPct.toFixed(1)}%</bdi> يتجاوز هدف محفظتي (<bdi dir="ltr" class="font-bold">${g.targetPct.toFixed(0)}%</bdi>) بفائض <bdi dir="ltr" class="font-bold">${fmtNum(Math.abs(g.gapEgp), 0)}</bdi> ج.م (≈ <bdi dir="ltr" class="font-bold">${fmtNum(Math.abs(g.gapGrams), 2)}</bdi> جم). يُفضّل توجيه السيولة الجديدة للأسهم أو الأصول الأقل وزناً.`;
     } else {
       sigSub = hasTarget
-        ? `وزن الذهب الحالي (<b class="ltr">${g.weightPct.toFixed(1)}%</b>) قريب جداً من هدفك في محفظتي (<b class="ltr">${g.targetPct.toFixed(0)}%</b>) — الفجوة <b class="ltr">${g.gapEgp >= 0 ? '+' : ''}${fmtNum(g.gapEgp, 0)} ج.م</b>.`
-        : `القيمة الحالية <b class="ltr">${fmtNum(g.goldValue, 0)} ج.م</b> تمثل <b class="ltr">${g.weightPct.toFixed(1)}%</b> من إجمالي الثروة.`;
+        ? `وزن الذهب الحالي (<bdi dir="ltr" class="font-bold">${g.weightPct.toFixed(1)}%</bdi>) قريب جداً من هدفك في محفظتي (<bdi dir="ltr" class="font-bold">${g.targetPct.toFixed(0)}%</bdi>) — الفجوة <bdi dir="ltr" class="font-bold">${g.gapEgp >= 0 ? '+' : ''}${fmtNum(g.gapEgp, 0)}</bdi> ج.م.`
+        : `القيمة الحالية <bdi dir="ltr" class="font-bold">${fmtNum(g.goldValue, 0)}</bdi> ج.م تمثل <bdi dir="ltr" class="font-bold">${g.weightPct.toFixed(1)}%</bdi> من إجمالي الثروة.`;
     }
 
     const pnlCol = g.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
@@ -12080,7 +12225,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
           ${g.recentTxs.map(t => `
             <div class="flex items-center justify-between gap-2 text-[11px]">
               <div class="min-w-0 truncate"><span class="ltr opacity-70">${esc(t.date)}</span> · ${esc(t.desc)}</div>
-              <div class="shrink-0 ltr font-bold">${t.grams >= 0 ? '+' : ''}${fmtNum(t.grams, 2)}g · ${fmtNum(t.egp, 0)} ج.م</div>
+              <div class="shrink-0 font-bold whitespace-nowrap"><bdi dir="ltr">${t.grams >= 0 ? '+' : ''}${fmtNum(t.grams, 2)}g</bdi> · <bdi dir="ltr">${fmtNum(t.egp, 0)}</bdi> ج.م</div>
             </div>
           `).join('')}
         </div>
@@ -12094,18 +12239,18 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div class="card-soft p-3 rounded-xl min-w-0">
           <div class="text-[11px]" style="color:var(--muted)">سعر جرام 24 (الحي)</div>
-          <div class="text-base font-black mt-0.5 ltr text-amber-400">${fmtNum(g.gp, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
-          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">21K: ${fmtNum(g.gp21, 0)} · 18K: ${fmtNum(g.gp18, 0)}</div>
+          <div class="text-base font-black mt-0.5 text-amber-400 whitespace-nowrap"><bdi dir="ltr">${fmtNum(g.gp, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5 flex flex-wrap gap-x-1.5" style="color:var(--muted)"><span class="whitespace-nowrap" dir="ltr">21K: ${fmtNum(g.gp21, 0)}</span><span>·</span><span class="whitespace-nowrap" dir="ltr">18K: ${fmtNum(g.gp18, 0)}</span></div>
         </div>
         <div class="card-soft p-3 rounded-xl min-w-0">
           <div class="text-[11px]" style="color:var(--muted)">الوزن والقيمة الحالية</div>
-          <div class="text-base font-black mt-0.5 ltr sensitive-num">${fmtNum(g.goldValue, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
-          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">${fmtNum(g.grams, 3)} جم (عيار 24)</div>
+          <div class="text-base font-black mt-0.5 sensitive-num whitespace-nowrap"><bdi dir="ltr">${fmtNum(g.goldValue, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5" style="color:var(--muted)"><bdi dir="ltr">${fmtNum(g.grams, 3)}</bdi> جم (عيار 24)</div>
         </div>
         <div class="card-soft p-3 rounded-xl min-w-0">
           <div class="text-[11px]" style="color:var(--muted)">الربح غير المحقق</div>
-          <div class="text-base font-black mt-0.5 ltr sensitive-num ${pnlCol}">${pnlSign}${fmtNum(g.profit, 0)} <span class="text-[11px] font-bold">ج.م</span></div>
-          <div class="text-[10.5px] mt-0.5 ltr" style="color:var(--muted)">${pnlSign}${g.roiPct.toFixed(1)}% · متوسط ${fmtNum(g.avgCostPerGram, 0)} ج/جم</div>
+          <div class="text-base font-black mt-0.5 sensitive-num whitespace-nowrap ${pnlCol}"><bdi dir="ltr">${pnlSign}${fmtNum(g.profit, 0)}</bdi> <span class="text-[11px] font-bold">ج.م</span></div>
+          <div class="text-[10.5px] mt-0.5 flex flex-wrap gap-x-1" style="color:var(--muted)"><span class="whitespace-nowrap" dir="ltr">${pnlSign}${g.roiPct.toFixed(1)}%</span><span>·</span><span class="whitespace-nowrap">متوسط <bdi dir="ltr">${fmtNum(g.avgCostPerGram, 0)}</bdi> ج/جم</span></div>
         </div>
         <div class="card-soft p-3 rounded-xl min-w-0">
           <div class="text-[11px]" style="color:var(--muted)">الوزن من الثروة vs الهدف</div>
@@ -12113,7 +12258,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
           <div class="w-full h-1.5 rounded-full overflow-hidden mt-1.5" style="background:rgba(148,163,184,0.18)">
             <div class="h-full rounded-full" style="width:${Math.min(100, Math.max(4, g.targetPct > 0 ? (g.weightPct / g.targetPct) * 100 : g.weightPct)).toFixed(0)}%;background:${g.weightPct > g.targetPct + 3 ? '#f59e0b' : '#10b981'}"></div>
           </div>
-          <div class="text-[10.5px] mt-1 ltr" style="color:var(--muted)">${g.gapEgp >= 0 ? 'فجوة +' : 'فائض '}${fmtNum(Math.abs(g.gapEgp), 0)} ج.م</div>
+          <div class="text-[10.5px] mt-1 whitespace-nowrap" style="color:var(--muted)">${g.gapEgp >= 0 ? 'فجوة +' : 'فائض '}<bdi dir="ltr">${fmtNum(Math.abs(g.gapEgp), 0)}</bdi> ج.م</div>
         </div>
       </div>
       ${(() => {
@@ -12124,7 +12269,7 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
             if (egxRoi !== null) {
               return `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style="color:var(--muted)">
                 <span>📊 مقارنة العائد غير المحقق: ذهب <b class="ltr ${pnlCol}">${pnlSign}${g.roiPct.toFixed(1)}%</b> مقابل الأسهم <b class="ltr ${egxRoi >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${egxRoi >= 0 ? '+' : ''}${egxRoi.toFixed(1)}%</b></span>
-                <span class="ltr">السيولة الحرة: <b>${fmtNum(g.freeCash, 0)} ج.م</b></span>
+                <span class="whitespace-nowrap">السيولة الحرة: <b class="ltr">${fmtNum(g.freeCash, 0)}</b> ج.م</span>
               </div>`;
             }
           }
@@ -12144,8 +12289,8 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
 
   document.addEventListener('click', (ev) => {
     if (ev.target && ev.target.closest('#btnSyncGoldMahfazati')) {
-      if (typeof syncFromGitHubOrMahfazati === 'function') {
-        syncFromGitHubOrMahfazati(false).then(() => window.renderGoldDecisionCard());
+      if (typeof syncCapitalFromGitHub === 'function') {
+        syncCapitalFromGitHub(false).then(() => window.renderGoldDecisionCard());
       } else {
         window.renderGoldDecisionCard();
       }
@@ -12169,6 +12314,37 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
     };
   }
   setTimeout(window.renderGoldDecisionCard, 80);
+})();
+</script>
+<script id="bs-mf-sync-pill-script">
+(function(){
+  function updateMfPill(){
+    try{
+      const pill=document.getElementById('bsMfSyncPill');
+      if(!pill)return;
+      const rawW=localStorage.getItem('wlt1');
+      if(!rawW||rawW[0]!=='{'){pill.classList.add('hidden');return;}
+      pill.classList.remove('hidden');
+      const tsEl=document.getElementById('bsMfSyncTime');
+      if(tsEl){
+        const w=JSON.parse(rawW);
+        const ts=Number((w.egx&&w.egx.lastSaveAt)||state?.updatedAt||0);
+        tsEl.textContent=ts?new Date(ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'متصل';
+      }
+      const backA=document.getElementById('bsBackToMf');
+      if(backA){
+        let u='../';
+        try{
+          const saved=localStorage.getItem('mahfazati_url');
+          if(saved){const parsed=new URL(saved,location.href);if(parsed.origin===location.origin)u=parsed.href;}
+        }catch(_){}
+        backA.href=u;
+      }
+    }catch(_){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',updateMfPill);else updateMfPill();
+  window.addEventListener('storage',function(e){if(e.key==='wlt1'||e.key==='basira_egx_state_v1')updateMfPill();});
+  setInterval(updateMfPill,5000);
 })();
 </script>
 </body>

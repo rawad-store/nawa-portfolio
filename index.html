@@ -11074,6 +11074,16 @@ button, a, input, select, textarea, [role="button"] { touch-action: manipulation
       const h1 = hdr.querySelector('h1, #hdrTitle, .font-bold') || hdr;
       h1.appendChild(sp);
     }
+    if (hdr && !document.getElementById('bsDailyLinkBtn')) {
+      const da = document.createElement('a');
+      da.id = 'bsDailyLinkBtn';
+      da.href = 'https://rawad-store.github.io/portfolio-manager-ar-secure/daily.html';
+      da.textContent = '📋 التقرير اليومي';
+      da.title = 'فتح التقرير اليومي';
+      da.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border border-teal-400/50 bg-teal-400/20 text-teal-200 hover:bg-teal-400/30 ms-1.5 no-underline whitespace-nowrap';
+      const h1 = hdr.querySelector('h1, #hdrTitle, .font-bold') || hdr;
+      h1.appendChild(da);
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => {
     paintVer();

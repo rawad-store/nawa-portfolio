@@ -605,6 +605,22 @@ button,a,input,select,textarea,summary,[role="button"],.btn,.tab,.pill,.k,.drow,
 <style id="suite-v22-android-fixes">
 .tab-btn{flex:0 0 auto}
 </style>
+<style id="suite-v26-android-perf-antishake">
+html,body{scroll-behavior:auto !important;overflow-anchor:none !important}
+section,.card,.panel,.kpi{overflow-anchor:none !important}
+</style>
+<style id="suite-v24-android-perf">
+@media (max-width:900px){
+  *,*::before,*::after{
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  .card,.panel,.kpi,.box,.item,section,article{
+    transition-property:border-color,opacity,background-color !important;
+    will-change:auto !important;
+  }
+}
+</style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">

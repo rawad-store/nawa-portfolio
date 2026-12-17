@@ -1380,7 +1380,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v138 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v139 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" class="px-2.5 py-1 rounded-xl card-soft text-xs font-bold">✕</button>
     </div>
@@ -1420,7 +1420,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v138';
+  const APP_VER = 'v139';
   const DEFAULT_PREFS = { net: true, upd: true, fetch: true, sync: true, save: true };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1485,7 +1485,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v138 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v138 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v139 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v139 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 

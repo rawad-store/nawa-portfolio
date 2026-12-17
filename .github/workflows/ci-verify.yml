@@ -1,0 +1,50 @@
+name: Verify Suite Integrity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-manifest-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check JS syntax & inline HTML scripts
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+          const files = fs.readdirSync('.');
+          let errs = 0;
+          for (const f of files) {
+            if (f.endsWith('.js')) {
+              try { execFileSync('node', ['--check', f], { stdio: 'pipe' }); console.log('OK:', f); }
+              catch (e) { console.error('FAIL:', f, e.stderr?.toString()); errs++; }
+            } else if (f.endsWith('.html')) {
+              const txt = fs.readFileSync(f, 'utf8');
+              const re = /<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi;
+              let m, i = 0;
+              while ((m = re.exec(txt)) !== null) {
+                const code = (m[1] || '').trim();
+                if (!code) continue;
+                const tmp = `/tmp/chk_${f}_${i++}.js`;
+                fs.writeFileSync(tmp, code);
+                try { execFileSync('node', ['--check', tmp], { stdio: 'pipe' }); }
+                catch (e) { console.error('FAIL:', f, 'script#' + i, e.stderr?.toString()); errs++; }
+              }
+              console.log('OK:', f, `(${i} inline scripts)`);
+            }
+          }
+          for (const mf of ['manifest.webmanifest', 'manifest.json']) {
+            if (fs.existsSync(mf)) {
+              JSON.parse(fs.readFileSync(mf, 'utf8'));
+              console.log('OK JSON:', mf);
+            }
+          }
+          if (errs > 0) process.exit(1);
+          EOF

@@ -1,7 +1,7 @@
-/* بصيرة PWA — Service Worker v135 — نظام التنبيهات الموحد، حالة الاتصال، دورة التحديث، والمزامنة التلقائية
+/* بصيرة PWA — Service Worker v138 — نظام التنبيهات الموحد، حالة الاتصال، دورة التحديث، والمزامنة التلقائية
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const SW_VERSION = 'v135';
-const CACHE_NAME = 'basira-egx-shell-v135-clean';
+const SW_VERSION = 'v138';
+const CACHE_NAME = 'basira-egx-shell-v138-clean';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
@@ -80,7 +80,6 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // App shell & navigation: Network-first with resilient cache fallback (scoped to Basira)
   if (isBasiraShell(req, url)) {
     event.respondWith(
       fetch(req)
@@ -109,7 +108,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pinned CDNs & Google Fonts: Stale-While-Revalidate for fast offline-ready loads
   if (CDN_URLS.includes(req.url) || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
@@ -126,7 +124,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets: Cache-first with network fallback
   if (url.origin === self.location.origin && url.pathname.startsWith(SCOPE_PATH)) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {

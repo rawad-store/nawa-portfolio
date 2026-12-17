@@ -273,6 +273,144 @@ body.light-mode #bsNotifSheet .bs-ns-panel{
   opacity:.95;background:rgba(244,63,94,.2);color:#fb7185;border-color:rgba(244,63,94,.4);
 }
 
+/* === Unified 3-Tab Notification & Sync Center (Basira) === */
+#bsNotifSheet .bs-ns-panel{
+  height:min(86dvh,740px)!important;
+  max-height:92dvh!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  border-radius:24px 24px 0 0!important;
+  background:linear-gradient(180deg,#0e1a2e 0%,#08111f 100%)!important;
+  border:1px solid rgba(148,163,184,.22)!important;
+  border-bottom:0!important;
+  box-shadow:0 -18px 48px rgba(0,0,0,.55)!important;
+}
+body.light #bsNotifSheet .bs-ns-panel,
+html.light #bsNotifSheet .bs-ns-panel,
+:root[data-theme="light"] #bsNotifSheet .bs-ns-panel{
+  background:linear-gradient(180deg,#ffffff 0%,#f1f5f9 100%)!important;
+  border-color:rgba(15,23,42,.12)!important;
+}
+@media(min-width:640px){
+  #bsNotifSheet .bs-ns-panel{
+    border-radius:24px!important;
+    border-bottom:1px solid rgba(148,163,184,.22)!important;
+    height:min(82vh,680px)!important;
+  }
+}
+#bsNotifSheet .bs-ns-head{padding:12px 16px 10px!important;border-bottom:0!important;flex-shrink:0!important}
+#bsNotifSheet #bsNsClose{
+  width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;
+  border-radius:999px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  font-size:14px!important;font-weight:800!important;
+  background:rgba(148,163,184,.12)!important;border:1px solid rgba(148,163,184,.22)!important;
+  cursor:pointer!important;flex-shrink:0!important;
+}
+#bsNotifSheet #bsNsClose:hover,#bsNotifSheet #bsNsClose:active{
+  background:rgba(244,63,94,.18)!important;border-color:rgba(244,63,94,.42)!important;color:#fb7185!important;
+}
+#bsNotifSheet .bs-ns-pills{
+  padding:0 16px 10px!important;gap:6px!important;flex-wrap:nowrap!important;
+  overflow-x:auto!important;scrollbar-width:none!important;flex-shrink:0!important;
+}
+#bsNotifSheet .bs-ns-pills::-webkit-scrollbar{display:none}
+#bsNotifSheet .bs-ns-pill{white-space:nowrap!important;flex-shrink:0!important;font-size:10.5px!important;padding:4px 10px!important}
+#bsNotifSheet .bs-ns-tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  margin:0 16px 10px;padding:4px;border-radius:14px;
+  background:rgba(15,23,42,.62);border:1px solid rgba(148,163,184,.18);flex-shrink:0;
+}
+body.light #bsNotifSheet .bs-ns-tabs,html.light #bsNotifSheet .bs-ns-tabs,:root[data-theme="light"] #bsNotifSheet .bs-ns-tabs{
+  background:#e2e8f0;border-color:rgba(15,23,42,.1);
+}
+#bsNotifSheet .bs-ns-tab{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid transparent;
+  background:transparent;color:inherit;opacity:.72;font-size:11.5px;font-weight:800;
+  cursor:pointer;white-space:nowrap;
+}
+#bsNotifSheet .bs-ns-tab.active{
+  opacity:1;
+  background:linear-gradient(135deg,rgba(45,212,191,.2),rgba(56,189,248,.16));
+  border-color:rgba(45,212,191,.48);color:#5eead4;
+}
+body.light #bsNotifSheet .bs-ns-tab.active,html.light #bsNotifSheet .bs-ns-tab.active,:root[data-theme="light"] #bsNotifSheet .bs-ns-tab.active{
+  background:#ffffff;border-color:rgba(13,148,136,.38);color:#0f766e;
+}
+#bsNotifSheet .bs-tab-cnt{
+  min-width:19px;height:18px;padding:0 5px;border-radius:999px;font-size:10px;font-weight:800;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(148,163,184,.22);color:inherit;font-variant-numeric:tabular-nums;
+}
+#bsNotifSheet .bs-ns-tab.active .bs-tab-cnt{background:#14b8a6;color:#041214}
+#bsNotifSheet .bs-ns-pane{display:none;flex:1 1 auto;min-height:0;flex-direction:column;overflow:hidden}
+#bsNotifSheet .bs-ns-pane.active{display:flex;animation:bsPaneFade .16s cubic-bezier(.22,1,.36,1) both}
+#bsNotifSheet .bs-ns-pane-scroll{overflow-y:auto;padding:4px 16px 18px;display:flex;flex-direction:column;gap:12px}
+@keyframes bsPaneFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#bsNotifSheet .bs-ns-filters{-webkit-overflow-scrolling:touch;flex-wrap:nowrap!important;
+  min-height:38px!important;padding:2px 16px 8px!important;gap:6px!important;
+  border-bottom:1px solid rgba(148,163,184,.14)!important;flex-shrink:0!important;
+}
+#bsNotifSheet .bs-log-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 16px 4px;flex-shrink:0;
+}
+#bsNotifSheet .bs-log-toolbar .bs-ns-hint{padding:0!important;text-align:start!important;font-size:11px!important;opacity:.72!important}
+#bsNotifSheet #bsActClearLog{
+  min-height:28px!important;padding:3px 10px!important;border-radius:999px!important;
+  font-size:10.5px!important;font-weight:800!important;
+  background:rgba(244,63,94,.12)!important;border:1px solid rgba(244,63,94,.32)!important;
+  color:#fda4af!important;cursor:pointer!important;white-space:nowrap!important;
+}
+body.light #bsNotifSheet #bsActClearLog,html.light #bsNotifSheet #bsActClearLog,:root[data-theme="light"] #bsNotifSheet #bsActClearLog{
+  background:rgba(225,29,72,.08)!important;color:#be123c!important;border-color:rgba(225,29,72,.28)!important;
+}
+#bsNotifSheet .bs-ns-log{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+  padding:6px 16px 18px!important;gap:8px!important;
+}
+#bsNotifSheet .bs-ni-txt bdi[dir="ltr"]{
+  unicode-bidi:isolate;direction:ltr;display:inline;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:11.5px;font-weight:700;color:#7dd3fc;
+}
+body.light #bsNotifSheet .bs-ni-txt bdi[dir="ltr"],html.light #bsNotifSheet .bs-ni-txt bdi[dir="ltr"],:root[data-theme="light"] #bsNotifSheet .bs-ni-txt bdi[dir="ltr"]{color:#0369a1}
+#bsNotifSheet .bs-sec-card{
+  background:rgba(15,23,42,.52);border:1px solid rgba(148,163,184,.16);
+  border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;
+}
+body.light #bsNotifSheet .bs-sec-card,html.light #bsNotifSheet .bs-sec-card,:root[data-theme="light"] #bsNotifSheet .bs-sec-card{
+  background:#ffffff;border-color:rgba(15,23,42,.1);
+}
+#bsNotifSheet .bs-sec-title{font-size:11.5px;font-weight:800;opacity:.76}
+#bsNotifSheet .bs-ns-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;padding:0!important;
+}
+#bsNotifSheet .bs-ns-actions .bs-ns-act{
+  min-height:40px!important;border-radius:12px!important;font-size:12px!important;font-weight:700!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+#bsNotifSheet .bs-ns-actions .bs-ns-act.primary{
+  background:linear-gradient(135deg,#2dd4bf,#0ea5e9)!important;color:#041214!important;
+  border-color:transparent!important;font-weight:800!important;
+}
+#bsNotifSheet .bs-ns-actions a.bs-ns-act{grid-column:1 / -1!important}
+#bsNotifSheet .bs-ns-prefs{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;padding:0!important;border:0!important;
+}
+#bsNotifSheet .bs-ns-prefs label{
+  min-height:42px!important;padding:8px 12px!important;border-radius:12px!important;
+  font-size:12px!important;background:rgba(15,23,42,.55)!important;
+  border:1px solid rgba(148,163,184,.16)!important;justify-content:space-between!important;
+}
+body.light #bsNotifSheet .bs-ns-prefs label,html.light #bsNotifSheet .bs-ns-prefs label,:root[data-theme="light"] #bsNotifSheet .bs-ns-prefs label{
+  background:#f8fafc!important;border-color:rgba(15,23,42,.09)!important;
+}
+#bsNotifSheet .bs-ns-prefs label:last-child:nth-child(odd){grid-column:1 / -1!important}
+
 /* === Android 60fps Touch & Navigation Performance Mode === */
 button,a,input,select,textarea,summary,[role="button"],.btn,.tab,.pill,.k,.drow,.perf-card,.dock a{
   touch-action:manipulation;
@@ -1553,35 +1691,59 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
         <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v139 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
-      <button type="button" id="bsNsClose" class="px-2.5 py-1 rounded-xl card-soft text-xs font-bold">✕</button>
+      <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
       <span class="bs-ns-pill info" id="bsPillSw">SW: v139</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
-    <div class="bs-ns-actions">
-      <button type="button" class="bs-ns-act primary" id="bsActSyncAll">🔄 مزامنة الكل</button>
-      <button type="button" class="bs-ns-act" id="bsActCheckUpd">✨ فحص التحديث</button>
-      <a href="https://rawad-store.github.io/portfolio-manager-ar-secure/hub.html" class="bs-ns-act" style="border-color:rgba(45,212,191,.5);color:#2dd4bf;text-decoration:none">🧭 البوابة</a>
-      <button type="button" class="bs-ns-act" id="bsActClearLog">🗑 مسح السجل</button>
+    <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
+      <button type="button" class="bs-ns-tab active" role="tab" aria-selected="true" data-bs-tab="alerts"><span>🔔 التنبيهات</span><span class="bs-tab-cnt" id="bsTabAlertsCnt">0</span></button>
+      <button type="button" class="bs-ns-tab" role="tab" aria-selected="false" data-bs-tab="sync"><span>🔄 المزامنة</span></button>
+      <button type="button" class="bs-ns-tab" role="tab" aria-selected="false" data-bs-tab="prefs"><span>⚙️ الإعدادات</span></button>
     </div>
-    <div class="bs-ns-prefs">
-      <label><input type="checkbox" data-bs-pref="net"> الاتصال</label>
-      <label><input type="checkbox" data-bs-pref="upd"> التحديثات</label>
-      <label><input type="checkbox" data-bs-pref="fetch"> الجلب</label>
-      <label><input type="checkbox" data-bs-pref="sync"> المزامنة</label>
-      <label><input type="checkbox" data-bs-pref="save"> الحفظ</label>
+    <div class="bs-ns-pane active" id="bsPaneAlerts" role="tabpanel">
+      <div class="bs-ns-filters" id="bsNsFilters">
+        <button type="button" class="bs-ns-flt active" data-bs-flt="all">الكل</button>
+        <button type="button" class="bs-ns-flt" data-bs-flt="net">الاتصال</button>
+        <button type="button" class="bs-ns-flt" data-bs-flt="upd">التحديثات</button>
+        <button type="button" class="bs-ns-flt" data-bs-flt="fetch">الجلب</button>
+        <button type="button" class="bs-ns-flt" data-bs-flt="sync">المزامنة</button>
+        <button type="button" class="bs-ns-flt" data-bs-flt="err">أخطاء</button>
+      </div>
+      <div class="bs-log-toolbar">
+        <span class="bs-ns-hint">المس أي تنبيه لحذفه بعد القراءة</span>
+        <button type="button" id="bsActClearLog">🗑 مسح السجل</button>
+      </div>
+      <div class="bs-ns-log" id="bsNsLog"></div>
     </div>
-    <div class="bs-ns-filters" id="bsNsFilters">
-      <button type="button" class="bs-ns-flt active" data-bs-flt="all">الكل</button>
-      <button type="button" class="bs-ns-flt" data-bs-flt="net">الاتصال</button>
-      <button type="button" class="bs-ns-flt" data-bs-flt="upd">التحديثات</button>
-      <button type="button" class="bs-ns-flt" data-bs-flt="fetch">الجلب</button>
-      <button type="button" class="bs-ns-flt" data-bs-flt="sync">المزامنة</button>
-      <button type="button" class="bs-ns-flt" data-bs-flt="err">أخطاء</button>
+    <div class="bs-ns-pane" id="bsPaneSync" role="tabpanel">
+      <div class="bs-ns-pane-scroll">
+        <div class="bs-sec-card">
+          <div class="bs-sec-title">⚡ إجراءات المزامنة والتحديث</div>
+          <div class="bs-ns-actions">
+            <button type="button" class="bs-ns-act primary" id="bsActSyncAll">🔄 مزامنة الكل</button>
+            <button type="button" class="bs-ns-act" id="bsActCheckUpd">✨ فحص التحديث</button>
+            <a href="https://rawad-store.github.io/portfolio-manager-ar-secure/hub.html" class="bs-ns-act" style="border-color:rgba(45,212,191,.5);color:#2dd4bf;text-decoration:none">🧭 البوابة الرئيسية</a>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="bs-ns-log" id="bsNsLog"></div>
+    <div class="bs-ns-pane" id="bsPanePrefs" role="tabpanel">
+      <div class="bs-ns-pane-scroll">
+        <div class="bs-sec-card">
+          <div class="bs-sec-title">🔔 تخصيص إشعارات الفئات</div>
+          <div class="bs-ns-prefs">
+            <label><span>الاتصال</span><input type="checkbox" data-bs-pref="net"></label>
+            <label><span>التحديثات</span><input type="checkbox" data-bs-pref="upd"></label>
+            <label><span>الجلب</span><input type="checkbox" data-bs-pref="fetch"></label>
+            <label><span>المزامنة</span><input type="checkbox" data-bs-pref="sync"></label>
+            <label><span>الحفظ</span><input type="checkbox" data-bs-pref="save"></label>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1735,11 +1897,13 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
       if (activeFilter === 'err') return it.type === 'err' || it.type === 'warn';
       return it.cat === activeFilter;
     });
+    const tabCnt = document.getElementById('bsTabAlertsCnt');
+    if (tabCnt) tabCnt.textContent = String(log.length);
     if (!items.length) {
-      box.innerHTML = '<div class="text-center text-xs opacity-60 py-8">لا توجد تنبيهات مسجّلة ضمن هذا التصنيف بعد.</div>';
+      box.innerHTML = '<div class="text-center text-xs opacity-60 py-10">لا توجد تنبيهات مسجّلة ضمن هذا التصنيف بعد.</div>';
       return;
     }
-    box.innerHTML = '<div class="bs-ns-hint">المس أي تنبيه لحذفه بعد القراءة</div>';
+    box.innerHTML = '';
     items.forEach(function(it, idx){
       const tp = it.type || 'info';
       const ic = tp === 'ok' ? '✓' : tp === 'warn' ? '!' : tp === 'err' ? '✕' : tp === 'sync' ? '↻' : 'i';
@@ -1754,7 +1918,8 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
         '<span class="bs-ni-ic" aria-hidden="true">' + ic + '</span>' +
         '<div class="bs-ni-txt"><div></div><div class="bs-ni-meta"></div></div>' +
         '<span class="bs-ni-del" aria-hidden="true">✕</span>';
-      row.querySelector('.bs-ni-txt > div').textContent = cleanMsg;
+      const escNi = function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+      row.querySelector('.bs-ni-txt > div').innerHTML = escNi(cleanMsg).replace(/\(([A-Za-z0-9._\-+/]+)\)/g, '(<bdi dir="ltr">$1</bdi>)').replace(/(?<![A-Za-z0-9._\-/>])(gemini-[A-Za-z0-9._\-]+|v\d+(?:\.\d+)?|EGX30|SW|JSON|API)(?![A-Za-z0-9._\-<])/gi, '<bdi dir="ltr">$1</bdi>');
       row.querySelector('.bs-ni-meta').textContent = (it.src ? it.src + ' • ' : '') + fmtTime(it.ts);
       const dismiss = function(){
         if (row.classList.contains('dismissing')) return;
@@ -1798,6 +1963,10 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
       updateBadge();
     }
     if (isSheetOpen) renderLog();
+    else {
+      const tc = document.getElementById('bsTabAlertsCnt');
+      if (tc) tc.textContent = String(log.length);
+    }
     updateConnUI();
 
     const prefAllowed = (cat === 'info') || prefs[cat] !== false || t === 'err';
@@ -1848,14 +2017,28 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
     push(`اكتملت مزامنة ${okCount} من ${tasks.length} مصادر`, okCount === tasks.length ? 'ok' : 'warn', { cat: 'sync', src: 'مزامنة الكل', toast: true });
   }
 
-  function openSheet(){
+  function switchBsTab(tn){
+    const mp = { alerts: 'bsPaneAlerts', sync: 'bsPaneSync', prefs: 'bsPanePrefs' };
+    const k = mp[tn] ? tn : 'alerts';
+    document.querySelectorAll('[data-bs-tab]').forEach(function(b){
+      const on = b.getAttribute('data-bs-tab') === k;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(mp).forEach(function(x){
+      const p = document.getElementById(mp[x]);
+      if (p) p.classList.toggle('active', x === k);
+    });
+    if (k === 'alerts') renderLog();
+  }
+  function openSheet(initialTab){
     const sheet = document.getElementById('bsNotifSheet');
     if (!sheet) return;
     sheet.classList.remove('hidden');
     unread = 0;
     updateBadge();
     updateConnUI();
-    renderLog();
+    switchBsTab(typeof initialTab === 'string' ? initialTab : 'alerts');
   }
 
   function closeSheet(){
@@ -1870,6 +2053,8 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
     if (cls) cls.addEventListener('click', closeSheet);
     const sheet = document.getElementById('bsNotifSheet');
     if (sheet) sheet.addEventListener('click', function(e){ if (e.target === sheet) closeSheet(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && sheet && !sheet.classList.contains('hidden')) closeSheet(); });
+    document.querySelectorAll('[data-bs-tab]').forEach(function(tb){ tb.addEventListener('click', function(){ switchBsTab(tb.getAttribute('data-bs-tab')); }); });
 
     const actSync = document.getElementById('bsActSyncAll');
     if (actSync) actSync.addEventListener('click', syncAll);
@@ -1986,5 +2171,151 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
 })();
 </script>
 
+<script>
+/* === Unified Weekly Auto-Backup Engine v2 (Every 7 Days — Shared Across Suite) === */
+(function(){
+  const INTERVAL_MS = 7 * 86400000; // Optimal cadence: weekly (7 days)
+  const RETRY_MS = 12 * 3600000;    // Cooldown between attempts
+  const EN_KEY = 'mf_auto_bk_enabled_v1';
+  const LAST_KEY = 'lastBackup';
+  const AUTO_LAST_KEY = 'mf_auto_bk_last_v1';
+  const ATT_KEY = 'mf_auto_bk_attempt_v1';
+  const KEYS = [
+    'wlt1','basira_egx_state_v1','mf_decision_journal_v1',
+    'u_flows_v1','mf_egx_flows_v1','mf_egx_flows_ts_v1','mf_egx_hist_v1',
+    'mf_wealth_snaps_v1','mf_inf_v1','mf_inf_auto_v1','mf_inf_manual_v1','u_inf_v1',
+    'mf_fx_tv_src_v1','mf_fx_tv_ts_v1',
+    'mf_daily_companion_v1','mf_daily_companion_priv_v1','mf_daily_ai_auto_v1',
+    'mf_daily_ai_model_v1','mf_daily_ai_last_v1',
+    'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
+    'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
+    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1',
+    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
+    'mahfazati_url','basira_url'
+  ];
+
+  function fnv1aHex(str){
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+  function isEnabled(){
+    try { return localStorage.getItem(EN_KEY) !== '0'; } catch(_) { return true; }
+  }
+  function hasRealData(){
+    try {
+      const wRaw = localStorage.getItem('wlt1');
+      if (wRaw) {
+        const w = JSON.parse(wRaw);
+        if (w && typeof w === 'object') {
+          if (Array.isArray(w.tx) && w.tx.length > 0) return true;
+          if (w.im && (Array.isArray(w.im) ? w.im.length > 0 : Object.keys(w.im).length > 0)) return true;
+          if (Array.isArray(w.snaps) && w.snaps.length > 0) return true;
+          if (w.cert && Number(w.cert.p || w.cert.c || w.cert.amount || 0) > 0) return true;
+        }
+      }
+      const bRaw = localStorage.getItem('basira_egx_state_v1');
+      if (bRaw) {
+        const b = JSON.parse(bRaw);
+        if (b && typeof b === 'object') {
+          if (Array.isArray(b.holdings) && b.holdings.length > 0) return true;
+          if (Array.isArray(b.tradeLog) && b.tradeLog.length > 0) return true;
+        }
+      }
+      return false;
+    } catch(_) { return false; }
+  }
+  function isDue(){
+    if (!isEnabled() || !hasRealData()) return false;
+    try {
+      const now = Date.now();
+      const last = Number(localStorage.getItem(LAST_KEY) || 0);
+      const att = Number(localStorage.getItem(ATT_KEY) || 0);
+      if (last > 0 && (now - last) < INTERVAL_MS) return false;
+      if (att > 0 && (now - att) < RETRY_MS) return false;
+      return true;
+    } catch(_) { return false; }
+  }
+  function notify(msg, type){
+    try {
+      if (window.mfNotify && window.mfNotify.push) window.mfNotify.push(msg, type || 'ok', { cat: 'save', src: 'نسخ تلقائي' });
+      else if (window.dlNotify && window.dlNotify.push) window.dlNotify.push(msg, type || 'ok', { cat: 'save', src: 'نسخ تلقائي', toast: true });
+      else if (window.bsNotify && window.bsNotify.push) window.bsNotify.push(msg, type || 'ok', { cat: 'save', src: 'نسخ تلقائي' });
+    } catch(_) {}
+  }
+  function runAutoBackup(){
+    if (!isDue()) return false;
+    try {
+      const now = Date.now();
+      localStorage.setItem(ATT_KEY, String(now));
+      const data = {}, sorted = {};
+      KEYS.forEach(function(k){
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      });
+      Object.keys(data).sort().forEach(function(k){ sorted[k] = data[k]; });
+      const count = Object.keys(data).length;
+      if (!count) return false;
+      const cs = fnv1aHex(JSON.stringify(sorted));
+      let mfTxCount = 0, bsHoldingsCount = 0, bsTradesCount = 0, journalCount = 0, flowsCount = 0;
+      try { const w = data.wlt1 ? JSON.parse(data.wlt1) : null; if (w && Array.isArray(w.tx)) mfTxCount = w.tx.length; } catch(_) {}
+      try { const b = data.basira_egx_state_v1 ? JSON.parse(data.basira_egx_state_v1) : null; if (b && Array.isArray(b.holdings)) bsHoldingsCount = b.holdings.length; if (b && Array.isArray(b.tradeLog)) bsTradesCount = b.tradeLog.length; } catch(_) {}
+      try { const j = data.mf_decision_journal_v1 ? JSON.parse(data.mf_decision_journal_v1) : null; if (Array.isArray(j)) journalCount = j.length; } catch(_) {}
+      try { const f = data.u_flows_v1 ? JSON.parse(data.u_flows_v1) : null; if (Array.isArray(f)) flowsCount = f.length; else if (f && Array.isArray(f.rows)) flowsCount = f.rows.length; } catch(_) {}
+      const payload = {
+        app: 'mahfazati_basira_daily_unified',
+        schemaVersion: 2,
+        autoBackup: true,
+        intervalDays: 7,
+        exportedAt: new Date(now).toISOString(),
+        keysCount: count,
+        summary: { keysCount: count, mfTxCount: mfTxCount, bsHoldingsCount: bsHoldingsCount, bsTradesCount: bsTradesCount, journalCount: journalCount, flowsCount: flowsCount },
+        excludedSecrets: ['mf_daily_ai_key_v1', 'wlt1_lock'],
+        checksum: cs,
+        data: data
+      };
+      const stamp = new Date(now).toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mahfazati_basira_auto_backup_' + stamp + '.json';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(_) {} }, 2000);
+      localStorage.setItem(LAST_KEY, String(now));
+      localStorage.setItem(AUTO_LAST_KEY, String(now));
+      notify('تم تصدير النسخة الاحتياطية التلقائية الأسبوعية v2 (' + count + ' مفتاحاً · بصمة ' + cs + ')', 'ok');
+      return true;
+    } catch(_) { return false; }
+  }
+
+  window.__mfAutoBackup = {
+    isEnabled: isEnabled,
+    setEnabled: function(v){ try { localStorage.setItem(EN_KEY, v ? '1' : '0'); } catch(_) {} },
+    daysRemaining: function(){
+      try {
+        const last = Number(localStorage.getItem(LAST_KEY) || 0);
+        if (!last) return 0;
+        return Math.max(0, Math.ceil((last + INTERVAL_MS - Date.now()) / 86400000));
+      } catch(_) { return 0; }
+    },
+    runNow: runAutoBackup
+  };
+
+  // Trigger safely on first user gesture (reliable on Android Chrome WebAPK without popup-blocker suppression)
+  if (isDue()) {
+    const onFirstTap = function(){
+      document.removeEventListener('pointerdown', onFirstTap, true);
+      setTimeout(runAutoBackup, 350);
+    };
+    document.addEventListener('pointerdown', onFirstTap, { capture: true, passive: true, once: true });
+  }
+})();
+</script>
 </body>
 </html>

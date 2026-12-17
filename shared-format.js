@@ -209,3 +209,64 @@
     setTimeout(window.mfReconcileSuiteData, 800);
   }
 })();
+
+
+/* محرك التوقيت والتواريخ الموحد بتوقيت القاهرة (Africa/Cairo) — v42 */
+(function(){
+  'use strict';
+  if (window.__mfTzCairoV42) return;
+  window.__mfTzCairoV42 = true;
+  var TZ = 'Africa/Cairo';
+  window.MF_TZ = TZ;
+
+  window.mfCairoDateISO = function(input) {
+    try {
+      var d = input ? new Date(input) : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    } catch (_) {
+      var x = input ? new Date(input) : new Date();
+      return isNaN(x.getTime()) ? '' : x.toISOString().slice(0, 10);
+    }
+  };
+
+  window.mfTodayISO = function() {
+    return window.mfCairoDateISO(Date.now());
+  };
+
+  window.mfCairoHour = function(input) {
+    try {
+      var d = input ? new Date(input) : new Date();
+      return Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)) || 0;
+    } catch (_) {
+      return (input ? new Date(input) : new Date()).getHours();
+    }
+  };
+
+  window.mfDaysUntil = function(targetISO) {
+    var m = String(targetISO || '').trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (!m) return null;
+    var a = Date.parse(m[1] + 'T00:00:00Z');
+    var b = Date.parse(window.mfTodayISO() + 'T00:00:00Z');
+    if (!isFinite(a) || !isFinite(b)) return null;
+    return Math.round((a - b) / 86400000);
+  };
+
+  window.mfFmtTimeCairo = function(ts) {
+    try {
+      var d = ts ? new Date(ts) : new Date();
+      return new Intl.DateTimeFormat('ar-EG', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+    } catch (_) {
+      return new Date(ts || Date.now()).toLocaleTimeString('ar-EG');
+    }
+  };
+
+  window.mfFmtDateTimeCairo = function(ts) {
+    try {
+      var d = ts ? new Date(ts) : new Date();
+      return new Intl.DateTimeFormat('ar-EG', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(d);
+    } catch (_) {
+      return new Date(ts || Date.now()).toLocaleString('ar-EG');
+    }
+  };
+})();

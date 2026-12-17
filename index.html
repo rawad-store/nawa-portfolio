@@ -243,6 +243,36 @@ body.light-mode #bsNotifSheet .bs-ns-panel{
 @keyframes bsSheetUp{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes bsCardIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 
+
+/* === Interactive Tap-to-Dismiss Notifications (Basira) === */
+#bsNotifSheet .bs-ns-hint{
+  font-size:10.5px;font-weight:700;opacity:.62;text-align:center;
+  padding:2px 8px 6px;user-select:none;
+}
+#bsNotifSheet .bs-ns-item{
+  cursor:pointer!important;
+  user-select:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+  transition:transform .19s cubic-bezier(.22,1,.36,1),opacity .17s ease,background .12s ease!important;
+}
+#bsNotifSheet .bs-ns-item:active{transform:scale(.982)!important;background:rgba(148,163,184,.14)!important;}
+#bsNotifSheet .bs-ns-item.dismissing{
+  opacity:0!important;
+  transform:translate3d(-34px,0,0) scale(.96)!important;
+  pointer-events:none!important;
+}
+#bsNotifSheet .bs-ni-del{
+  flex-shrink:0;width:24px;height:24px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;opacity:.48;margin-top:2px;
+  border:1px solid rgba(148,163,184,.2);background:rgba(148,163,184,.08);
+  transition:opacity .12s ease,background .12s ease,color .12s ease;
+}
+#bsNotifSheet .bs-ns-item:active .bs-ni-del,
+#bsNotifSheet .bs-ns-item:hover .bs-ni-del{
+  opacity:.95;background:rgba(244,63,94,.2);color:#fb7185;border-color:rgba(244,63,94,.4);
+}
+
 /* === Android 60fps Touch & Navigation Performance Mode === */
 button,a,input,select,textarea,summary,[role="button"],.btn,.tab,.pill,.k,.drow,.perf-card,.dock a{
   touch-action:manipulation;
@@ -1362,6 +1392,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
     <div class="bs-ns-actions">
       <button type="button" class="bs-ns-act primary" id="bsActSyncAll">🔄 مزامنة الكل</button>
       <button type="button" class="bs-ns-act" id="bsActCheckUpd">✨ فحص التحديث</button>
+      <a href="https://rawad-store.github.io/portfolio-manager-ar-secure/hub.html" class="bs-ns-act" style="border-color:rgba(45,212,191,.5);color:#2dd4bf;text-decoration:none">🧭 البوابة</a>
       <button type="button" class="bs-ns-act" id="bsActClearLog">🗑 مسح السجل</button>
     </div>
     <div class="bs-ns-prefs">
@@ -1537,15 +1568,34 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
       box.innerHTML = '<div class="text-center text-xs opacity-60 py-8">لا توجد تنبيهات مسجّلة ضمن هذا التصنيف بعد.</div>';
       return;
     }
-    box.innerHTML = '';
-    items.forEach(function(it){
+    box.innerHTML = '<div class="bs-ns-hint">المس أي تنبيه لحذفه بعد القراءة</div>';
+    items.forEach(function(it, idx){
+      const tp = it.type || 'info';
+      const ic = tp === 'ok' ? '✓' : tp === 'warn' ? '!' : tp === 'err' ? '✕' : tp === 'sync' ? '↻' : 'i';
+      const cleanMsg = String(it.msg || '').replace(/^[\s✔✓☑✅ℹ⚠❌✖↻🔄�️]+/g,'').replace(/[\s✔✓�️]+$/g,'').trim();
       const row = document.createElement('div');
-      row.className = 'bs-ns-item';
+      row.className = 'bs-ns-item ' + tp;
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('aria-label', 'حذف التنبيه بعد القراءة');
+      row.style.animationDelay = Math.min(idx * 16, 120) + 'ms';
       row.innerHTML =
-        '<span class="text-sm leading-tight">' + (ICONS[it.type] || 'ℹ️') + '</span>' +
-        '<div class="bs-ni-txt"><div></div><div class="bs-ni-meta"></div></div>';
-      row.querySelector('.bs-ni-txt > div').textContent = it.msg;
+        '<span class="bs-ni-ic" aria-hidden="true">' + ic + '</span>' +
+        '<div class="bs-ni-txt"><div></div><div class="bs-ni-meta"></div></div>' +
+        '<span class="bs-ni-del" aria-hidden="true">✕</span>';
+      row.querySelector('.bs-ni-txt > div').textContent = cleanMsg;
       row.querySelector('.bs-ni-meta').textContent = (it.src ? it.src + ' • ' : '') + fmtTime(it.ts);
+      const dismiss = function(){
+        if (row.classList.contains('dismissing')) return;
+        row.classList.add('dismissing');
+        setTimeout(function(){
+          const pos = log.indexOf(it);
+          if (pos >= 0) log.splice(pos, 1);
+          saveLog(); updateBadge(); renderLog();
+        }, 180);
+      };
+      row.addEventListener('click', dismiss);
+      row.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismiss(); } });
       box.appendChild(row);
     });
   }

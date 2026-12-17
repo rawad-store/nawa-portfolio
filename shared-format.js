@@ -137,3 +137,75 @@
     window.escapeHtml = window.mfEscHtml;
   }
 })();
+
+
+/* مزامنة وتنقية موحدة للبيانات المشتركة (التدفقات + لقطة اليوم + التضخم) */
+(function(){
+  'use strict';
+  if (window.__mfUnifiedSyncV41) return;
+  window.__mfUnifiedSyncV41 = true;
+
+  function safeJsonParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+  }
+
+  window.mfGetUnifiedInflation = function() {
+    var autoInf = safeJsonParse(localStorage.getItem('mf_inf_auto_v1'), null);
+    var wlt = safeJsonParse(localStorage.getItem('wlt1'), null);
+    var macroInf = wlt && wlt.allocAuto && wlt.allocAuto.macro ? Number(wlt.allocAuto.macro.egyptInf) : NaN;
+    var autoRate = autoInf ? Number(autoInf.rate) : NaN;
+    if (Number.isFinite(autoRate) && autoRate > 0) return { rate: autoRate, source: autoInf.src || 'auto', year: autoInf.year || '' };
+    if (Number.isFinite(macroInf) && macroInf > 0) return { rate: macroInf, source: 'macro', year: (wlt.allocAuto.macro.asOf || '').slice(0, 4) };
+    return null;
+  };
+
+  window.mfReconcileSuiteData = function() {
+    try {
+      // 1. Reconcile today's mf_daily_companion_v1 with latest wlt1 snapshot & basira total
+      var wlt = safeJsonParse(localStorage.getItem('wlt1'), null);
+      var bs = safeJsonParse(localStorage.getItem('basira_egx_state_v1'), null);
+      if (wlt && Array.isArray(wlt.snaps) && wlt.snaps.length) {
+        var latest = wlt.snaps[wlt.snaps.length - 1];
+        if (latest && latest.d && Number(latest.t) > 0) {
+          var compList = safeJsonParse(localStorage.getItem('mf_daily_companion_v1'), []);
+          if (!Array.isArray(compList)) compList = [];
+          var bsMv = 0;
+          if (bs && Array.isArray(bs.holdings)) {
+            bsMv = bs.holdings.reduce(function(acc, h){ return acc + (Number(h.qty)||0) * (Number(h.price)||0); }, 0);
+          }
+          var bsCash = (bs && bs.capital && Number(bs.capital.cash)) || 0;
+          var bsTotal = Math.round(bsMv + bsCash);
+          var c = latest.comp || {};
+          var entry = compList.find(function(x){ return x && x.date === latest.d; });
+          if (entry && Math.abs((Number(entry.mfTotal)||0) - Math.round(latest.t)) > 1) {
+            entry.mfTotal = Math.round(latest.t);
+            if (bsTotal > 0) { entry.bsTotal = bsTotal; entry.bsMv = Math.round(bsMv); }
+            if (Number(c.gold) > 0) entry.mfGold = Math.round(c.gold);
+            if (Number(c.cash) > 0) entry.mfCash = Math.round(c.cash);
+            if (Number(c.cert) > 0) entry.mfCert = Math.round(c.cert);
+            localStorage.setItem('mf_daily_companion_v1', JSON.stringify(compList.slice(-365)));
+          }
+        }
+      }
+
+      // 2. Keep flows keys aligned with the richest non-empty flows list (basira is primary source)
+      var bsFlows = (bs && Array.isArray(bs.flows)) ? bs.flows : [];
+      var uFlows = safeJsonParse(localStorage.getItem('u_flows_v1'), []);
+      var mFlows = safeJsonParse(localStorage.getItem('mf_egx_flows_v1'), []);
+      var best = [bsFlows, uFlows, mFlows].reduce(function(a, b){
+        return (Array.isArray(b) && b.length > a.length) ? b : a;
+      }, []);
+      if (best.length > 0) {
+        var bestJson = JSON.stringify(best);
+        if (Array.isArray(uFlows) && uFlows.length < best.length) localStorage.setItem('u_flows_v1', bestJson);
+        if (Array.isArray(mFlows) && mFlows.length < best.length) localStorage.setItem('mf_egx_flows_v1', bestJson);
+      }
+    } catch (_) {}
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(window.mfReconcileSuiteData, 800); });
+  } else {
+    setTimeout(window.mfReconcileSuiteData, 800);
+  }
+})();

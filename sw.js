@@ -1,10 +1,11 @@
-/* بصيرة PWA — Service Worker v158 (موحّد)
+/* بصيرة PWA — Service Worker v161 (موحّد)
    Stale-While-Revalidate لواجهة التطبيق + Cache-First لمكتبات CDN والخطوط + fallback آمن */
-const SW_VERSION = 'v158';
-const CACHE_NAME = 'basira-egx-shell-v158';
+const SW_VERSION = 'v161';
+const CACHE_NAME = 'basira-egx-shell-v161';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
-const SHELL_PATHS = ['./', './index.html', './shared-format.js', './manifest.webmanifest'];
+const SHELL_PATHS = ['./', './index.html', './shared-format.js',
+  './basira-styles.css', './manifest.webmanifest'];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);
 const CDN_URLS = [
   'https://cdn.tailwindcss.com/3.4.17',

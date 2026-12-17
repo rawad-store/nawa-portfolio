@@ -1,6 +1,7 @@
-/* بصيرة PWA — Service Worker v132 — مزامنة رأس المال والرسوم والتوزيعات، حاسبة تخفيف التركّز، شريط تحديث PWA وشارة الربط مع محفظتي
+/* بصيرة PWA — Service Worker v135 — نظام التنبيهات الموحد، حالة الاتصال، دورة التحديث، والمزامنة التلقائية
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const CACHE_NAME = 'basira-egx-shell-v132-clean';
+const SW_VERSION = 'v135';
+const CACHE_NAME = 'basira-egx-shell-v135-clean';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
@@ -11,9 +12,26 @@ const CDN_URLS = [
 ];
 const MAX_ENTRIES = 70;
 
+async function notifyClients(msg) {
+  try {
+    const clients = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+    for (const c of clients) {
+      try { c.postMessage(Object.assign({ version: SW_VERSION, ts: Date.now() }, msg)); } catch (_) {}
+    }
+  } catch (_) {}
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (data.type === 'GET_VERSION') {
+    const payload = { type: 'SW_VERSION', version: SW_VERSION, cacheName: CACHE_NAME, ts: Date.now() };
+    if (event.source && typeof event.source.postMessage === 'function') {
+      try { event.source.postMessage(payload); } catch (_) {}
+    } else {
+      event.waitUntil(notifyClients(payload));
+    }
   }
 });
 
@@ -30,11 +48,13 @@ async function trimCache(cache) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    notifyClients({ type: 'SW_UPDATE_DOWNLOADING' })
+      .then(() => caches.open(CACHE_NAME))
       .then((cache) => Promise.allSettled([
         ...SHELL_URLS.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)),
         ...CDN_URLS.map((u) => cache.add(new Request(u, { mode: 'cors' })).catch(() => null))
       ]))
+      .then(() => notifyClients({ type: 'SW_UPDATE_READY' }))
       .then(() => self.skipWaiting())
   );
 });
@@ -44,6 +64,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('basira-egx-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => notifyClients({ type: 'SW_ACTIVATED' }))
   );
 });
 
@@ -66,8 +87,19 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.status === 200 && !res.headers.has('Content-Range')) {
             const copy = res.clone();
+            const newEtag = res.headers.get('etag') || '';
+            const newLen = res.headers.get('content-length') || '';
             event.waitUntil(
-              caches.open(CACHE_NAME).then((c) => c.put(req, copy).then(() => trimCache(c))).catch(() => {})
+              caches.open(CACHE_NAME).then(async (c) => {
+                const prev = await c.match(req);
+                const prevEtag = prev ? (prev.headers.get('etag') || '') : '';
+                const prevLen = prev ? (prev.headers.get('content-length') || '') : '';
+                await c.put(req, copy);
+                await trimCache(c);
+                if (prev && ((newEtag && prevEtag && newEtag !== prevEtag) || (newLen && prevLen && newLen !== prevLen))) {
+                  notifyClients({ type: 'SW_SHELL_REFRESHED', url: req.url });
+                }
+              }).catch(() => {})
             );
           }
           return res;

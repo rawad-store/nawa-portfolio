@@ -1,16 +1,16 @@
-/* بصيرة PWA — Service Worker v139 — نظام التنبيهات الموحد، حالة الاتصال، دورة التحديث، والمزامنة التلقائية
-   Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const SW_VERSION = 'v157';
-const CACHE_NAME = 'basira-egx-shell-v156-clean';
+/* بصيرة PWA — Service Worker v158 (موحّد)
+   Stale-While-Revalidate لواجهة التطبيق + Cache-First لمكتبات CDN والخطوط + fallback آمن */
+const SW_VERSION = 'v158';
+const CACHE_NAME = 'basira-egx-shell-v158';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
-const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];
+const SHELL_PATHS = ['./', './index.html', './shared-format.js', './manifest.webmanifest'];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE_URL).href);
 const CDN_URLS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'
 ];
-const MAX_ENTRIES = 70;
+const MAX_ENTRIES = 80;
 
 async function notifyClients(msg) {
   try {
@@ -55,14 +55,15 @@ self.addEventListener('install', (event) => {
         ...CDN_URLS.map((u) => cache.add(new Request(u, { mode: 'cors' })).catch(() => null))
       ]))
       .then(() => notifyClients({ type: 'SW_UPDATE_READY' }))
-      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('basira-egx-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k.startsWith('basira-egx-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
       .then(() => notifyClients({ type: 'SW_ACTIVATED' }))
   );
@@ -71,8 +72,9 @@ self.addEventListener('activate', (event) => {
 function isBasiraShell(req, url) {
   if (url.origin !== self.location.origin) return false;
   if (!url.pathname.startsWith(SCOPE_PATH)) return false;
-  const decoded = decodeURIComponent(url.pathname);
-  return req.mode === 'navigate' || url.pathname.endsWith('index.html') || decoded.endsWith('بصيرة.html');
+  let decoded = url.pathname;
+  try { decoded = decodeURIComponent(url.pathname); } catch (_) {}
+  return req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('/') || decoded.endsWith('بصيرة.html');
 }
 
 self.addEventListener('fetch', (event) => {
@@ -83,7 +85,10 @@ self.addEventListener('fetch', (event) => {
   if (isBasiraShell(req, url)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (c) => {
-        const cached = (await c.match(req)) || (await c.match(url.pathname)) || null;
+        const cached =
+          (await c.match(req, { ignoreSearch: true })) ||
+          (await c.match(url.pathname, { ignoreSearch: true })) ||
+          null;
         const netPromise = fetch(req).then((res) => {
           if (res && res.status === 200 && !res.headers.has('Content-Range')) {
             const copy = res.clone();
@@ -91,8 +96,9 @@ self.addEventListener('fetch', (event) => {
             const newLen = res.headers.get('content-length') || '';
             const prevEtag = cached ? (cached.headers.get('etag') || '') : '';
             const prevLen = cached ? (cached.headers.get('content-length') || '') : '';
+            const cleanUrl = new URL(url.pathname, url.origin).href;
             event.waitUntil(
-              c.put(req, copy).then(() => trimCache(c)).then(() => {
+              c.put(cleanUrl, copy).then(() => trimCache(c)).then(() => {
                 if (cached && ((newEtag && prevEtag && newEtag !== prevEtag) || (newLen && prevLen && newLen !== prevLen))) {
                   notifyClients({ type: 'SW_SHELL_REFRESHED', url: req.url });
                 }
@@ -105,7 +111,10 @@ self.addEventListener('fetch', (event) => {
           event.waitUntil(netPromise);
           return cached;
         }
-        return (await netPromise) || (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
+        return (await netPromise) ||
+          (await c.match('./index.html')) ||
+          (await c.match('./')) ||
+          Response.error();
       })
     );
     return;
@@ -129,7 +138,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin && url.pathname.startsWith(SCOPE_PATH)) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+      caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req).then((res) => {
         if (res && res.status === 200 && !res.headers.has('Content-Range')) {
           const copy = res.clone();
           event.waitUntil(

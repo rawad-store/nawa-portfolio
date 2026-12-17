@@ -621,6 +621,9 @@ section,.card,.panel,.kpi{overflow-anchor:none !important}
   }
 }
 </style>
+<style id="suite-v28-datetime-ltr">
+input[type="date"],input[type="time"],input[type="datetime-local"]{direction:ltr;text-align:right;unicode-bidi:isolate}
+</style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">
@@ -2126,7 +2129,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
     // Smart Basira alerts (once per day): low brokerage cash & concentration > limitPct
     try {
       if (typeof state !== 'undefined' && Array.isArray(state.holdings) && state.holdings.length) {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = ((_d)=>new Date(_d.getTime()-6e4*_d.getTimezoneOffset()).toISOString().slice(0,10))(new Date());
         const sKey = 'bs_smart_alerts_day_v1';
         let seen = {};
         try {
@@ -2296,7 +2299,7 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
         checksum: cs,
         data: data
       };
-      const stamp = new Date(now).toISOString().slice(0, 10);
+      const stamp = ((_d)=>new Date(_d.getTime()-6e4*_d.getTimezoneOffset()).toISOString().slice(0,10))(new Date(now));
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2403,5 +2406,62 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
 })();
 </script>
 
+<script id="suite-v29-datetime-dmy">
+(function(){
+  if(window.__mfDtDmyV29)return;window.__mfDtDmyV29=true;
+  var LRI='\u2066',PDI='\u2069';
+  var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,CODE:1,PRE:1,NOSCRIPT:1};
+  var RE_ISO=/(?<![\u2066\d])(\d{4})[-\/](\d{2})[-\/](\d{2})(?![\u2069\d])/g;
+  var RE_DMY=/(?<![\u2066\d])(\d{2})-(\d{2})-(\d{4})(?![\u2069\d])/g;
+  var RE_TIME=/(?<![\u2066\d])(\d{1,2}:\d{2}(?::\d{2})?)(?![\u2069\d])/g;
+  var pending=false;
+  function convertText(s){
+    var ns=s.replace(RE_ISO,LRI+'$3/$2/$1'+PDI);
+    ns=ns.replace(RE_DMY,LRI+'$1/$2/$3'+PDI);
+    ns=ns.replace(RE_TIME,function(m,t,off,str){
+      // Skip if already wrapped in LRI/PDI
+      if(off>0&&str.charAt(off-1)===LRI)return m;
+      return LRI+t+PDI;
+    });
+    return ns;
+  }
+  function scan(root){
+    if(!root)return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
+    while((n=w.nextNode())){
+      var pe=n.parentElement;
+      if(!pe||SKIP[pe.tagName])continue;
+      var s=n.nodeValue;
+      if(!s||!/\d{2}[:\/-]\d{2}/.test(s))continue;
+      if(s.indexOf(LRI)!==-1&&!/\d{4}[-\/]\d{2}[-\/]\d{2}/.test(s)&&!/\d{2}-\d{2}-\d{4}/.test(s))continue;
+      var ns=convertText(s);
+      if(ns!==s)n.nodeValue=ns;
+    }
+  }
+  function sched(){
+    if(pending)return;pending=true;
+    var run=function(){pending=false;try{scan(document.body)}catch(_){}};
+    if(window.requestIdleCallback)requestIdleCallback(run,{timeout:350});
+    else setTimeout(run,60);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sched,{once:true});
+  else sched();
+  try{
+    var mo=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='childList'&&m.addedNodes&&m.addedNodes.length){sched();return}
+        if(m.type==='characterData'){
+          var nv=m.target&&m.target.nodeValue;
+          if(nv&&(/\d{4}[-\/]\d{2}[-\/]\d{2}/.test(nv)||/\d{2}-\d{2}-\d{4}/.test(nv)||(nv.indexOf(LRI)===-1&&/\d{1,2}:\d{2}/.test(nv)))){sched();return}
+        }
+      }
+    });
+    var attach=function(){if(document.body)mo.observe(document.body,{childList:true,subtree:true,characterData:true})};
+    if(document.body)attach();
+    else document.addEventListener('DOMContentLoaded',attach,{once:true});
+  }catch(_){}
+})();
+</script>
 </body>
 </html>

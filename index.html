@@ -2317,5 +2317,72 @@ window.__bsExtractPdfText=async function(t){const n=await async function(){retur
   }
 })();
 </script>
+
+<style id="bsHeaderWrapFix">
+@media (max-width: 480px){
+  header h1, #hdrTitle{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    gap:4px!important;
+    row-gap:5px!important;
+  }
+  #bsHubLinkBtn, #bsDailyLinkBtn{
+    margin-inline-start:0!important;
+    font-size:10px!important;
+    padding:2px 7px!important;
+  }
+}
+</style>
+<script id="bsLiveFlowsSyncFix">
+(function(){
+  'use strict';
+  function syncFlowsFromMahfazati(){
+    try{
+      if(typeof loadState !== 'function' || typeof renderAll !== 'function') return;
+      const mf = JSON.parse(localStorage.getItem('mf_egx_flows_v1') || 'null');
+      const uf = JSON.parse(localStorage.getItem('u_flows_v1') || 'null');
+      const hasSrc = (Array.isArray(mf) && mf.length > 0) || (Array.isArray(uf) && uf.length > 0);
+      if(!hasSrc) return;
+      const curLen = (window.state && Array.isArray(window.state.flows)) ? window.state.flows.length : 0;
+      const latestSrc = (Array.isArray(mf) && mf.length ? mf[mf.length-1].date : '') || (Array.isArray(uf) && uf.length ? uf[uf.length-1].date : '');
+      const latestCur = (window.state && Array.isArray(window.state.flows) && window.state.flows.length) ? window.state.flows[window.state.flows.length-1].date : '';
+      if(curLen === 0 || (latestSrc && latestSrc > latestCur)){
+        const next = loadState();
+        if(next && Array.isArray(next.flows) && next.flows.length){
+          window.state = next;
+          if(typeof state !== 'undefined') state = next;
+          renderAll();
+        }
+      }
+    }catch(_){}
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(syncFlowsFromMahfazati, 250); });
+  } else {
+    setTimeout(syncFlowsFromMahfazati, 250);
+  }
+  window.addEventListener('focus', syncFlowsFromMahfazati);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') syncFlowsFromMahfazati();
+  });
+  document.addEventListener('click', function(e){
+    const btn = e.target && e.target.closest ? e.target.closest('[data-tab="flows"]') : null;
+    if(btn) setTimeout(syncFlowsFromMahfazati, 80);
+  });
+  if('BroadcastChannel' in window){
+    try{
+      const bc = new BroadcastChannel('mf_basira_sync_v1');
+      bc.addEventListener('message', function(ev){
+        const k = ev && ev.data ? ev.data.key : '';
+        if(k === 'mf_egx_flows_v1' || k === 'u_flows_v1' || (ev.data && ev.data.type === 'UNIFIED_RESTORE')){
+          setTimeout(syncFlowsFromMahfazati, 120);
+        }
+      });
+    }catch(_){}
+  }
+})();
+</script>
+
 </body>
 </html>

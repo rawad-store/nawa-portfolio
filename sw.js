@@ -1,7 +1,7 @@
 /* بصيرة PWA — Service Worker v139 — نظام التنبيهات الموحد، حالة الاتصال، دورة التحديث، والمزامنة التلقائية
    Network-first for app shell, Stale-While-Revalidate for pinned CDNs, resilient offline fallback */
-const SW_VERSION = 'v147';
-const CACHE_NAME = 'basira-egx-shell-v147-clean';
+const SW_VERSION = 'v148';
+const CACHE_NAME = 'basira-egx-shell-v148-clean';
 const BASE_URL = new URL('./', self.location.href);
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const SHELL_PATHS = ['./', './index.html', './manifest.webmanifest'];

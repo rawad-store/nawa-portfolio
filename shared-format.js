@@ -508,3 +508,424 @@
     return origClick.call(a);
   };
 })();
+
+/* === MF_UNIFIED_GEMINI_V1 === */
+(function(){
+  'use strict';
+  if (window.mfGemini && window.mfGemini.__v === 1) return;
+
+  var KEY_STORE   = 'mf_daily_ai_key_v1';
+  var MODEL_STORE = 'mf_daily_ai_model_v1';
+  var CACHE_STORE = 'mf_ai_page_cache_v1';
+  var DAILY_LAST  = 'mf_daily_ai_last_v1';
+  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-3-pro-preview'];
+
+  function safeGet(k){ try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function safeSet(k, v){ try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+  function safeJson(k){
+    var raw = safeGet(k);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (_) { return null; }
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function num(v){ var n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function round2(v){ return Math.round(num(v) * 100) / 100; }
+  function fmtNum(v, d){
+    return num(v).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+  function richNums(s){
+    return esc(s).replace(/(\d{4}-\d{2}(?:-\d{2})?)|([+-]?\d[\d,]*(?:\.\d+)?%)|([+-]?\d[\d,]*(?:\.\d+)?)/g, function(m){
+      return '<bdi dir="ltr">' + m + '</bdi>';
+    });
+  }
+
+  function getApiKey(){ return (safeGet(KEY_STORE) || '').trim(); }
+  function getModel(){ return (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; }
+  function getModelChain(){
+    var chosen = getModel();
+    var arr = [chosen].concat(DEFAULT_MODELS);
+    return arr.filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+  }
+  function getCache(){ return safeJson(CACHE_STORE) || {}; }
+  function setPageCache(pageId, payload){
+    var c = getCache();
+    c[pageId] = payload;
+    safeSet(CACHE_STORE, JSON.stringify(c));
+  }
+
+  function buildSuiteSnapshot(extra){
+    var wlt = safeJson('wlt1') || {};
+    var bs  = safeJson('basira_egx_state_v1') || {};
+    var flows = safeJson('u_flows_v1') || safeJson('mf_egx_flows_v1') || [];
+    var journal = safeJson('mf_journal_v1') || [];
+    var dailyLast = safeJson(DAILY_LAST) || null;
+    var today = (window.mfTodayISO ? window.mfTodayISO() : new Date().toISOString().slice(0, 10));
+
+    // Deterministic anchors to prevent arithmetic drift
+    var holdings = Array.isArray(bs.holdings) ? bs.holdings : [];
+    var eqTotal = 0;
+    var holdingRows = holdings.map(function(h){
+      var sh = num(h.shares != null ? h.shares : h.qty);
+      var px = num(h.price != null ? h.price : h.curPrice);
+      var avg = num(h.avgCost != null ? h.avgCost : h.avg);
+      var val = sh * px;
+      eqTotal += val;
+      var pnlPct = (avg > 0 && px > 0) ? round2(((px - avg) / avg) * 100) : null;
+      return {
+        sym: String(h.sym || h.symbol || ''),
+        shares: sh,
+        price: round2(px),
+        avgCost: round2(avg),
+        value: Math.round(val),
+        pnlPct: pnlPct
+      };
+    }).sort(function(a, b){ return b.value - a.value; });
+
+    holdingRows.forEach(function(r){
+      r.weightPct = eqTotal > 0 ? round2((r.value / eqTotal) * 100) : 0;
+      r.overCap30 = r.weightPct > 30;
+    });
+
+    var lastSnaps = Array.isArray(wlt.snaps) ? wlt.snaps.slice(-5) : [];
+    var lastSnap = lastSnaps.length ? lastSnaps[lastSnaps.length - 1] : null;
+    var latestFlow = Array.isArray(flows) && flows.length ? flows[flows.length - 1] : null;
+    var dueDate = wlt.due || '';
+    var daysToDue = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      daysToDue = Math.round((Date.parse(dueDate + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+    }
+
+    var jPending = Array.isArray(journal) ? journal.filter(function(x){ return !x.evaluated && x.status !== 'evaluated'; }).length : 0;
+
+    return {
+      today: today,
+      usdEgp: wlt.usd != null ? num(wlt.usd) : null,
+      goldOzUsd: wlt.oz != null ? num(wlt.oz) : null,
+      zakatDueDate: dueDate || null,
+      daysToZakatDue: daysToDue,
+      latestWealthSnap: lastSnap,
+      recentWealthSnaps: lastSnaps,
+      basiraHoldingsCount: holdingRows.length,
+      basiraEquityTotalEgp: Math.round(eqTotal),
+      basiraTopHoldings: holdingRows.slice(0, 10),
+      basiraCapsBreached: holdingRows.filter(function(r){ return r.overCap30; }).map(function(r){ return r.sym + ' (' + r.weightPct + '%)'; }),
+      basiraAlertsCount: Array.isArray(bs.alerts) ? bs.alerts.length : 0,
+      basiraAlerts: Array.isArray(bs.alerts) ? bs.alerts.slice(0, 8) : [],
+      egxFlowsSessions: Array.isArray(flows) ? flows.length : 0,
+      latestEgxFlow: latestFlow,
+      journalTotal: Array.isArray(journal) ? journal.length : 0,
+      journalPendingReview: jPending,
+      latestDailyAiVerdict: dailyLast && dailyLast.structured ? {
+        executiveVerdict: dailyLast.structured.executiveVerdict || '',
+        cautionNote: dailyLast.structured.cautionNote || ''
+      } : null,
+      pageContext: extra || {}
+    };
+  }
+
+  function buildSystemPrompt(pageLabel, focusPrompt){
+    return [
+      'أنت كبير محللي الثروة وإدارة المخاطر في منظومة (محفظتي + بصيرة + اليومي).',
+      'الصفحة الحالية: ' + pageLabel + '.',
+      'المهمة الأساسية: ' + (focusPrompt || 'تقديم قرارات وتوصيات وتنبيهات رقمية دقيقة وقابلة للتنفيذ فوراً.'),
+      'قواعد الدقة الإلزامية:',
+      '1) اعتمد حصراً على الأرقام الموجودة في JSON المرفق. ممنوع اختراع أو تقريب غير مبرر لأي سعر أو نسبة أو تاريخ أو رصيد.',
+      '2) إذا غاب رقم لازم لحكم معين، اذكر صراحةً أنه غير متاح واضبط مستوى الموثوقية على (متوسطة) أو (منخفضة).',
+      '3) اذكر في كل قرار: الإجراء المحدد، الرقم الدقيق (ج.م أو % أو عدد أسهم أو أيام)، والأثر المباشر على المخاطر والسيولة.',
+      '4) التزم بسقف تركز السهم الواحد (30%) وأولوية الالتزامات القريبة (الزكاة/الأقساط) قبل أي تعزيز هجومي.',
+      '5) اكتب بلغة عربية تنفيذية مهنية مباشرة ومختصرة بدون مقدمات أو حشو أو عبارات إنشائية.'
+    ].join('\n');
+  }
+
+  async function callStructured(opts){
+    var key = getApiKey();
+    if (!key) {
+      var noKey = new Error('لم يتم حفظ مفتاح Gemini بعد. افتح صفحة اليومي ← المحلل المالي الذكي الشامل لحفظه مرة واحدة وسيتفعل في كل الصفحات تلقائياً.');
+      noKey.code = 'NO_KEY';
+      throw noKey;
+    }
+    var snapshot = buildSuiteSnapshot(opts.extraContext || {});
+    var sysText = buildSystemPrompt(opts.pageLabel || opts.pageId || 'المنظومة', opts.focusPrompt || '');
+    var schema = {
+      type: 'OBJECT',
+      required: ['verdict', 'confidence', 'topDecisions', 'alerts', 'nextAction'],
+      properties: {
+        verdict: { type: 'STRING', description: 'حكم تنفيذي حاسم من 2 إلى 3 جمل يربط الأرقام الحقيقية مباشرة.' },
+        confidence: { type: 'STRING', enum: ['عالية', 'متوسطة', 'منخفضة'] },
+        topDecisions: {
+          type: 'ARRAY',
+          description: 'من 3 إلى 5 قرارات وتوصيات مرتبة حسب الأولوية القصوى.',
+          items: {
+            type: 'OBJECT',
+            required: ['priority', 'action', 'exactNumbers', 'rationale'],
+            properties: {
+              priority: { type: 'STRING', enum: ['عاجل الآن', 'مهم', 'مراقبة'] },
+              action: { type: 'STRING' },
+              exactNumbers: { type: 'STRING' },
+              rationale: { type: 'STRING' }
+            }
+          }
+        },
+        alerts: {
+          type: 'ARRAY',
+          description: 'من 1 إلى 4 تنبيهات مخاطر أو فرص دقيقة.',
+          items: {
+            type: 'OBJECT',
+            required: ['severity', 'title', 'trigger'],
+            properties: {
+              severity: { type: 'STRING', enum: ['عاجل', 'مهم', 'مراقبة'] },
+              title: { type: 'STRING' },
+              trigger: { type: 'STRING' }
+            }
+          }
+        },
+        nextAction: { type: 'STRING', description: 'أفضل خطوة عملية واحدة تالية للبدء الآن.' }
+      }
+    };
+
+    var chain = getModelChain();
+    var lastErr = null;
+    for (var i = 0; i < chain.length; i++) {
+      var modelName = chain[i];
+      try {
+        var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysText }] },
+            contents: [{ parts: [{ text: JSON.stringify(snapshot) }] }],
+            generationConfig: {
+              temperature: 0,
+              maxOutputTokens: 3072,
+              responseMimeType: 'application/json',
+              responseSchema: schema
+            }
+          })
+        });
+        var json = await res.json();
+        if (!res.ok) {
+          var err = new Error((json && json.error && json.error.message) || ('HTTP ' + res.status));
+          err.status = res.status;
+          if (res.status === 401 || res.status === 403) throw err;
+          lastErr = err;
+          continue;
+        }
+        var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
+          .map(function(p){ return p.text || ''; }).join('').trim();
+        if (!raw) { lastErr = new Error('رد فارغ من النموذج'); continue; }
+        var data = JSON.parse(raw);
+        var record = {
+          pageId: opts.pageId || 'suite',
+          model: modelName,
+          ts: new Date().toISOString(),
+          data: data
+        };
+        setPageCache(record.pageId, record);
+        return record;
+      } catch (e) {
+        if (e && (e.status === 401 || e.status === 403)) throw e;
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('تعذر الاتصال بـ Gemini حالياً');
+  }
+
+  function injectStyles(){
+    if (document.getElementById('mf-gemini-css')) return;
+    var st = document.createElement('style');
+    st.id = 'mf-gemini-css';
+    st.textContent = [
+      '.mfg-card{margin:14px 0;padding:14px;border-radius:18px;background:rgba(10,20,38,.88);border:1px solid rgba(56,189,248,.28);box-shadow:0 12px 30px rgba(0,0,0,.28);color:#e6eef9;font-family:inherit;direction:rtl;text-align:right;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}',
+      ':root[data-theme="light"] .mfg-card{background:#f8fbff;border-color:rgba(14,116,144,.25);color:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,.08)}',
+      '.mfg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}',
+      '.mfg-title{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0}',
+      '.mfg-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.35);white-space:nowrap}',
+      '.mfg-badge.warn{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.35)}',
+      '.mfg-sub{font-size:12px;opacity:.8;margin:0 0 10px;line-height:1.55}',
+      '.mfg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}',
+      '.mfg-btn{appearance:none;border:0;border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,opacity .15s}',
+      '.mfg-btn:active{transform:scale(.98)}',
+      '.mfg-btn.primary{background:linear-gradient(135deg,#22d3ee,#0ea5e9);color:#04121f;flex:1 1 170px;justify-content:center}',
+      '.mfg-btn.ghost{background:rgba(148,163,184,.14);color:inherit;border:1px solid rgba(148,163,184,.28)}',
+      '.mfg-btn:disabled{opacity:.6;cursor:wait}',
+      '.mfg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}',
+      '.mfg-box{padding:11px 12px;border-radius:13px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);min-width:0;overflow-wrap:anywhere;line-height:1.6;font-size:12.5px}',
+      ':root[data-theme="light"] .mfg-box{background:#ffffff;border-color:rgba(15,23,42,.1)}',
+      '.mfg-box.urg{border-right:3px solid #f43f5e}',
+      '.mfg-box.imp{border-right:3px solid #f59e0b}',
+      '.mfg-box.mon{border-right:3px solid #38bdf8}',
+      '.mfg-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:4px;background:rgba(56,189,248,.16);color:#7dd3fc}',
+      '.mfg-pill.urg{background:rgba(244,63,94,.18);color:#fda4af}',
+      '.mfg-pill.imp{background:rgba(245,158,11,.18);color:#fcd34d}',
+      ':root[data-theme="light"] .mfg-pill.urg{color:#be123c}',
+      ':root[data-theme="light"] .mfg-pill.imp{color:#b45309}',
+      ':root[data-theme="light"] .mfg-pill{color:#0369a1}',
+      '.mfg-meta{font-size:11px;opacity:.7;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}',
+      '.mfg-sec-h{font-size:12px;font-weight:800;margin:4px 0 2px;opacity:.92}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function renderRecord(box, record){
+    if (!record || !record.data) { box.innerHTML = ''; return; }
+    var d = record.data;
+    var confCls = d.confidence === 'عالية' ? '' : 'warn';
+    var tsTxt = '';
+    try { tsTxt = new Date(record.ts).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); } catch (_) {}
+    var html = [];
+    html.push('<div class="mfg-box">');
+    html.push('<div class="mfg-meta"><span class="mfg-badge ' + confCls + '">موثوقية: ' + esc(d.confidence || 'متوسطة') + '</span><bdi dir="ltr">' + esc(record.model || '') + (tsTxt ? ' · ' + esc(tsTxt) : '') + '</bdi></div>');
+    html.push('<div>' + richNums(d.verdict || '') + '</div>');
+    html.push('</div>');
+
+    if (Array.isArray(d.topDecisions) && d.topDecisions.length) {
+      html.push('<div class="mfg-sec-h">⚡ القرارات والتوصيات المرتبة بالأولوية</div>');
+      d.topDecisions.forEach(function(it, idx){
+        var p = String(it.priority || '');
+        var cls = /عاجل/.test(p) ? 'urg' : /مهم/.test(p) ? 'imp' : 'mon';
+        html.push('<div class="mfg-box ' + cls + '">');
+        html.push('<span class="mfg-pill ' + cls + '">' + esc(p) + '</span>');
+        html.push('<div><strong>' + (idx + 1) + '. ' + richNums(it.action || '') + '</strong></div>');
+        if (it.exactNumbers) html.push('<div style="opacity:.92"><strong>الأرقام:</strong> ' + richNums(it.exactNumbers) + '</div>');
+        if (it.rationale) html.push('<div style="opacity:.82">' + richNums(it.rationale) + '</div>');
+        html.push('</div>');
+      });
+    }
+
+    if (Array.isArray(d.alerts) && d.alerts.length) {
+      html.push('<div class="mfg-sec-h">🚨 تنبيهات المخاطر والفرص</div>');
+      d.alerts.forEach(function(al){
+        var sev = String(al.severity || '');
+        var cls = /عاجل/.test(sev) ? 'urg' : /مهم/.test(sev) ? 'imp' : 'mon';
+        html.push('<div class="mfg-box ' + cls + '">');
+        html.push('<span class="mfg-pill ' + cls + '">' + esc(sev) + '</span> ');
+        html.push('<strong>' + richNums(al.title || '') + '</strong>');
+        if (al.trigger) html.push('<div style="opacity:.85">' + richNums(al.trigger) + '</div>');
+        html.push('</div>');
+      });
+    }
+
+    if (d.nextAction) {
+      html.push('<div class="mfg-box mon"><strong>🎯 الخطوة التالية الأدق:</strong> ' + richNums(d.nextAction) + '</div>');
+    }
+    box.innerHTML = html.join('');
+  }
+
+  function recordToText(pageLabel, record){
+    if (!record || !record.data) return '';
+    var d = record.data;
+    var lines = ['🤖 تحليل Gemini الذكي — ' + pageLabel + ' (' + (record.model || '') + ')'];
+    lines.push('الموثوقية: ' + (d.confidence || ''));
+    lines.push('\nالخلاصة:\n' + (d.verdict || ''));
+    if (Array.isArray(d.topDecisions) && d.topDecisions.length) {
+      lines.push('\nالقرارات والتوصيات:');
+      d.topDecisions.forEach(function(it, i){
+        lines.push((i + 1) + '. [' + it.priority + '] ' + it.action + ' | الأرقام: ' + it.exactNumbers + ' | ' + it.rationale);
+      });
+    }
+    if (Array.isArray(d.alerts) && d.alerts.length) {
+      lines.push('\nالتنبيهات:');
+      d.alerts.forEach(function(al){
+        lines.push('- [' + al.severity + '] ' + al.title + ': ' + al.trigger);
+      });
+    }
+    if (d.nextAction) lines.push('\nالخطوة التالية: ' + d.nextAction);
+    return lines.join('\n');
+  }
+
+  function mountPanel(opts){
+    if (!opts || !opts.pageId) return null;
+    if (document.getElementById('mfGeminiCard-' + opts.pageId)) return document.getElementById('mfGeminiCard-' + opts.pageId);
+    injectStyles();
+
+    var card = document.createElement('section');
+    card.className = 'mfg-card';
+    card.id = 'mfGeminiCard-' + opts.pageId;
+    var hasKey = !!getApiKey();
+    var dailyHref = opts.dailyHref || './daily.html#secAi';
+
+    card.innerHTML = [
+      '<div class="mfg-head">',
+        '<div class="mfg-title">🤖 ' + esc(opts.title || 'المحلل المالي الذكي (Gemini)') + '</div>',
+        '<span class="mfg-badge ' + (hasKey ? '' : 'warn') + '" data-mfg-status>' + (hasKey ? 'Gemini تلقائي ✓' : 'مفتاح Gemini غير مربوط') + '</span>',
+      '</div>',
+      '<p class="mfg-sub">' + esc(opts.subtitle || 'يقرأ أرقام الصفحة والمنظومة الحية لإصدار قرارات وتوصيات وتنبيهات رقمية دقيقة بمستوى احترافي.') + '</p>',
+      '<div class="mfg-actions">',
+        '<button type="button" class="mfg-btn primary" data-mfg-run>✨ تحليل القرارات والتنبيهات الآن</button>',
+        '<button type="button" class="mfg-btn ghost" data-mfg-copy>📋 نسخ</button>',
+        (hasKey ? '' : '<a class="mfg-btn ghost" style="text-decoration:none" href="' + esc(dailyHref) + '">🔑 ربط المفتاح</a>'),
+      '</div>',
+      '<div class="mfg-body" data-mfg-out></div>'
+    ].join('');
+
+    var target = opts.targetSelector ? document.querySelector(opts.targetSelector) : null;
+    if (target) {
+      if (opts.position === 'before') target.parentNode.insertBefore(card, target);
+      else if (opts.position === 'after') target.parentNode.insertBefore(card, target.nextSibling);
+      else target.appendChild(card);
+    } else {
+      var host = document.querySelector('main') || document.body;
+      host.appendChild(card);
+    }
+
+    var outEl = card.querySelector('[data-mfg-out]');
+    var runBtn = card.querySelector('[data-mfg-run]');
+    var copyBtn = card.querySelector('[data-mfg-copy]');
+    var badgeEl = card.querySelector('[data-mfg-status]');
+    var lastRec = getCache()[opts.pageId] || null;
+    if (lastRec) renderRecord(outEl, lastRec);
+
+    runBtn.addEventListener('click', async function(){
+      var keyNow = getApiKey();
+      badgeEl.className = 'mfg-badge ' + (keyNow ? '' : 'warn');
+      badgeEl.textContent = keyNow ? 'Gemini تلقائي ✓' : 'مفتاح Gemini غير مربوط';
+      runBtn.disabled = true;
+      var oldTxt = runBtn.textContent;
+      runBtn.textContent = '⏳ جارٍ التحليل الرقمي...';
+      try {
+        var extra = (typeof opts.buildExtraContext === 'function') ? (opts.buildExtraContext() || {}) : {};
+        var rec = await callStructured({
+          pageId: opts.pageId,
+          pageLabel: opts.pageLabel || opts.title || opts.pageId,
+          focusPrompt: opts.focusPrompt || '',
+          extraContext: extra
+        });
+        lastRec = rec;
+        renderRecord(outEl, rec);
+      } catch (e) {
+        outEl.innerHTML = '<div class="mfg-box urg">' + esc((e && e.message) || 'تعذر تشغيل التحليل حالياً') + '</div>';
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = oldTxt;
+      }
+    });
+
+    copyBtn.addEventListener('click', async function(){
+      var txt = recordToText(opts.pageLabel || opts.title || opts.pageId, lastRec);
+      if (!txt) { copyBtn.textContent = 'لا يوجد تحليل بعد'; setTimeout(function(){ copyBtn.textContent = '📋 نسخ'; }, 1600); return; }
+      try {
+        await navigator.clipboard.writeText(txt);
+        copyBtn.textContent = '✓ تم النسخ';
+      } catch (_) {
+        copyBtn.textContent = 'انسخ يدوياً';
+      }
+      setTimeout(function(){ copyBtn.textContent = '📋 نسخ'; }, 1800);
+    });
+
+    return card;
+  }
+
+  window.mfGemini = {
+    __v: 1,
+    hasKey: function(){ return !!getApiKey(); },
+    getModel: getModel,
+    buildSuiteSnapshot: buildSuiteSnapshot,
+    callStructured: callStructured,
+    mountPanel: mountPanel,
+    getPageCache: function(pageId){ return getCache()[pageId] || null; }
+  };
+})();

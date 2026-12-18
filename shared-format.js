@@ -370,7 +370,19 @@
   function downloadJson(obj, name){
     var text = (typeof obj === 'string') ? obj : JSON.stringify(obj, null, 2);
     var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    // On Android Chrome / PWA WebView, blob: downloads frequently fail with "Failed - Network error".
+    // Using a UTF-8 data: URI for backups <= 1.5MB bypasses the Chromium DownloadManager blob bug.
+    var useDataUrl = isAndroid && text.length < 1500000;
+    var url = '';
+    try {
+      url = useDataUrl
+        ? ('data:application/json;charset=utf-8,' + encodeURIComponent(text))
+        : URL.createObjectURL(blob);
+    } catch (_) {
+      url = URL.createObjectURL(blob);
+      useDataUrl = false;
+    }
     var a = document.createElement('a');
     a.href = url;
     a.download = name;
@@ -378,8 +390,11 @@
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    setTimeout(function(){ try { a.remove(); } catch (_) {} }, 1200);
-    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+    setTimeout(function(){ try { a.remove(); } catch (_) {} }, 2500);
+    if (!useDataUrl) {
+      // Keep blob URL alive long enough for mobile download managers
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (_) {} }, 300000);
+    }
     return blob;
   }
   function copyText(text){
@@ -411,5 +426,85 @@
     buildPayload: buildPayload,
     downloadJson: downloadJson,
     copyText: copyText
+  };
+})();
+
+
+/* إصلاح شامل لتنزيل ملفات JSON/CSV/ICS على Chrome أندرويد (يمنع Failed - Network error و 1 download failed) — v47 */
+(function(){
+  'use strict';
+  if (window.__mfAndroidDlFixV47) return;
+  window.__mfAndroidDlFixV47 = true;
+
+  var isAndroid = /Android/i.test((navigator && navigator.userAgent) || '');
+  if (!isAndroid || typeof HTMLAnchorElement === 'undefined') return;
+
+  var origClick = HTMLAnchorElement.prototype.click;
+  var blobMap = new Map();
+
+  // Track every created Blob URL so we can convert to a clean data: URI synchronously on click
+  if (window.URL && typeof URL.createObjectURL === 'function') {
+    var origCreate = URL.createObjectURL.bind(URL);
+    var origRevoke = URL.revokeObjectURL ? URL.revokeObjectURL.bind(URL) : null;
+    URL.createObjectURL = function(obj){
+      var u = origCreate(obj);
+      try {
+        if (obj && typeof Blob !== 'undefined' && obj instanceof Blob) {
+          blobMap.set(u, obj);
+          // Cap map size to prevent memory leaks
+          if (blobMap.size > 25) {
+            var firstKey = blobMap.keys().next().value;
+            blobMap.delete(firstKey);
+          }
+        }
+      } catch (_) {}
+      return u;
+    };
+    if (origRevoke) {
+      URL.revokeObjectURL = function(u){
+        setTimeout(function(){
+          try { blobMap.delete(u); } catch (_) {}
+          try { origRevoke(u); } catch (_) {}
+        }, 120000);
+      };
+    }
+  }
+
+  HTMLAnchorElement.prototype.click = function(){
+    var a = this;
+    try {
+      var href = a.getAttribute('href') || a.href || '';
+      var hasDl = a.hasAttribute('download');
+      if (hasDl && typeof href === 'string' && href.indexOf('blob:') === 0 && !a.__mfConverted) {
+        var blob = blobMap.get(href);
+        if (blob && blob.size > 0 && blob.size < 1500000 && typeof FileReader !== 'undefined') {
+          var fname = a.getAttribute('download') || 'backup.json';
+          var reader = new FileReader();
+          reader.onload = function(){
+            try {
+              var na = document.createElement('a');
+              na.href = reader.result;
+              na.download = fname;
+              na.rel = 'noopener';
+              na.style.display = 'none';
+              na.__mfConverted = true;
+              document.body.appendChild(na);
+              origClick.call(na);
+              setTimeout(function(){ try { na.remove(); } catch (_) {} }, 3000);
+            } catch (_) {
+              a.__mfConverted = true;
+              origClick.call(a);
+            }
+          };
+          reader.onerror = function(){
+            a.__mfConverted = true;
+            origClick.call(a);
+          };
+          reader.readAsDataURL(blob);
+          return;
+        }
+      }
+    } catch (_) {}
+    return origClick.call(a);
   };
 })();

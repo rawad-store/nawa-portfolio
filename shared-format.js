@@ -509,10 +509,10 @@
   };
 })();
 
-/* === MF_UNIFIED_GEMINI_V2 === */
+/* === MF_UNIFIED_GEMINI_V3 === */
 (function(){
   'use strict';
-  if (window.mfGemini && window.mfGemini.__v === 2) return;
+  if (window.mfGemini && window.mfGemini.__v === 3) return;
 
   var KEY_STORE   = 'mf_daily_ai_key_v1';
   var MODEL_STORE = 'mf_daily_ai_model_v1';
@@ -1000,7 +1000,7 @@
       '.mfg-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.35);white-space:nowrap}',
       '.mfg-badge.warn{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.35)}',
       '.mfg-sub{font-size:12px;opacity:.82;margin:0 0 10px;line-height:1.55}',
-      '.mfg-q{width:100%;box-sizing:border-box;min-height:48px;max-height:120px;resize:vertical;border-radius:12px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.55);color:inherit;padding:9px 11px;font-size:12.5px;font-family:inherit;margin-bottom:8px;outline:none}',
+      '.mfg-q{width:100%;box-sizing:border-box;min-height:72px;max-height:140px;line-height:1.5;resize:vertical;border-radius:12px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.55);color:inherit;padding:9px 11px;font-size:12.5px;font-family:inherit;margin-bottom:8px;outline:none}',
       '.mfg-q:focus{border-color:#22d3ee}',
       ':root[data-theme="light"] .mfg-q,body.light-mode .mfg-q{background:#ffffff;border-color:rgba(15,23,42,.16)}',
       '.mfg-files{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
@@ -1251,8 +1251,198 @@
     return card;
   }
 
+
+  /* === MF_INLINE_AI_BRIDGE_V3 === */
+  var INLINE_CACHE_KEY = 'mf_ai_inline_cache_v1';
+  var INLINE_PATTERNS = [
+    'معنى هذه الأرقام',
+    'التوصيات العملية بناءً على التدفقات',
+    'خلاصة آخر',
+    'ملخص الذكاء الاصطناعي التنفيذي',
+    'قرار الذهب',
+    'مساعد خفض التركّز',
+    'مُوزّع السيولة الذكي',
+    'مُختبر القرار الكمي',
+    'الخلاصة التنفيذية',
+    'توصيات إعادة التوازن',
+    'التنبيهات والتوصيات'
+  ];
+
+  function getInlineCache(){ return safeJson(INLINE_CACHE_KEY) || {}; }
+  function setInlineCache(k, v){
+    var c = getInlineCache();
+    c[k] = v;
+    safeSet(INLINE_CACHE_KEY, JSON.stringify(c));
+  }
+
+  function injectInlineCss(){
+    if (document.getElementById('mf-gemini-inl-css')) return;
+    var st = document.createElement('style');
+    st.id = 'mf-gemini-inl-css';
+    st.textContent = ".mfg-inl-wrap{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(56,189,248,.28);direction:rtl;text-align:right}\n.mfg-inl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}\n.mfg-inl-btn{appearance:none;border:1px solid rgba(34,211,238,.45);background:linear-gradient(135deg,rgba(14,165,233,.22),rgba(20,184,166,.22));color:#7dd3fc;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;transition:transform .12s,opacity .15s}\n:root[data-theme=\"light\"] .mfg-inl-btn,body.light-mode .mfg-inl-btn{background:linear-gradient(135deg,#e0f2fe,#ccfbf1);border-color:rgba(2,132,199,.35);color:#0369a1}\n.mfg-inl-btn:active{transform:scale(.97)}\n.mfg-inl-btn:disabled{opacity:.6;cursor:wait}\n.mfg-inl-tag{font-size:10px;opacity:.7;font-weight:600}\n.mfg-inl-out{margin-top:8px;padding:10px 11px;border-radius:12px;background:rgba(15,23,42,.62);border:1px solid rgba(34,211,238,.26);font-size:12px;line-height:1.58;overflow-wrap:anywhere}\n:root[data-theme=\"light\"] .mfg-inl-out,body.light-mode .mfg-inl-out{background:#f0f9ff;border-color:rgba(2,132,199,.25);color:#0f172a}\n.mfg-inl-out div+div{margin-top:5px}";
+    document.head.appendChild(st);
+  }
+
+  async function askInline(cardTitle, cardText){
+    var key = getApiKey();
+    if (!key) {
+      var e0 = new Error('احفظ مفتاح Gemini أولاً من صفحة اليومي ← المحلل المالي الذكي الشامل ليعمل تلقائياً داخل كل التوصيات.');
+      e0.code = 'NO_KEY';
+      throw e0;
+    }
+    var snapshot = buildSuiteSnapshot({ inlineCardTitle: cardTitle });
+    var sys = [
+      'أنت كبير المحللين الماليين ومستشار إدارة المخاطر في منظومة (محفظتي + بصيرة + اليومي).',
+      'المطلوب: راجع هذه البطاقة المحددة فقط (' + cardTitle + ') وقارن أرقامها الثابتة بلقطة المحفظة الحية JSON.',
+      'أعطِ حكماً تنفيذياً أدق يصحح أي قصور (مثلاً: فرّق بين كاش التطبيق 38 ج.م والسيولة الحقيقية بعد الزكاة واحتياطي 3 أشهر عقار)، واذكر أي تنبيه مخاطر أو جودة بيانات (مثل قفزات السيولة غير الاعتيادية أو تجاوز سقف 30%).',
+      'اكتب بلغة عربية مهنية مباشرة ومختصرة بدون مقدمات.'
+    ].join('\n');
+    var prompt = 'عنوان البطاقة: ' + cardTitle + '\nمحتوى البطاقة الحالي:\n' + String(cardText || '').slice(0, 2600) + '\n\nبيانات المنظومة الحية (JSON):\n' + JSON.stringify(snapshot);
+    var schema = {
+      type: 'OBJECT',
+      required: ['verdict', 'bestDecision', 'riskAlert', 'confidence'],
+      properties: {
+        verdict: { type: 'STRING', description: 'حكم محسّن موجز من جملة أو جملتين.' },
+        bestDecision: { type: 'STRING', description: 'القرار التنفيذي الأدق بالأرقام المحددة.' },
+        riskAlert: { type: 'STRING', description: 'أهم تنبيه مخاطر أو دقة بيانات يجب الانتباه له.' },
+        confidence: { type: 'STRING', enum: ['عالية', 'متوسطة', 'منخفضة'] }
+      }
+    };
+    var chain = getModelChain();
+    var lastErr = null;
+    for (var i = 0; i < chain.length; i++) {
+      var mName = chain[i];
+      try {
+        var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mName) + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sys }] },
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0,
+              maxOutputTokens: 1024,
+              responseMimeType: 'application/json',
+              responseSchema: schema
+            }
+          })
+        });
+        var json = await res.json();
+        if (!res.ok) {
+          var err = new Error((json && json.error && json.error.message) || ('HTTP ' + res.status));
+          err.status = res.status;
+          if (res.status === 401 || res.status === 403) throw err;
+          lastErr = err;
+          continue;
+        }
+        var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
+          .map(function(p){ return p.text || ''; }).join('').trim();
+        if (!raw) { lastErr = new Error('رد فارغ'); continue; }
+        var rec = { model: mName, ts: new Date().toISOString(), data: JSON.parse(raw) };
+        setInlineCache(cardTitle, rec);
+        return rec;
+      } catch (e) {
+        if (e && (e.status === 401 || e.status === 403)) throw e;
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('تعذر الاتصال بـ Gemini حالياً');
+  }
+
+  function renderInline(outEl, rec){
+    if (!rec || !rec.data) { outEl.style.display = 'none'; outEl.innerHTML = ''; return; }
+    var d = rec.data;
+    outEl.style.display = 'block';
+    outEl.innerHTML = [
+      '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10.5px;opacity:.72"><span>موثوقية: ' + esc(d.confidence || 'متوسطة') + '</span><bdi dir="ltr">' + esc(rec.model || '') + '</bdi></div>',
+      '<div><strong>🎯 الحكم المحسّن:</strong> ' + richNums(d.verdict || '') + '</div>',
+      '<div><strong>⚡ القرار الأدق:</strong> ' + richNums(d.bestDecision || '') + '</div>',
+      '<div><strong>⚠️ تنبيه الدقة/المخاطر:</strong> ' + richNums(d.riskAlert || '') + '</div>'
+    ].join('');
+  }
+
+  function matchInlineHeading(text){
+    var t = String(text || '').trim();
+    if (!t || t.length > 90) return null;
+    for (var i = 0; i < INLINE_PATTERNS.length; i++) {
+      if (t.indexOf(INLINE_PATTERNS[i]) >= 0) return INLINE_PATTERNS[i];
+    }
+    return null;
+  }
+
+  function attachInlineBadges(){
+    injectInlineCss();
+    var cands = document.querySelectorAll('h2, h3, h4, .sec-t, .card-title, div.font-extrabold, div.font-bold, p.font-extrabold, p.font-bold');
+    for (var i = 0; i < cands.length; i++) {
+      var el = cands[i];
+      if (!el || el.closest('.mfg-card, .mfg-inl-wrap, button, a, nav, header, thead, tbody, tr')) continue;
+      var matched = matchInlineHeading(el.textContent);
+      if (!matched) continue;
+      var host = el.closest('.card-soft, .card, .panel, .sec, section, article, [class*="rounded-2xl"]') || el.parentElement;
+      if (!host || host.getAttribute('data-mfg-inline') === '1' || host.querySelector(':scope > .mfg-inl-wrap')) continue;
+      if (host.closest('.mfg-card')) continue;
+      host.setAttribute('data-mfg-inline', '1');
+
+      (function(cardHost, titleKey){
+        var wrap = document.createElement('div');
+        wrap.className = 'mfg-inl-wrap';
+        wrap.innerHTML = [
+          '<div class="mfg-inl-row">',
+            '<button type="button" class="mfg-inl-btn">✨ رأي المحلل الذكي</button>',
+            '<span class="mfg-inl-tag">Gemini · مربوط بمحفظتك الحية</span>',
+          '</div>',
+          '<div class="mfg-inl-out" style="display:none"></div>'
+        ].join('');
+        cardHost.appendChild(wrap);
+        var btn = wrap.querySelector('.mfg-inl-btn');
+        var out = wrap.querySelector('.mfg-inl-out');
+        var cached = getInlineCache()[titleKey];
+        if (cached) renderInline(out, cached);
+        btn.addEventListener('click', async function(ev){
+          ev.stopPropagation();
+          btn.disabled = true;
+          var old = btn.textContent;
+          btn.textContent = '⏳ جارٍ التحليل...';
+          try {
+            var cloneText = (cardHost.innerText || cardHost.textContent || '').replace(/✨ رأي المحلل الذكي[\s\S]*$/,'').trim();
+            var rec = await askInline(titleKey, cloneText);
+            renderInline(out, rec);
+            btn.textContent = '↻ تحديث التحليل';
+          } catch (err) {
+            out.style.display = 'block';
+            out.innerHTML = '<div style="color:#fda4af">' + esc((err && err.message) || 'تعذر تشغيل المحلل الذكي') + '</div>';
+            btn.textContent = old;
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      })(host, matched);
+    }
+  }
+
+  var __mfgScanTimer = null;
+  function scheduleInlineScan(){
+    if (__mfgScanTimer) return;
+    __mfgScanTimer = setTimeout(function(){
+      __mfgScanTimer = null;
+      try { attachInlineBadges(); } catch (_) {}
+    }, 450);
+  }
+  function bootInlineObserver(){
+    scheduleInlineScan();
+    if (window.MutationObserver && document.body && !window.__mfgObsBooted) {
+      window.__mfgObsBooted = true;
+      var mo = new MutationObserver(scheduleInlineScan);
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootInlineObserver);
+  else bootInlineObserver();
+
   window.mfGemini = {
-    __v: 2,
+    __v: 3,
+    askInline: askInline,
+    attachInlineBadges: attachInlineBadges,
     hasKey: function(){ return !!getApiKey(); },
     getModel: getModel,
     buildSuiteSnapshot: buildSuiteSnapshot,

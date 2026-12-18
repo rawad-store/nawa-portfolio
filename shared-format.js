@@ -237,7 +237,7 @@
   window.mfCairoHour = function(input) {
     try {
       var d = input ? new Date(input) : new Date();
-      return Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)) || 0;
+      var h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)); return isFinite(h) ? (h % 24) : 0;
     } catch (_) {
       return (input ? new Date(input) : new Date()).getHours();
     }
@@ -269,4 +269,25 @@
       return new Date(ts || Date.now()).toLocaleString('ar-EG');
     }
   };
+})();
+
+
+/* تحسينات بصرية وتفاعلية خفيفة موحدة (tabular-nums + focus-visible + حركة ناعمة) — v44 */
+(function(){
+  'use strict';
+  if (document.getElementById('mf-suite-polish-v44')) return;
+  function inject(){
+    if (document.getElementById('mf-suite-polish-v44') || !document.head) return;
+    var st = document.createElement('style');
+    st.id = 'mf-suite-polish-v44';
+    st.textContent = [
+      'html{scroll-behavior:smooth}',
+      'bdi,.kpi,.k b,.hero>b,td,.num,.priv{font-variant-numeric:tabular-nums}',
+      'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px;border-radius:8px}',
+      '@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  if (document.head) inject();
+  else document.addEventListener('DOMContentLoaded', inject);
 })();

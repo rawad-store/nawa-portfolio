@@ -48,3 +48,50 @@ jobs:
           }
           if (errs > 0) process.exit(1);
           EOF
+      - name: Check service worker, manifest icons and local references
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          let errs = 0;
+          const fail = (m) => { console.error('FAIL:', m); errs++; };
+          // 1) sw.js must exist, be non-empty and declare a versioned cache
+          if (fs.existsSync('sw.js')) {
+            const sw = fs.readFileSync('sw.js', 'utf8');
+            if (sw.trim().length < 500) fail('sw.js is empty or truncated');
+            if (!/const CACHE = '[\w-]+-v\d+'/.test(sw)) fail('sw.js has no versioned CACHE constant');
+            const m = sw.match(/const SHELL = (\[[\s\S]*?\]);/);
+            if (m) JSON.parse(m[1]).forEach((u) => { if (u !== './' && !fs.existsSync(u)) fail('SHELL entry missing on disk: ' + u); });
+            console.log('OK: sw.js');
+          } else fail('sw.js missing');
+          // 2) every local href/src in HTML files must exist
+          for (const f of fs.readdirSync('.').filter((x) => x.endsWith('.html'))) {
+            const txt = fs.readFileSync(f, 'utf8');
+            const re = /(?:src|href)=["']((?:\.\/)?[\w\-./%]+\.(?:js|css|png|webmanifest|json|svg|ico))["']/g;
+            let m;
+            while ((m = re.exec(txt)) !== null) if (!fs.existsSync(decodeURIComponent(m[1]))) fail(f + ' references missing file ' + m[1]);
+            console.log('OK refs:', f);
+          }
+          // 3) manifest icons must exist
+          if (fs.existsSync('manifest.webmanifest')) {
+            const mf = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+            (mf.icons || []).forEach((i) => { if (!fs.existsSync(path.normalize(i.src))) fail('manifest icon missing: ' + i.src); });
+            console.log('OK manifest icons');
+          }
+          if (errs > 0) process.exit(1);
+          EOF
+      - name: Verify sw.js VERSION matches index.html badge & APP_VER
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          const idx = fs.readFileSync('index.html', 'utf8');
+          const swM = sw.match(/const\s+VERSION\s*=\s*['"](v\d+)['"]/);
+          if (!swM) { console.error('FAIL: const VERSION = vN missing in sw.js'); process.exit(1); }
+          const v = swM[1];
+          const bM = idx.match(/const\s+e\s*=\s*['"](v\d+)['"]/);
+          if (!bM || bM[1] !== v) { console.error(`FAIL: index.html badge (${bM && bM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
+          const aM = idx.match(/APP_VER\s*=\s*['"](v\d+)['"]/);
+          if (aM && aM[1] !== v) { console.error(`FAIL: APP_VER (${aM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
+          console.log(`PASS: sw.js VERSION == index.html badge${aM ? ' == APP_VER' : ''} (${v})`);
+          EOF

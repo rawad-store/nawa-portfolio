@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v182
+/* بصيرة — البورصة المصرية — Service Worker v185
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,8 +8,8 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v182';
-const CACHE = 'basira-egx-shell-v182';
+const VERSION = 'v185';
+const CACHE = 'basira-egx-shell-v185';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [
@@ -75,19 +75,20 @@ function sig(res) {
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, NAV_TIMEOUT_MS);
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, NAV_TIMEOUT_MS);
     const res = await fetch(request, { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (res && res.ok) cache.put(normNavReq(request), res.clone());
+    if (res && res.ok) cache.put(normNavReq(request), res.clone()).catch(function () {});
     return res;
   } catch (_) {
     const hit = await cache.match(request, { ignoreSearch: true });
     if (hit) return hit;
-    const home = await cache.match(abs('./hub.html')) || await cache.match(abs('./index.html')) || await cache.match(abs('./'));
+    const home = await cache.match(abs('./index.html')) || await cache.match(abs('./'));
     if (home) return home;
     return new Response('<!doctype html><meta charset="utf-8"><title>غير متصل</title><body dir="rtl" style="font-family:sans-serif;padding:2rem">لا يوجد اتصال بالإنترنت ولا نسخة محفوظة بعد. افتح التطبيق مرة واحدة أثناء الاتصال.</body>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -97,7 +98,7 @@ async function staleWhileRevalidate(request, event) {
   const refresh = fetch(request).then(function (res) {
     if (res && res.ok) {
       const changed = hit && sig(hit) !== sig(res);
-      cache.put(request.url.split('?')[0], res.clone());
+      cache.put(request.url.split('#')[0].split('?')[0], res.clone()).catch(function () {});
       if (changed && Date.now() - lastRefreshNote > 30000) { lastRefreshNote = Date.now(); broadcast('SW_SHELL_REFRESHED'); }
     }
     return res;
@@ -110,9 +111,13 @@ async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
   if (hit) return hit;
-  const res = await fetch(request);
-  if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone());
-  return res;
+  try {
+    const res = await fetch(request);
+    if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone()).catch(function () {});
+    return res;
+  } catch (_) {
+    return Response.error();
+  }
 }
 
 self.addEventListener('fetch', function (event) {

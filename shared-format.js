@@ -1,4 +1,4 @@
-/* محفظتي وبصيرة — المحرك المشترك للتنسيق والأمان (v38) */
+/* محفظتي وبصيرة — المحرك المشترك للتنسيق والأمان (v39) */
 (function(){
   'use strict';
   if(window.__mfFmtV34)return;
@@ -6,6 +6,7 @@
 
   var LRI='\u2066',PDI='\u2069';
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,CODE:1,PRE:1,NOSCRIPT:1,SVG:1,PATH:1,TEXT:1,TSPAN:1};
+  var MONTH_DAYS=[0,31,29,31,30,31,30,31,31,30,31,30,31];
 
   // Convert Arabic-Indic & Extended Arabic-Indic digits to Western 0-9
   function toEnDigits(s){
@@ -16,8 +17,15 @@
       .replace(/\u066C/g,',');
   }
 
+  function isLeap(y){return (y%4===0&&y%100!==0)||(y%400===0)}
   function isMonth(m){var n=+m;return n>=1&&n<=12}
-  function isDay(d){var n=+d;return n>=1&&n<=31}
+  function isValidDate(mo,d,y){
+    var mn=+mo,dn=+d;
+    if(mn<1||mn>12||dn<1)return false;
+    var max=MONTH_DAYS[mn];
+    if(mn===2&&y!==undefined&&!isLeap(+y))max=28;
+    return dn<=max;
+  }
 
   function formatText(raw){
     if(!raw)return raw;
@@ -28,21 +36,21 @@
     // Quick exit if no date/time separator exists
     if(!/\d[:\/-]\d/.test(s)) return s;
 
-    // 2. YYYY-MM-DD or YYYY/MM/DD (with optional HH:MM[:SS]) -> LRI DD/MM/YYYY [HH:MM[:SS]] PDI
+    // 2. YYYY-MM-DD or YYYY/MM/DD -> LRI DD/MM/YYYY PDI
     s=s.replace(/(^|[^\d])(20\d{2})[-\/](\d{2})[-\/](\d{2})(?!\d)/g,function(m,p,y,mo,d){
-      if(!isMonth(mo)||!isDay(d))return m;
+      if(!isValidDate(mo,d,y))return m;
       return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
     // 3. DD-MM-YYYY -> LRI DD/MM/YYYY PDI
     s=s.replace(/(^|[^\d])(\d{2})-(\d{2})-(20\d{2})(?!\d)/g,function(m,p,d,mo,y){
-      if(!isDay(d)||!isMonth(mo))return m;
+      if(!isValidDate(mo,d,y))return m;
       return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
     // 4. Existing DD/MM/YYYY (already in target order!) -> isolate strictly LTR without swapping
     s=s.replace(/(^|[^\u2066\d])(\d{2})\/(\d{2})\/(20\d{2})(?![\u2069\d])/g,function(m,p,d,mo,y){
-      if(!isDay(d)||!isMonth(mo))return m;
+      if(!isValidDate(mo,d,y))return m;
       return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
@@ -54,7 +62,7 @@
 
     // 6. Standalone MM-DD (e.g. 12-17, 12-13) -> LRI DD/MM PDI (never touch ranges like 15-20% or 10-12ج)
     s=s.replace(/(^|[^\u2066\d\/-])(\d{2})-(\d{2})(?![\u2069\d\/\-%KMB])/g,function(m,p,mo,d){
-      if(!isMonth(mo)||!isDay(d))return m;
+      if(!isValidDate(mo,d))return m;
       return p+LRI+d+'/'+mo+PDI;
     });
 
@@ -66,7 +74,7 @@
 
     // 6c. Existing DD/MM -> isolate strictly LTR without swapping
     s=s.replace(/(^|[^\u2066\d\/])(\d{2})\/(\d{2})(?![\u2069\d\/])/g,function(m,p,d,mo){
-      if(!isDay(d)||!isMonth(mo))return m;
+      if(!isValidDate(mo,d))return m;
       return p+LRI+d+'/'+mo+PDI;
     });
 
@@ -82,23 +90,29 @@
   window.__mfFormatTextV34=formatText;
 
   var pending=false;
+  var applying=false;
   function scan(root){
-    if(!root)return;
-    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
-    while((n=w.nextNode())){
-      var pe=n.parentElement;
-      if(!pe||SKIP[pe.tagName])continue;
-      if(pe.closest&&pe.closest('svg'))continue;
-      var s=n.nodeValue;
-      if(!s)continue;
-      if(!/[\u0660-\u0669\u06F0-\u06F9]/.test(s)&&!/\d[:\/-]\d/.test(s))continue;
-      var ns=formatText(s);
-      if(ns!==s)n.nodeValue=ns;
+    if(!root||applying)return;
+    applying=true;
+    try{
+      var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
+      while((n=w.nextNode())){
+        var pe=n.parentElement;
+        if(!pe||SKIP[pe.tagName])continue;
+        if(pe.closest&&pe.closest('svg'))continue;
+        var s=n.nodeValue;
+        if(!s)continue;
+        if(!/[\u0660-\u0669\u06F0-\u06F9]/.test(s)&&!/\d[:\/-]\d/.test(s))continue;
+        var ns=formatText(s);
+        if(ns!==s)n.nodeValue=ns;
+      }
+    }finally{
+      applying=false;
     }
   }
 
   function sched(){
-    if(pending)return;
+    if(pending||applying)return;
     pending=true;
     var run=function(){pending=false;try{scan(document.body)}catch(_){}};
     if(window.requestIdleCallback)requestIdleCallback(run,{timeout:250});
@@ -110,6 +124,7 @@
 
   try{
     var mo=new MutationObserver(function(muts){
+      if(applying)return;
       for(var i=0;i<muts.length;i++){
         var m=muts[i];
         if(m.type==='childList'&&m.addedNodes&&m.addedNodes.length){sched();return}
@@ -145,13 +160,15 @@
   if (window.__mfUnifiedSyncV41) return;
   window.__mfUnifiedSyncV41 = true;
 
+  function safeGet(k){ try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function safeSet(k,v){ try { localStorage.setItem(k,v); return true; } catch (_) { return false; } }
   function safeJsonParse(raw, fallback) {
     try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
   }
 
   window.mfGetUnifiedInflation = function() {
-    var autoInf = safeJsonParse(localStorage.getItem('mf_inf_auto_v1'), null);
-    var wlt = safeJsonParse(localStorage.getItem('wlt1'), null);
+    var autoInf = safeJsonParse(safeGet('mf_inf_auto_v1'), null);
+    var wlt = safeJsonParse(safeGet('wlt1'), null);
     var macroInf = wlt && wlt.allocAuto && wlt.allocAuto.macro ? Number(wlt.allocAuto.macro.egyptInf) : NaN;
     var autoRate = autoInf ? Number(autoInf.rate) : NaN;
     if (Number.isFinite(autoRate) && autoRate > 0) return { rate: autoRate, source: autoInf.src || 'auto', year: autoInf.year || '' };
@@ -162,12 +179,12 @@
   window.mfReconcileSuiteData = function() {
     try {
       // 1. Reconcile today's mf_daily_companion_v1 with latest wlt1 snapshot & basira total
-      var wlt = safeJsonParse(localStorage.getItem('wlt1'), null);
-      var bs = safeJsonParse(localStorage.getItem('basira_egx_state_v1'), null);
+      var wlt = safeJsonParse(safeGet('wlt1'), null);
+      var bs = safeJsonParse(safeGet('basira_egx_state_v1'), null);
       if (wlt && Array.isArray(wlt.snaps) && wlt.snaps.length) {
         var latest = wlt.snaps[wlt.snaps.length - 1];
         if (latest && latest.d && Number(latest.t) > 0) {
-          var compList = safeJsonParse(localStorage.getItem('mf_daily_companion_v1'), []);
+          var compList = safeJsonParse(safeGet('mf_daily_companion_v1'), []);
           if (!Array.isArray(compList)) compList = [];
           var bsMv = 0;
           if (bs && Array.isArray(bs.holdings)) {
@@ -180,25 +197,25 @@
           if (entry && Math.abs((Number(entry.mfTotal)||0) - Math.round(latest.t)) > 1) {
             entry.mfTotal = Math.round(latest.t);
             if (bsTotal > 0) { entry.bsTotal = bsTotal; entry.bsMv = Math.round(bsMv); }
-            if (Number(c.gold) > 0) entry.mfGold = Math.round(c.gold);
-            if (Number(c.cash) > 0) entry.mfCash = Math.round(c.cash);
-            if (Number(c.cert) > 0) entry.mfCert = Math.round(c.cert);
-            localStorage.setItem('mf_daily_companion_v1', JSON.stringify(compList.slice(-365)));
+            if (c.gold !== undefined && Number.isFinite(Number(c.gold)) && Number(c.gold) >= 0) entry.mfGold = Math.round(Number(c.gold));
+            if (c.cash !== undefined && Number.isFinite(Number(c.cash)) && Number(c.cash) >= 0) entry.mfCash = Math.round(Number(c.cash));
+            if (c.cert !== undefined && Number.isFinite(Number(c.cert)) && Number(c.cert) >= 0) entry.mfCert = Math.round(Number(c.cert));
+            safeSet('mf_daily_companion_v1', JSON.stringify(compList.slice(-365)));
           }
         }
       }
 
       // 2. Keep flows keys aligned with the richest non-empty flows list (basira is primary source)
       var bsFlows = (bs && Array.isArray(bs.flows)) ? bs.flows : [];
-      var uFlows = safeJsonParse(localStorage.getItem('u_flows_v1'), []);
-      var mFlows = safeJsonParse(localStorage.getItem('mf_egx_flows_v1'), []);
+      var uFlows = safeJsonParse(safeGet('u_flows_v1'), []);
+      var mFlows = safeJsonParse(safeGet('mf_egx_flows_v1'), []);
       var best = [bsFlows, uFlows, mFlows].reduce(function(a, b){
         return (Array.isArray(b) && b.length > a.length) ? b : a;
       }, []);
       if (best.length > 0) {
         var bestJson = JSON.stringify(best);
-        if (Array.isArray(uFlows) && uFlows.length < best.length) localStorage.setItem('u_flows_v1', bestJson);
-        if (Array.isArray(mFlows) && mFlows.length < best.length) localStorage.setItem('mf_egx_flows_v1', bestJson);
+        if (!Array.isArray(uFlows) || uFlows.length < best.length) safeSet('u_flows_v1', bestJson);
+        if (!Array.isArray(mFlows) || mFlows.length < best.length) safeSet('mf_egx_flows_v1', bestJson);
       }
     } catch (_) {}
   };
@@ -211,7 +228,7 @@
 })();
 
 
-/* محرك التوقيت والتواريخ الموحد بتوقيت القاهرة (Africa/Cairo) — v42 */
+/* محرك التوقيت والتواريخ الموحد بتوقيت القاهرة (Africa/Cairo) — v43 */
 (function(){
   'use strict';
   if (window.__mfTzCairoV42) return;
@@ -237,7 +254,8 @@
   window.mfCairoHour = function(input) {
     try {
       var d = input ? new Date(input) : new Date();
-      var h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)); return isFinite(h) ? (h % 24) : 0;
+      var h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d));
+      return isFinite(h) ? (h % 24) : 0;
     } catch (_) {
       return (input ? new Date(input) : new Date()).getHours();
     }
@@ -255,7 +273,7 @@
   window.mfFmtTimeCairo = function(ts) {
     try {
       var d = ts ? new Date(ts) : new Date();
-      return new Intl.DateTimeFormat('ar-EG', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
     } catch (_) {
       return new Date(ts || Date.now()).toLocaleTimeString('ar-EG');
     }
@@ -264,7 +282,7 @@
   window.mfFmtDateTimeCairo = function(ts) {
     try {
       var d = ts ? new Date(ts) : new Date();
-      return new Intl.DateTimeFormat('ar-EG', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(d);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(d);
     } catch (_) {
       return new Date(ts || Date.now()).toLocaleString('ar-EG');
     }
@@ -272,7 +290,7 @@
 })();
 
 
-/* تحسينات بصرية وتفاعلية خفيفة موحدة (tabular-nums + focus-visible + حركة ناعمة) — v44 */
+/* تحسينات بصرية وتفاعلية خفيفة موحدة (tabular-nums + focus-visible + حركة ناعمة) — v45 */
 (function(){
   'use strict';
   if (document.getElementById('mf-suite-polish-v44')) return;
@@ -282,8 +300,10 @@
     st.id = 'mf-suite-polish-v44';
     st.textContent = [
       'html{scroll-behavior:smooth}',
-      'bdi,.kpi,.k b,.hero>b,td,.num,.priv{font-variant-numeric:tabular-nums}',
-      'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px;border-radius:8px}',
+      'bdi,.kpi,.k b,.hero>b,td,.num,.priv{font-variant-numeric:tabular-nums;unicode-bidi:isolate}',
+      'svg{max-width:100%}',
+      'canvas{max-width:100%}',
+      'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px;border-radius:8px}',
       '@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'
     ].join('\n');
     document.head.appendChild(st);

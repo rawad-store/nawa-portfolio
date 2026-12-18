@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v164
+/* محفظتي وبوابة الثروة — Service Worker v381
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,19 +8,24 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const CACHE = 'basira-egx-shell-v164';
-const PREFIX = 'basira-egx-shell-';
-const LABEL = 'v164';
+const VERSION = 'v381';
+const CACHE = 'mahfazati-pro-shell-' + VERSION;
+const PREFIX = 'mahfazati-pro-shell-';
+const LABEL = VERSION;
 const SHELL = [
   "./",
+  "./hub.html",
   "./index.html",
-  "./basira-styles.css",
+  "./daily.html",
+  "./journal.html",
+  "./real_return.html",
+  "./index-styles.css",
   "./shared-format.js",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png"
+  "./hub-icon-192.png",
+  "./hub-icon-512.png",
+  "./hub-icon-maskable-512.png",
+  "./apple-touch-icon.png"
 ];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdn.tailwindcss.com'];
 const NAV_TIMEOUT_MS = 4000;

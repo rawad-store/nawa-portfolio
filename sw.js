@@ -9,7 +9,7 @@
  */
 'use strict';
 const VERSION = 'v168';
-const CACHE = 'basira-egx-shell-' + VERSION;
+const CACHE = 'basira-egx-shell-v168';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [

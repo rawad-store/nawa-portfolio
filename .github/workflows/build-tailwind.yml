@@ -1,0 +1,29 @@
+name: Build Tailwind CSS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Generate tailwind.min.css
+        run: |
+          echo 'module.exports = { content: ["./index.html"] };' > tailwind.config.js
+          echo '@tailwind base; @tailwind components; @tailwind utilities;' > input.css
+          npx --yes tailwindcss@3 -i input.css -o tailwind.min.css --minify
+          rm -f tailwind.config.js input.css
+      - name: Commit tailwind.min.css
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tailwind.min.css
+          git diff --cached --quiet || git commit -m "chore: build local tailwind.min.css"
+          git push

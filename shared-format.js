@@ -509,16 +509,20 @@
   };
 })();
 
-/* === MF_UNIFIED_GEMINI_V1 === */
+/* === MF_UNIFIED_GEMINI_V2 === */
 (function(){
   'use strict';
-  if (window.mfGemini && window.mfGemini.__v === 1) return;
+  if (window.mfGemini && window.mfGemini.__v === 2) return;
 
   var KEY_STORE   = 'mf_daily_ai_key_v1';
   var MODEL_STORE = 'mf_daily_ai_model_v1';
   var CACHE_STORE = 'mf_ai_page_cache_v1';
   var DAILY_LAST  = 'mf_daily_ai_last_v1';
   var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-3-pro-preview'];
+  var MAX_FILES = 5;
+  var MAX_BIN_BYTES = 12 * 1024 * 1024;
+  var MAX_TOTAL_BYTES = 18 * 1024 * 1024;
+  var MAX_TEXT_CHARS = 60000;
 
   function safeGet(k){ try { return localStorage.getItem(k); } catch (_) { return null; } }
   function safeSet(k, v){ try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
@@ -534,8 +538,11 @@
   }
   function num(v){ var n = Number(v); return Number.isFinite(n) ? n : 0; }
   function round2(v){ return Math.round(num(v) * 100) / 100; }
-  function fmtNum(v, d){
-    return num(v).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  function fmtBytes(b){
+    b = num(b);
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    if (b >= 1024) return Math.round(b / 1024) + ' KB';
+    return Math.round(b) + ' B';
   }
   function richNums(s){
     return esc(s).replace(/(\d{4}-\d{2}(?:-\d{2})?)|([+-]?\d[\d,]*(?:\.\d+)?%)|([+-]?\d[\d,]*(?:\.\d+)?)/g, function(m){
@@ -563,9 +570,17 @@
     var flows = safeJson('u_flows_v1') || safeJson('mf_egx_flows_v1') || [];
     var journal = safeJson('mf_journal_v1') || [];
     var dailyLast = safeJson(DAILY_LAST) || null;
+    var infAuto = safeJson('mf_inf_auto_v1') || null;
     var today = (window.mfTodayISO ? window.mfTodayISO() : new Date().toISOString().slice(0, 10));
 
-    // Deterministic anchors to prevent arithmetic drift
+    var usd = num(wlt.usd) > 0 ? num(wlt.usd) : null;
+    var ozUsd = num(wlt.oz) > 0 ? num(wlt.oz) : null;
+    var lastSnaps = Array.isArray(wlt.snaps) ? wlt.snaps.slice(-5) : [];
+    var lastSnap = lastSnaps.length ? lastSnaps[lastSnaps.length - 1] : null;
+    var comp = (lastSnap && lastSnap.comp) ? lastSnap.comp : {};
+    var totalWealth = num(lastSnap && lastSnap.t);
+
+    // Basira Holdings (deterministic)
     var holdings = Array.isArray(bs.holdings) ? bs.holdings : [];
     var eqTotal = 0;
     var holdingRows = holdings.map(function(h){
@@ -590,29 +605,123 @@
       r.overCap30 = r.weightPct > 30;
     });
 
-    var lastSnaps = Array.isArray(wlt.snaps) ? wlt.snaps.slice(-5) : [];
-    var lastSnap = lastSnaps.length ? lastSnaps[lastSnaps.length - 1] : null;
-    var latestFlow = Array.isArray(flows) && flows.length ? flows[flows.length - 1] : null;
-    var dueDate = wlt.due || '';
+    // EGX reconciliation against wlt1.man.sm
+    var man = wlt.man || {};
+    var wltManSm = num(man.sm);
+    var egxDiffEgp = (eqTotal > 0 && wltManSm > 0) ? round2(Math.abs(eqTotal - wltManSm)) : null;
+    var egxDiffPct = (egxDiffEgp != null && wltManSm > 0) ? round2((egxDiffEgp / wltManSm) * 100) : null;
+
+    // Gold analysis
+    var goldVal = num(comp.gold);
+    var allocTargets = wlt.alloc || {};
+    var goldTargetPct = allocTargets.Gold != null ? num(allocTargets.Gold) : null;
+    var goldActualPct = (totalWealth > 0 && goldVal > 0) ? round2((goldVal / totalWealth) * 100) : null;
+    var goldExcessEgp = (goldActualPct != null && goldTargetPct != null && totalWealth > 0)
+      ? Math.round(goldVal - (totalWealth * goldTargetPct / 100))
+      : null;
+    var goldDrop15ImpactPct = goldActualPct != null ? round2(goldActualPct * 0.15) : null;
+
+    // Certificate annualized compounded yield
+    var cert = wlt.cert || {};
+    var certRates = Array.isArray(cert.rates) ? cert.rates : [];
+    var latestCertQ = certRates.length ? num(certRates[certRates.length - 1][1]) : 0;
+    var certAnnPct = latestCertQ > 0 ? round2((Math.pow(1 + latestCertQ, 4) - 1) * 100) : null;
+
+    // Crypto
+    var cryptoUsdt = num(man.cr);
+    var cryptoEgp = (cryptoUsdt > 0 && usd) ? Math.round(cryptoUsdt * usd) : Math.round(num(comp.crypto));
+
+    // Cash, Zakat & Real Estate obligations
+    var cashSum = num(comp.cash);
+    if (!cashSum && Array.isArray(wlt.cash)) {
+      cashSum = wlt.cash.reduce(function(s, row){ return s + num(Array.isArray(row) ? row[1] : (row && row.val)); }, 0);
+    }
+    var zk = wlt.zk || {};
+    var zkBase = num(zk.last && zk.last.v) || num(zk.base) || totalWealth;
+    var zkTotal = zkBase > 0 ? Math.round(zkBase * 0.025) : Math.round(num(bs.gold && bs.gold.zkRem));
+    var zkPaid = num(zk.paid);
+    var zkRemaining = Math.max(0, zkTotal - zkPaid);
+    var dueDate = zk.due || wlt.due || '';
     var daysToDue = null;
     if (/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
       daysToDue = Math.round((Date.parse(dueDate + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
     }
 
+    var re = wlt.re || {};
+    var reMo = num(re.mo);
+    var re3m = Math.round(reMo * 3);
+    var re12m = Math.round(reMo * 12);
+    var reExtras = Array.isArray(re.x) ? re.x.slice(0, 6).map(function(x){
+      return Array.isArray(x) ? { label: x[0], amountEgp: num(x[1]), paid: num(x[2]), due: x[3] } : x;
+    }) : [];
+    var total12mObligations = Math.round(zkRemaining + re12m);
+    var cashCoverage12mPct = total12mObligations > 0 ? round2((cashSum / total12mObligations) * 100) : null;
+    var trueFreeCashAfterZkAndRe3m = Math.max(0, Math.round(cashSum - zkRemaining - re3m));
+
+    // Actual allocation vs target
+    var actualAllocPct = {};
+    if (totalWealth > 0) {
+      var mapKeys = [['Gold','gold'],['Stocks','egx'],['Cert','cert'],['Crypto','crypto'],['Cash','cash'],['RE','re'],['Library','lib']];
+      mapKeys.forEach(function(pair){
+        actualAllocPct[pair[0]] = round2((num(comp[pair[1]]) / totalWealth) * 100);
+      });
+    }
+
+    var latestFlow = Array.isArray(flows) && flows.length ? flows[flows.length - 1] : null;
     var jPending = Array.isArray(journal) ? journal.filter(function(x){ return !x.evaluated && x.status !== 'evaluated'; }).length : 0;
 
     return {
       today: today,
-      usdEgp: wlt.usd != null ? num(wlt.usd) : null,
-      goldOzUsd: wlt.oz != null ? num(wlt.oz) : null,
-      zakatDueDate: dueDate || null,
-      daysToZakatDue: daysToDue,
-      latestWealthSnap: lastSnap,
+      usdEgp: usd,
+      goldOzUsd: ozUsd,
+      totalWealthEgp: Math.round(totalWealth),
+      macroRegime: (wlt.allocAuto && wlt.allocAuto.regime) || null,
+      inflationAuto: infAuto,
+      allocationActualPct: actualAllocPct,
+      allocationTargetPct: allocTargets,
+      goldAnalysis: {
+        valueEgp: Math.round(goldVal),
+        actualPct: goldActualPct,
+        targetPct: goldTargetPct,
+        excessOrDeficitEgp: goldExcessEgp,
+        drop15PctImpactOnWealthPct: goldDrop15ImpactPct
+      },
+      stocksAndReconciliation: {
+        basiraHoldingsCount: holdingRows.length,
+        basiraEquityTotalEgp: Math.round(eqTotal),
+        wltManSmEgp: Math.round(wltManSm),
+        reconciliationDiffEgp: egxDiffEgp,
+        reconciliationDiffPct: egxDiffPct,
+        capsBreached30Pct: holdingRows.filter(function(r){ return r.overCap30; }).map(function(r){ return r.sym + ' (' + r.weightPct + '%)'; }),
+        topHoldings: holdingRows.slice(0, 10)
+      },
+      certificate: {
+        principalEgp: Math.round(num(cert.p)),
+        currentValueEgp: Math.round(num(comp.cert)),
+        latestQuarterlyRatePct: latestCertQ > 0 ? round2(latestCertQ * 100) : null,
+        annualizedCompoundedPct: certAnnPct
+      },
+      crypto: {
+        usdtBalance: round2(cryptoUsdt),
+        currentValueEgp: cryptoEgp
+      },
+      liquidityAndObligations: {
+        cashTotalEgp: Math.round(cashSum),
+        zakatBaseEgp: Math.round(zkBase),
+        zakatTotalEgp: zkTotal,
+        zakatPaidEgp: Math.round(zkPaid),
+        zakatRemainingEgp: zkRemaining,
+        zakatDueDate: dueDate || null,
+        daysToZakatDue: daysToDue,
+        reMonthlyEgp: Math.round(reMo),
+        reReserve3mEgp: re3m,
+        reAnnual12mEgp: re12m,
+        reUpcomingExtras: reExtras,
+        total12mObligationsEgp: total12mObligations,
+        cashCoverage12mPct: cashCoverage12mPct,
+        trueFreeCashAfterZkAndRe3mEgp: trueFreeCashAfterZkAndRe3m
+      },
       recentWealthSnaps: lastSnaps,
-      basiraHoldingsCount: holdingRows.length,
-      basiraEquityTotalEgp: Math.round(eqTotal),
-      basiraTopHoldings: holdingRows.slice(0, 10),
-      basiraCapsBreached: holdingRows.filter(function(r){ return r.overCap30; }).map(function(r){ return r.sym + ' (' + r.weightPct + '%)'; }),
       basiraAlertsCount: Array.isArray(bs.alerts) ? bs.alerts.length : 0,
       basiraAlerts: Array.isArray(bs.alerts) ? bs.alerts.slice(0, 8) : [],
       egxFlowsSessions: Array.isArray(flows) ? flows.length : 0,
@@ -627,18 +736,133 @@
     };
   }
 
-  function buildSystemPrompt(pageLabel, focusPrompt){
-    return [
-      'أنت كبير محللي الثروة وإدارة المخاطر في منظومة (محفظتي + بصيرة + اليومي).',
+  function buildSystemPrompt(pageLabel, focusPrompt, hasFiles, customQuestion){
+    var lines = [
+      'أنت كبير المحللين الماليين ومستشار إدارة الثروة والمخاطر في منظومة (محفظتي + بصيرة + اليومي).',
       'الصفحة الحالية: ' + pageLabel + '.',
-      'المهمة الأساسية: ' + (focusPrompt || 'تقديم قرارات وتوصيات وتنبيهات رقمية دقيقة وقابلة للتنفيذ فوراً.'),
-      'قواعد الدقة الإلزامية:',
-      '1) اعتمد حصراً على الأرقام الموجودة في JSON المرفق. ممنوع اختراع أو تقريب غير مبرر لأي سعر أو نسبة أو تاريخ أو رصيد.',
-      '2) إذا غاب رقم لازم لحكم معين، اذكر صراحةً أنه غير متاح واضبط مستوى الموثوقية على (متوسطة) أو (منخفضة).',
-      '3) اذكر في كل قرار: الإجراء المحدد، الرقم الدقيق (ج.م أو % أو عدد أسهم أو أيام)، والأثر المباشر على المخاطر والسيولة.',
-      '4) التزم بسقف تركز السهم الواحد (30%) وأولوية الالتزامات القريبة (الزكاة/الأقساط) قبل أي تعزيز هجومي.',
-      '5) اكتب بلغة عربية تنفيذية مهنية مباشرة ومختصرة بدون مقدمات أو حشو أو عبارات إنشائية.'
-    ].join('\n');
+      'المهمة الأساسية: ' + (focusPrompt || 'تقديم تحليل مالي عميق وقرارات وتوصيات وتنبيهات رقمية دقيقة وقابلة للتنفيذ فوراً.'),
+      'قواعد الدقة والاحترافية الإلزامية:',
+      '1) اعتمد حصراً على الأرقام الموجودة في JSON المنظومة والملفات المرفقة. ممنوع اختراع أو تقريب غير مبرر لأي سعر أو نسبة أو تاريخ أو رصيد.',
+      '2) إذا غاب رقم لازم لحكم معين، اذكر صراحةً أنه غير متاح واضبط الموثوقية على (متوسطة) أو (منخفضة).',
+      '3) اذكر في كل قرار: الإجراء المحدد، الرقم الدقيق (ج.م أو USD أو % أو عدد أسهم أو أيام)، والأثر المباشر على المخاطر والسيولة.',
+      '4) التزم بسقف تركز السهم الواحد (30%) وأولوية الالتزامات القريبة (الزكاة المتبقية + احتياطي 3 أشهر عقار) قبل أي تعزيز هجومي.',
+      '5) اربط الأبعاد المالية عند توافرها: وزن الذهب ومخاطر الهبوط، عائد الأسهم مقابل الشهادة المركّب، تغطية سيولة 12 شهراً، فرق مطابقة البورصة، الكريبتو، والنظام الاقتصادي.',
+      '6) اكتب بلغة عربية تنفيذية مهنية مباشرة ومختصرة بدون مقدمات أو حشو.'
+    ];
+    if (hasFiles) {
+      lines.push('7) لديك ملفات مرفقة (PDF/صور/CSV/JSON/نصوص): استخرج الأرقام والتواريخ والبنود الفعلية من كل ملف بدقة، قارنها بأرقام المحفظة الحية إن كانت ذات صلة، ولخّص نتائج كل ملف في حقل fileFindings.');
+    }
+    if (customQuestion) {
+      lines.push('8) سؤال المستخدم المباشر ذو الأولوية القصوى: ' + customQuestion);
+    }
+    return lines.join('\n');
+  }
+
+  function isTextExt(name){
+    return /\.(csv|tsv|txt|md|json|xml|html|htm|js|mjs|css|log|yml|yaml|sql|ini|conf)$/i.test(name || '');
+  }
+  function isBinaryOfficeExt(name){
+    return /\.(xlsx|xls|xlsm|docx|doc|pptx|ppt)$/i.test(name || '');
+  }
+  function fileIcon(att){
+    if (att.kind === 'image') return '🖼️';
+    if (att.kind === 'pdf') return '📕';
+    if (/\.json$/i.test(att.name)) return '🧾';
+    if (/\.(csv|tsv)$/i.test(att.name)) return '📊';
+    return '📄';
+  }
+  function summarizeBackupJson(raw){
+    try {
+      var obj = JSON.parse(raw);
+      if (obj && obj.data && (obj.app || obj.schemaVersion || obj.checksum)) {
+        var d = obj.data;
+        var summary = {
+          fileType: 'mahfazati_basira_backup',
+          app: obj.app || '',
+          version: obj.version || '',
+          exportedAt: obj.exportedAt || '',
+          keysCount: obj.keysCount || Object.keys(d).length,
+          checksum: obj.checksum || '',
+          excludedSecrets: obj.excludedSecrets || []
+        };
+        if (d.wlt1) {
+          var w = typeof d.wlt1 === 'string' ? JSON.parse(d.wlt1) : d.wlt1;
+          summary.wlt1Summary = {
+            usd: w.usd, oz: w.oz, due: w.due,
+            txCount: Array.isArray(w.tx) ? w.tx.length : 0,
+            snapsLast: Array.isArray(w.snaps) && w.snaps.length ? w.snaps[w.snaps.length - 1] : null,
+            alloc: w.alloc || null,
+            zk: w.zk || null,
+            re: w.re || null,
+            man: w.man || null,
+            cert: w.cert ? { p: w.cert.p, c: w.cert.c, latestRate: Array.isArray(w.cert.rates) ? w.cert.rates[w.cert.rates.length - 1] : null } : null,
+            regime: w.allocAuto && w.allocAuto.regime || null
+          };
+        }
+        if (d.basira_egx_state_v1) {
+          var b = typeof d.basira_egx_state_v1 === 'string' ? JSON.parse(d.basira_egx_state_v1) : d.basira_egx_state_v1;
+          summary.basiraSummary = {
+            holdingsCount: Array.isArray(b.holdings) ? b.holdings.length : 0,
+            holdings: Array.isArray(b.holdings) ? b.holdings.slice(0, 15) : [],
+            capital: b.capital,
+            updatedAt: b.updatedAt
+          };
+        }
+        return JSON.stringify(summary, null, 0);
+      }
+    } catch (_) {}
+    return raw.length > MAX_TEXT_CHARS ? (raw.slice(0, MAX_TEXT_CHARS) + '\n... [تم الاقتصار عند ' + MAX_TEXT_CHARS + ' حرف]') : raw;
+  }
+
+  function readFileAttachment(file){
+    return new Promise(function(resolve, reject){
+      var name = file.name || 'file';
+      var mime = file.type || '';
+      if (isBinaryOfficeExt(name)) {
+        return reject(new Error('الملف "' + name + '" بصيغة Office ثنائية. احفظه بصيغة CSV أو PDF لقراءة دقيقة 100% داخل المحلل.'));
+      }
+      if (mime.indexOf('image/') === 0 || /\.(png|jpe?g|webp|gif)$/i.test(name)) {
+        if (file.size > MAX_BIN_BYTES) return reject(new Error('الصورة "' + name + '" أكبر من 12MB.'));
+        var rImg = new FileReader();
+        rImg.onload = function(){
+          var res = String(rImg.result || '');
+          var b64 = res.indexOf(',') >= 0 ? res.split(',')[1] : res;
+          var m = mime || (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : /\.gif$/i.test(name) ? 'image/gif' : 'image/jpeg');
+          resolve({ kind: 'image', name: name, size: file.size, mimeType: m, data: b64 });
+        };
+        rImg.onerror = function(){ reject(new Error('تعذر قراءة الصورة: ' + name)); };
+        rImg.readAsDataURL(file);
+        return;
+      }
+      if (mime === 'application/pdf' || /\.pdf$/i.test(name)) {
+        if (file.size > MAX_BIN_BYTES) return reject(new Error('ملف PDF "' + name + '" أكبر من 12MB.'));
+        var rPdf = new FileReader();
+        rPdf.onload = function(){
+          var res = String(rPdf.result || '');
+          var b64 = res.indexOf(',') >= 0 ? res.split(',')[1] : res;
+          resolve({ kind: 'pdf', name: name, size: file.size, mimeType: 'application/pdf', data: b64 });
+        };
+        rPdf.onerror = function(){ reject(new Error('تعذر قراءة PDF: ' + name)); };
+        rPdf.readAsDataURL(file);
+        return;
+      }
+      if (isTextExt(name) || mime.indexOf('text/') === 0 || mime === 'application/json') {
+        var rTxt = new FileReader();
+        rTxt.onload = function(){
+          var txt = String(rTxt.result || '');
+          if (/\.json$/i.test(name) || mime === 'application/json') {
+            txt = summarizeBackupJson(txt);
+          } else if (txt.length > MAX_TEXT_CHARS) {
+            txt = txt.slice(0, MAX_TEXT_CHARS) + '\n... [تم الاقتصار عند ' + MAX_TEXT_CHARS + ' حرف]';
+          }
+          resolve({ kind: 'text', name: name, size: file.size, mimeType: mime || 'text/plain', text: txt });
+        };
+        rTxt.onerror = function(){ reject(new Error('تعذر قراءة الملف النصي: ' + name)); };
+        rTxt.readAsText(file, 'utf-8');
+        return;
+      }
+      reject(new Error('صيغة "' + name + '" غير مدعومة مباشرة. استخدم PDF أو صورة أو JSON أو CSV أو TXT/MD.'));
+    });
   }
 
   async function callStructured(opts){
@@ -648,14 +872,42 @@
       noKey.code = 'NO_KEY';
       throw noKey;
     }
+    var attachments = Array.isArray(opts.attachments) ? opts.attachments : [];
+    var customQuestion = String(opts.customQuestion || '').trim();
     var snapshot = buildSuiteSnapshot(opts.extraContext || {});
-    var sysText = buildSystemPrompt(opts.pageLabel || opts.pageId || 'المنظومة', opts.focusPrompt || '');
+    var sysText = buildSystemPrompt(opts.pageLabel || opts.pageId || 'المنظومة', opts.focusPrompt || '', attachments.length > 0, customQuestion);
+
+    var parts = [{ text: 'بيانات المنظومة الحية (JSON):\n' + JSON.stringify(snapshot) }];
+    if (customQuestion) {
+      parts.push({ text: 'سؤال المستخدم المالي المباشر:\n' + customQuestion });
+    }
+    attachments.forEach(function(att, idx){
+      if (att.kind === 'image' || att.kind === 'pdf') {
+        parts.push({ text: 'ملف مرفق #' + (idx + 1) + ': ' + att.name + ' (' + fmtBytes(att.size) + ')' });
+        parts.push({ inlineData: { mimeType: att.mimeType, data: att.data } });
+      } else if (att.kind === 'text') {
+        parts.push({ text: 'محتوى الملف المرفق #' + (idx + 1) + ' (' + att.name + '، ' + fmtBytes(att.size) + '):\n' + att.text });
+      }
+    });
+
     var schema = {
       type: 'OBJECT',
       required: ['verdict', 'confidence', 'topDecisions', 'alerts', 'nextAction'],
       properties: {
-        verdict: { type: 'STRING', description: 'حكم تنفيذي حاسم من 2 إلى 3 جمل يربط الأرقام الحقيقية مباشرة.' },
+        verdict: { type: 'STRING', description: 'حكم مالي تنفيذي حاسم من 2 إلى 4 جمل يربط الأرقام الحقيقية وأي ملفات مرفقة مباشرة.' },
         confidence: { type: 'STRING', enum: ['عالية', 'متوسطة', 'منخفضة'] },
+        fileFindings: {
+          type: 'ARRAY',
+          description: 'نتائج التحليل المستخرجة من كل ملف مرفق (إن وُجدت ملفات مرفقة).',
+          items: {
+            type: 'OBJECT',
+            required: ['file', 'finding'],
+            properties: {
+              file: { type: 'STRING' },
+              finding: { type: 'STRING' }
+            }
+          }
+        },
         topDecisions: {
           type: 'ARRAY',
           description: 'من 3 إلى 5 قرارات وتوصيات مرتبة حسب الأولوية القصوى.',
@@ -697,10 +949,10 @@
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: sysText }] },
-            contents: [{ parts: [{ text: JSON.stringify(snapshot) }] }],
+            contents: [{ parts: parts }],
             generationConfig: {
               temperature: 0,
-              maxOutputTokens: 3072,
+              maxOutputTokens: 4096,
               responseMimeType: 'application/json',
               responseSchema: schema
             }
@@ -722,6 +974,8 @@
           pageId: opts.pageId || 'suite',
           model: modelName,
           ts: new Date().toISOString(),
+          filesAnalyzed: attachments.map(function(a){ return a.name; }),
+          customQuestion: customQuestion,
           data: data
         };
         setPageCache(record.pageId, record);
@@ -739,13 +993,21 @@
     var st = document.createElement('style');
     st.id = 'mf-gemini-css';
     st.textContent = [
-      '.mfg-card{margin:14px 0;padding:14px;border-radius:18px;background:rgba(10,20,38,.88);border:1px solid rgba(56,189,248,.28);box-shadow:0 12px 30px rgba(0,0,0,.28);color:#e6eef9;font-family:inherit;direction:rtl;text-align:right;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}',
-      ':root[data-theme="light"] .mfg-card{background:#f8fbff;border-color:rgba(14,116,144,.25);color:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,.08)}',
+      '.mfg-card{margin:14px 0;padding:14px;border-radius:18px;background:rgba(10,20,38,.9);border:1px solid rgba(56,189,248,.3);box-shadow:0 12px 30px rgba(0,0,0,.28);color:#e6eef9;font-family:inherit;direction:rtl;text-align:right;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}',
+      ':root[data-theme="light"] .mfg-card,body.light-mode .mfg-card{background:#f8fbff;border-color:rgba(14,116,144,.25);color:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,.08)}',
       '.mfg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}',
       '.mfg-title{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0}',
       '.mfg-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.35);white-space:nowrap}',
       '.mfg-badge.warn{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.35)}',
-      '.mfg-sub{font-size:12px;opacity:.8;margin:0 0 10px;line-height:1.55}',
+      '.mfg-sub{font-size:12px;opacity:.82;margin:0 0 10px;line-height:1.55}',
+      '.mfg-q{width:100%;box-sizing:border-box;min-height:48px;max-height:120px;resize:vertical;border-radius:12px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.55);color:inherit;padding:9px 11px;font-size:12.5px;font-family:inherit;margin-bottom:8px;outline:none}',
+      '.mfg-q:focus{border-color:#22d3ee}',
+      ':root[data-theme="light"] .mfg-q,body.light-mode .mfg-q{background:#ffffff;border-color:rgba(15,23,42,.16)}',
+      '.mfg-files{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
+      '.mfg-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 9px;border-radius:999px;font-size:11.5px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.32);color:#bae6fd}',
+      ':root[data-theme="light"] .mfg-chip,body.light-mode .mfg-chip{background:#e0f2fe;border-color:rgba(2,132,199,.3);color:#0369a1}',
+      '.mfg-chip-x{appearance:none;border:0;background:transparent;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;font-size:13px;line-height:1}',
+      '.mfg-file-note{font-size:11px;opacity:.75;margin:0 0 8px;line-height:1.45}',
       '.mfg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}',
       '.mfg-btn{appearance:none;border:0;border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,opacity .15s}',
       '.mfg-btn:active{transform:scale(.98)}',
@@ -754,16 +1016,17 @@
       '.mfg-btn:disabled{opacity:.6;cursor:wait}',
       '.mfg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}',
       '.mfg-box{padding:11px 12px;border-radius:13px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);min-width:0;overflow-wrap:anywhere;line-height:1.6;font-size:12.5px}',
-      ':root[data-theme="light"] .mfg-box{background:#ffffff;border-color:rgba(15,23,42,.1)}',
+      ':root[data-theme="light"] .mfg-box,body.light-mode .mfg-box{background:#ffffff;border-color:rgba(15,23,42,.1)}',
       '.mfg-box.urg{border-right:3px solid #f43f5e}',
       '.mfg-box.imp{border-right:3px solid #f59e0b}',
       '.mfg-box.mon{border-right:3px solid #38bdf8}',
+      '.mfg-box.file{border-right:3px solid #14b8a6}',
       '.mfg-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:4px;background:rgba(56,189,248,.16);color:#7dd3fc}',
       '.mfg-pill.urg{background:rgba(244,63,94,.18);color:#fda4af}',
       '.mfg-pill.imp{background:rgba(245,158,11,.18);color:#fcd34d}',
-      ':root[data-theme="light"] .mfg-pill.urg{color:#be123c}',
-      ':root[data-theme="light"] .mfg-pill.imp{color:#b45309}',
-      ':root[data-theme="light"] .mfg-pill{color:#0369a1}',
+      ':root[data-theme="light"] .mfg-pill.urg,body.light-mode .mfg-pill.urg{color:#be123c}',
+      ':root[data-theme="light"] .mfg-pill.imp,body.light-mode .mfg-pill.imp{color:#b45309}',
+      ':root[data-theme="light"] .mfg-pill,body.light-mode .mfg-pill{color:#0369a1}',
       '.mfg-meta{font-size:11px;opacity:.7;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}',
       '.mfg-sec-h{font-size:12px;font-weight:800;margin:4px 0 2px;opacity:.92}'
     ].join('\n');
@@ -779,8 +1042,21 @@
     var html = [];
     html.push('<div class="mfg-box">');
     html.push('<div class="mfg-meta"><span class="mfg-badge ' + confCls + '">موثوقية: ' + esc(d.confidence || 'متوسطة') + '</span><bdi dir="ltr">' + esc(record.model || '') + (tsTxt ? ' · ' + esc(tsTxt) : '') + '</bdi></div>');
+    if (Array.isArray(record.filesAnalyzed) && record.filesAnalyzed.length) {
+      html.push('<div style="font-size:11px;opacity:.78;margin-bottom:6px">📎 ملفات مُحلَّلة: ' + esc(record.filesAnalyzed.join('، ')) + '</div>');
+    }
     html.push('<div>' + richNums(d.verdict || '') + '</div>');
     html.push('</div>');
+
+    if (Array.isArray(d.fileFindings) && d.fileFindings.length) {
+      html.push('<div class="mfg-sec-h">📂 خلاصة قراءة الملفات المرفقة</div>');
+      d.fileFindings.forEach(function(ff){
+        html.push('<div class="mfg-box file">');
+        html.push('<strong>' + esc(ff.file || 'ملف') + '</strong>');
+        html.push('<div style="opacity:.9">' + richNums(ff.finding || '') + '</div>');
+        html.push('</div>');
+      });
+    }
 
     if (Array.isArray(d.topDecisions) && d.topDecisions.length) {
       html.push('<div class="mfg-sec-h">⚡ القرارات والتوصيات المرتبة بالأولوية</div>');
@@ -818,9 +1094,16 @@
   function recordToText(pageLabel, record){
     if (!record || !record.data) return '';
     var d = record.data;
-    var lines = ['🤖 تحليل Gemini الذكي — ' + pageLabel + ' (' + (record.model || '') + ')'];
+    var lines = ['🤖 تحليل Gemini المالي الذكي — ' + pageLabel + ' (' + (record.model || '') + ')'];
     lines.push('الموثوقية: ' + (d.confidence || ''));
+    if (Array.isArray(record.filesAnalyzed) && record.filesAnalyzed.length) {
+      lines.push('الملفات المُحلَّلة: ' + record.filesAnalyzed.join('، '));
+    }
     lines.push('\nالخلاصة:\n' + (d.verdict || ''));
+    if (Array.isArray(d.fileFindings) && d.fileFindings.length) {
+      lines.push('\nنتائج الملفات:');
+      d.fileFindings.forEach(function(ff){ lines.push('- ' + ff.file + ': ' + ff.finding); });
+    }
     if (Array.isArray(d.topDecisions) && d.topDecisions.length) {
       lines.push('\nالقرارات والتوصيات:');
       d.topDecisions.forEach(function(it, i){
@@ -853,9 +1136,14 @@
         '<div class="mfg-title">🤖 ' + esc(opts.title || 'المحلل المالي الذكي (Gemini)') + '</div>',
         '<span class="mfg-badge ' + (hasKey ? '' : 'warn') + '" data-mfg-status>' + (hasKey ? 'Gemini تلقائي ✓' : 'مفتاح Gemini غير مربوط') + '</span>',
       '</div>',
-      '<p class="mfg-sub">' + esc(opts.subtitle || 'يقرأ أرقام الصفحة والمنظومة الحية لإصدار قرارات وتوصيات وتنبيهات رقمية دقيقة بمستوى احترافي.') + '</p>',
+      '<p class="mfg-sub">' + esc(opts.subtitle || 'يحلل جميع مؤشراتك المالية (الذهب، الأسهم، الشهادات، الكريبتو، السيولة، الزكاة، العقار، المطابقة) ويدعم إرفاق وتحليل الملفات مباشرة.') + '</p>',
+      '<textarea class="mfg-q" data-mfg-q placeholder="سؤال مالي مخصص (اختياري): مثل حلّل كشف الحساب أو قارن هذا الملف بمحفظتي أو احسب أثر صفقة..."></textarea>',
+      '<input type="file" multiple data-mfg-file style="display:none" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.json,.csv,.tsv,.txt,.md,.xml,.html,.htm,.js,.css,.log,.yml,.yaml,.sql" />',
+      '<div class="mfg-files" data-mfg-chips></div>',
+      '<p class="mfg-file-note">يدعم: PDF، الصور (JPG/PNG/WEBP)، JSON، CSV، TSV، TXT، MD، HTML/XML/LOG (حتى 5 ملفات • لتحليل Excel احفظه كـ CSV أو PDF).</p>',
       '<div class="mfg-actions">',
-        '<button type="button" class="mfg-btn primary" data-mfg-run>✨ تحليل القرارات والتنبيهات الآن</button>',
+        '<button type="button" class="mfg-btn primary" data-mfg-run>✨ تحليل مالي وملفات الآن</button>',
+        '<button type="button" class="mfg-btn ghost" data-mfg-attach>📎 إرفاق ملف</button>',
         '<button type="button" class="mfg-btn ghost" data-mfg-copy>📋 نسخ</button>',
         (hasKey ? '' : '<a class="mfg-btn ghost" style="text-decoration:none" href="' + esc(dailyHref) + '">🔑 ربط المفتاح</a>'),
       '</div>',
@@ -874,10 +1162,52 @@
 
     var outEl = card.querySelector('[data-mfg-out]');
     var runBtn = card.querySelector('[data-mfg-run]');
+    var attachBtn = card.querySelector('[data-mfg-attach]');
+    var fileInput = card.querySelector('[data-mfg-file]');
+    var chipsEl = card.querySelector('[data-mfg-chips]');
+    var qInput = card.querySelector('[data-mfg-q]');
     var copyBtn = card.querySelector('[data-mfg-copy]');
     var badgeEl = card.querySelector('[data-mfg-status]');
+    var attached = [];
     var lastRec = getCache()[opts.pageId] || null;
     if (lastRec) renderRecord(outEl, lastRec);
+
+    function renderChips(){
+      chipsEl.innerHTML = attached.map(function(att, idx){
+        return '<span class="mfg-chip">' + fileIcon(att) + ' <span>' + esc(att.name) + ' (' + fmtBytes(att.size) + ')</span><button type="button" class="mfg-chip-x" data-rm="' + idx + '" aria-label="إزالة الملف">×</button></span>';
+      }).join('');
+      Array.prototype.forEach.call(chipsEl.querySelectorAll('[data-rm]'), function(btn){
+        btn.addEventListener('click', function(){
+          var i = Number(btn.getAttribute('data-rm'));
+          if (!Number.isNaN(i)) { attached.splice(i, 1); renderChips(); }
+        });
+      });
+    }
+
+    attachBtn.addEventListener('click', function(){ fileInput.click(); });
+    fileInput.addEventListener('change', async function(){
+      var list = Array.prototype.slice.call(fileInput.files || []);
+      fileInput.value = '';
+      if (!list.length) return;
+      var totalSize = attached.reduce(function(s, a){ return s + num(a.size); }, 0);
+      var errs = [];
+      for (var i = 0; i < list.length; i++) {
+        if (attached.length >= MAX_FILES) { errs.push('الحد الأقصى ' + MAX_FILES + ' ملفات في التحليل الواحد.'); break; }
+        var f = list[i];
+        if (totalSize + num(f.size) > MAX_TOTAL_BYTES) { errs.push('تجاوزت الحجم الإجمالي المسموح (18MB).'); break; }
+        try {
+          var parsed = await readFileAttachment(f);
+          attached.push(parsed);
+          totalSize += num(f.size);
+        } catch (err) {
+          errs.push((err && err.message) || ('تعذر إرفاق: ' + f.name));
+        }
+      }
+      renderChips();
+      if (errs.length) {
+        outEl.innerHTML = '<div class="mfg-box imp">' + errs.map(esc).join('<br>') + '</div>';
+      }
+    });
 
     runBtn.addEventListener('click', async function(){
       var keyNow = getApiKey();
@@ -885,13 +1215,15 @@
       badgeEl.textContent = keyNow ? 'Gemini تلقائي ✓' : 'مفتاح Gemini غير مربوط';
       runBtn.disabled = true;
       var oldTxt = runBtn.textContent;
-      runBtn.textContent = '⏳ جارٍ التحليل الرقمي...';
+      runBtn.textContent = attached.length ? '⏳ جارٍ تحليل البيانات والملفات...' : '⏳ جارٍ التحليل المالي الرقمي...';
       try {
         var extra = (typeof opts.buildExtraContext === 'function') ? (opts.buildExtraContext() || {}) : {};
         var rec = await callStructured({
           pageId: opts.pageId,
           pageLabel: opts.pageLabel || opts.title || opts.pageId,
           focusPrompt: opts.focusPrompt || '',
+          customQuestion: qInput ? qInput.value : '',
+          attachments: attached.slice(),
           extraContext: extra
         });
         lastRec = rec;
@@ -920,7 +1252,7 @@
   }
 
   window.mfGemini = {
-    __v: 1,
+    __v: 2,
     hasKey: function(){ return !!getApiKey(); },
     getModel: getModel,
     buildSuiteSnapshot: buildSuiteSnapshot,

@@ -29,50 +29,50 @@
     if(!/\d[:\/-]\d/.test(s)) return s;
 
     // 2. YYYY-MM-DD or YYYY/MM/DD (with optional HH:MM[:SS]) -> LRI DD/MM/YYYY [HH:MM[:SS]] PDI
-    s=s.replace(/(?<!\d)(20\d{2})[-\/](\d{2})[-\/](\d{2})(?!\d)/g,function(m,y,mo,d){
+    s=s.replace(/(^|[^\d])(20\d{2})[-\/](\d{2})[-\/](\d{2})(?!\d)/g,function(m,p,y,mo,d){
       if(!isMonth(mo)||!isDay(d))return m;
-      return LRI+d+'/'+mo+'/'+y+PDI;
+      return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
     // 3. DD-MM-YYYY -> LRI DD/MM/YYYY PDI
-    s=s.replace(/(?<!\d)(\d{2})-(\d{2})-(20\d{2})(?!\d)/g,function(m,d,mo,y){
+    s=s.replace(/(^|[^\d])(\d{2})-(\d{2})-(20\d{2})(?!\d)/g,function(m,p,d,mo,y){
       if(!isDay(d)||!isMonth(mo))return m;
-      return LRI+d+'/'+mo+'/'+y+PDI;
+      return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
     // 4. Existing DD/MM/YYYY (already in target order!) -> isolate strictly LTR without swapping
-    s=s.replace(/(?<![\u2066\d])(\d{2})\/(\d{2})\/(20\d{2})(?![\u2069\d])/g,function(m,d,mo,y){
+    s=s.replace(/(^|[^\u2066\d])(\d{2})\/(\d{2})\/(20\d{2})(?![\u2069\d])/g,function(m,p,d,mo,y){
       if(!isDay(d)||!isMonth(mo))return m;
-      return LRI+d+'/'+mo+'/'+y+PDI;
+      return p+LRI+d+'/'+mo+'/'+y+PDI;
     });
 
     // 5. Standalone YYYY-MM (e.g. 2026-12) -> LRI MM/YYYY PDI
-    s=s.replace(/(?<![\u2066\d\/-])(20\d{2})-(\d{2})(?![\u2069\d\/-])/g,function(m,y,mo){
+    s=s.replace(/(^|[^\u2066\d\/-])(20\d{2})-(\d{2})(?![\u2069\d\/-])/g,function(m,p,y,mo){
       if(!isMonth(mo))return m;
-      return LRI+mo+'/'+y+PDI;
+      return p+LRI+mo+'/'+y+PDI;
     });
 
     // 6. Standalone MM-DD (e.g. 12-17, 12-13) -> LRI DD/MM PDI (never touch ranges like 15-20% or 10-12ج)
-    s=s.replace(/(?<![\u2066\d\/-])(\d{2})-(\d{2})(?![\u2069\d\/\-%KMB])/g,function(m,mo,d){
+    s=s.replace(/(^|[^\u2066\d\/-])(\d{2})-(\d{2})(?![\u2069\d\/\-%KMB])/g,function(m,p,mo,d){
       if(!isMonth(mo)||!isDay(d))return m;
-      return LRI+d+'/'+mo+PDI;
+      return p+LRI+d+'/'+mo+PDI;
     });
 
     // 6b. Existing MM/YYYY -> isolate strictly LTR without swapping
-    s=s.replace(/(?<![\u2066\d\/])(\d{2})\/(20\d{2})(?![\u2069\d\/])/g,function(m,mo,y){
+    s=s.replace(/(^|[^\u2066\d\/])(\d{2})\/(20\d{2})(?![\u2069\d\/])/g,function(m,p,mo,y){
       if(!isMonth(mo))return m;
-      return LRI+mo+'/'+y+PDI;
+      return p+LRI+mo+'/'+y+PDI;
     });
 
     // 6c. Existing DD/MM -> isolate strictly LTR without swapping
-    s=s.replace(/(?<![\u2066\d\/])(\d{2})\/(\d{2})(?![\u2069\d\/])/g,function(m,d,mo){
+    s=s.replace(/(^|[^\u2066\d\/])(\d{2})\/(\d{2})(?![\u2069\d\/])/g,function(m,p,d,mo){
       if(!isDay(d)||!isMonth(mo))return m;
-      return LRI+d+'/'+mo+PDI;
+      return p+LRI+d+'/'+mo+PDI;
     });
 
     // 7. Standalone HH:MM[:SS] -> LRI HH:MM[:SS] PDI
-    s=s.replace(/(?<![\u2066\d:])(\d{1,2}:\d{2}(?::\d{2})?)(?![\u2069\d:])/g,function(m,t){
-      return LRI+t+PDI;
+    s=s.replace(/(^|[^\u2066\d:])(\d{1,2}:\d{2}(?::\d{2})?)(?![\u2069\d:])/g,function(m,p,t){
+      return p+LRI+t+PDI;
     });
 
     return s;

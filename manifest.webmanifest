@@ -30,5 +30,51 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "نظرة عامة",
+      "short_name": "نظرة",
+      "url": "./?tab=overview",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الأسهم والمراكز",
+      "short_name": "الأسهم",
+      "url": "./?tab=holdings",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "التدفقات اليومية",
+      "short_name": "التدفقات",
+      "url": "./?tab=flows",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "رأس المال والزكاة",
+      "short_name": "الزكاة",
+      "url": "./?tab=capital",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

@@ -1,4 +1,4 @@
-/* محفظتي وبوابة الثروة — Service Worker v381
+/* بصيرة — البورصة المصرية — Service Worker v168
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,29 +8,26 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v381';
-const CACHE = 'mahfazati-pro-shell-' + VERSION;
-const PREFIX = 'mahfazati-pro-shell-';
+const VERSION = 'v168';
+const CACHE = 'basira-egx-shell-' + VERSION;
+const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [
   "./",
-  "./hub.html",
   "./index.html",
-  "./daily.html",
-  "./journal.html",
-  "./real_return.html",
-  "./index-styles.css",
+  "./basira-styles.css",
   "./shared-format.js",
   "./manifest.webmanifest",
-  "./hub-icon-192.png",
-  "./hub-icon-512.png",
-  "./hub-icon-maskable-512.png",
-  "./apple-touch-icon.png"
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./icons/apple-touch-icon.png"
 ];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdn.tailwindcss.com'];
 const NAV_TIMEOUT_MS = 4000;
 let lastRefreshNote = 0;
 function abs(u) { return new URL(u, self.location.href).href; }
+function normNavReq(req) { try { const u = new URL(req.url); u.search = ''; u.hash = ''; return u.href; } catch (_) { return req.url; } }
 
 function broadcast(type, extra) {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
@@ -82,7 +79,7 @@ async function networkFirst(request) {
     const timer = setTimeout(function () { ctrl.abort(); }, NAV_TIMEOUT_MS);
     const res = await fetch(request, { signal: ctrl.signal });
     clearTimeout(timer);
-    if (res && res.ok) cache.put(request.url.split('#')[0], res.clone());
+    if (res && res.ok) cache.put(normNavReq(request), res.clone());
     return res;
   } catch (_) {
     const hit = await cache.match(request, { ignoreSearch: true });

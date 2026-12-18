@@ -302,6 +302,7 @@
       'html{scroll-behavior:smooth}',
       'bdi,.kpi,.k b,.hero>b,td,.num,.priv{font-variant-numeric:tabular-nums;unicode-bidi:isolate}',
       'svg{max-width:100%}',
+      '.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}',
       'canvas{max-width:100%}',
       'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px;border-radius:8px}',
       '@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'
@@ -310,4 +311,105 @@
   }
   if (document.head) inject();
   else document.addEventListener('DOMContentLoaded', inject);
+})();
+
+
+/* محرك النسخ الاحتياطي الموحد (JSON UTF-8 + Share + Copy + Checksum) — v46 */
+(function(){
+  'use strict';
+  if (window.mfUnifiedBackup) return;
+  var UNIFIED_KEYS = [
+    'wlt1','basira_egx_state_v1','mf_decision_journal_v1',
+    'u_flows_v1','mf_egx_flows_v1','mf_egx_flows_ts_v1','mf_egx_hist_v1',
+    'mf_wealth_snaps_v1','mf_inf_v1','mf_inf_auto_v1','mf_inf_manual_v1','u_inf_v1',
+    'mf_fx_tv_src_v1','mf_fx_tv_ts_v1',
+    'mf_daily_companion_v1','mf_daily_companion_priv_v1','mf_daily_ai_auto_v1',
+    'mf_daily_ai_model_v1','mf_daily_ai_last_v1',
+    'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
+    'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
+    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1',
+    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
+    'mahfazati_url','basira_url'
+  ];
+  var EXCLUDED_SECRETS = ['mf_daily_ai_key_v1','wlt1_lock'];
+
+  function fnv1aHex(str){
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+  function canonicalJson(obj){
+    var keys = Object.keys(obj || {}).sort();
+    var out = {};
+    keys.forEach(function(k){ out[k] = obj[k]; });
+    return JSON.stringify(out);
+  }
+  function buildPayload(ver){
+    var data = {};
+    UNIFIED_KEYS.forEach(function(k){
+      try {
+        var v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      } catch (_) {}
+    });
+    var keys = Object.keys(data);
+    return {
+      app: 'mahfazati_basira_daily_unified',
+      schemaVersion: 2,
+      version: ver || 'v4.14',
+      exportedAt: new Date().toISOString(),
+      keysCount: keys.length,
+      excludedSecrets: EXCLUDED_SECRETS,
+      checksum: fnv1aHex(canonicalJson(data)),
+      data: data
+    };
+  }
+  function downloadJson(obj, name){
+    var text = (typeof obj === 'string') ? obj : JSON.stringify(obj, null, 2);
+    var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ try { a.remove(); } catch (_) {} }, 1200);
+    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+    return blob;
+  }
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (_) {
+      return false;
+    }
+  }
+  window.mfUnifiedBackup = {
+    KEYS: UNIFIED_KEYS,
+    EXCLUDED_SECRETS: EXCLUDED_SECRETS,
+    fnv1aHex: fnv1aHex,
+    canonicalJson: canonicalJson,
+    buildPayload: buildPayload,
+    downloadJson: downloadJson,
+    copyText: copyText
+  };
 })();

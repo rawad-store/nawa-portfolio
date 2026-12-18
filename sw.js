@@ -124,6 +124,7 @@ async function cacheFirst(request) {
 self.addEventListener('fetch', function (event) {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (!/^https?:\/\//i.test(req.url)) return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;

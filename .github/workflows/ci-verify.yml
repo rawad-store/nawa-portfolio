@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check JS syntax & inline HTML scripts
+      - name: Check JS syntax, inline HTML scripts, manifests & UTF-8 integrity
         run: |
           node - << 'EOF'
           const fs = require('fs');
@@ -27,6 +27,14 @@ jobs:
               catch (e) { console.error('FAIL:', f, e.stderr?.toString()); errs++; }
             } else if (f.endsWith('.html')) {
               const txt = fs.readFileSync(f, 'utf8');
+              if (txt.includes('\uFFFD')) { console.error('FAIL UTF-8 replacement char:', f); errs++; }
+              // Check duplicate static HTML IDs
+              const noJs = txt.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+              const seen = new Set(), dups = new Set();
+              let im; const idRe = /\bid=["']([^"']+)["']/g;
+              while ((im = idRe.exec(noJs)) !== null) { if (seen.has(im[1])) dups.add(im[1]); seen.add(im[1]); }
+              if (dups.size) { console.error('FAIL duplicate IDs in', f, [...dups]); errs++; }
+              // Inline script syntax
               const re = /<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi;
               let m, i = 0;
               while ((m = re.exec(txt)) !== null) {
@@ -38,12 +46,14 @@ jobs:
                 catch (e) { console.error('FAIL:', f, 'script#' + i, e.stderr?.toString()); errs++; }
               }
               console.log('OK:', f, `(${i} inline scripts)`);
-            }
-          }
-          for (const mf of ['manifest.webmanifest', 'manifest.json']) {
-            if (fs.existsSync(mf)) {
-              JSON.parse(fs.readFileSync(mf, 'utf8'));
-              console.log('OK JSON:', mf);
+            } else if (f.endsWith('.css')) {
+              const css = fs.readFileSync(f, 'utf8');
+              const diff = (css.match(/\{/g)||[]).length - (css.match(/\}/g)||[]).length;
+              if (diff !== 0) { console.error('FAIL unbalanced CSS braces:', f, diff); errs++; }
+              console.log('OK CSS:', f);
+            } else if (f.endsWith('.webmanifest') || f === 'manifest.json') {
+              JSON.parse(fs.readFileSync(f, 'utf8'));
+              console.log('OK JSON:', f);
             }
           }
           if (errs > 0) process.exit(1);
@@ -55,28 +65,29 @@ jobs:
           const path = require('path');
           let errs = 0;
           const fail = (m) => { console.error('FAIL:', m); errs++; };
-          // 1) sw.js must exist, be non-empty and declare a versioned cache
           if (fs.existsSync('sw.js')) {
             const sw = fs.readFileSync('sw.js', 'utf8');
             if (sw.trim().length < 500) fail('sw.js is empty or truncated');
+            if (sw.includes('\uFFFD')) fail('sw.js contains UTF-8 replacement character');
             if (!/const CACHE = '[\w-]+-v\d+'/.test(sw)) fail('sw.js has no versioned CACHE constant');
             const m = sw.match(/const SHELL = (\[[\s\S]*?\]);/);
             if (m) JSON.parse(m[1]).forEach((u) => { if (u !== './' && !fs.existsSync(u)) fail('SHELL entry missing on disk: ' + u); });
             console.log('OK: sw.js');
           } else fail('sw.js missing');
-          // 2) every local href/src in HTML files must exist
           for (const f of fs.readdirSync('.').filter((x) => x.endsWith('.html'))) {
             const txt = fs.readFileSync(f, 'utf8');
-            const re = /(?:src|href)=["']((?:\.\/)?[\w\-./%]+\.(?:js|css|png|webmanifest|json|svg|ico))["']/g;
+            const re = /(?:src|href)=["']((?:\.\/)?[\w\-./%]+\.(?:js|css|png|webmanifest|json|svg|ico|html))["']/g;
             let m;
-            while ((m = re.exec(txt)) !== null) if (!fs.existsSync(decodeURIComponent(m[1]))) fail(f + ' references missing file ' + m[1]);
+            while ((m = re.exec(txt)) !== null) {
+              const raw = m[1].split('?')[0].split('#')[0];
+              if (!fs.existsSync(decodeURIComponent(raw))) fail(f + ' references missing file ' + m[1]);
+            }
             console.log('OK refs:', f);
           }
-          // 3) manifest icons must exist
-          if (fs.existsSync('manifest.webmanifest')) {
-            const mf = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
-            (mf.icons || []).forEach((i) => { if (!fs.existsSync(path.normalize(i.src))) fail('manifest icon missing: ' + i.src); });
-            console.log('OK manifest icons');
+          for (const mfName of fs.readdirSync('.').filter((x) => x.endsWith('.webmanifest') || x === 'manifest.json')) {
+            const mf = JSON.parse(fs.readFileSync(mfName, 'utf8'));
+            (mf.icons || []).forEach((i) => { if (!fs.existsSync(path.normalize(i.src))) fail(mfName + ' icon missing: ' + i.src); });
+            console.log('OK manifest icons:', mfName);
           }
           if (errs > 0) process.exit(1);
           EOF

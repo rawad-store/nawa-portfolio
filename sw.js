@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v185
+/* بصيرة — البورصة المصرية — Service Worker v186
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,14 +8,15 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v185';
-const CACHE = 'basira-egx-shell-v185';
+const VERSION = 'v186';
+const CACHE = 'basira-egx-shell-v186';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [
   "./",
   "./index.html",
   "./basira-styles.css",
+  "./tailwind.min.css",
   "./shared-format.js",
   "./vendor-chart.js",
   "./manifest.webmanifest",
@@ -24,7 +25,7 @@ const SHELL = [
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png"
 ];
-const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdn.tailwindcss.com'];
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const NAV_TIMEOUT_MS = 4000;
 let lastRefreshNote = 0;
 function abs(u) { return new URL(u, self.location.href).href; }

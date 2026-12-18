@@ -2,9 +2,17 @@ name: Build Tailwind CSS
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-tailwind
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -26,4 +34,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tailwind.min.css
           git diff --cached --quiet || git commit -m "chore: build local tailwind.min.css"
-          git push
+          git diff --quiet HEAD~1 HEAD -- tailwind.min.css || git push

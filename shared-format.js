@@ -1569,9 +1569,10 @@
     var ts = getLastSyncTs();
     if (!ts) return 'تعمل بالبيانات المحفوظة محلياً بأمان';
     try {
-      if (typeof window.mfFmtDateTimeCairo === 'function') {
-        return 'آخر مزامنة: ' + window.mfFmtDateTimeCairo(ts);
-      }
+      var d0 = new Date(ts);
+      var dt0 = d0.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit' });
+      var tm0 = d0.toLocaleTimeString('en-US', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: true });
+      return 'آخر مزامنة: ' + dt0 + ' • ' + tm0.replace('AM','ص').replace('PM','م');
       var d = new Date(ts);
       var s = d.toLocaleString('ar-EG', {
         timeZone: 'Africa/Cairo',
@@ -1907,6 +1908,140 @@
     '.mf-tech-badge bdi[dir="ltr"] { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block !important; white-space: nowrap !important; }',
     '.mf-health-subgrid > *:last-child:nth-child(odd) { grid-column: 1 / -1; display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center !important; padding-inline: 16px !important; }',
     '.mf-deploy-impact bdi[dir="ltr"] { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block !important; white-space: nowrap !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+/* === MF_PREMIUM_CARDS_V94 === */
+(function(){
+  if (typeof document === 'undefined' || document.getElementById('mf-premium-cards-v94')) return;
+  var st = document.createElement('style');
+  st.id = 'mf-premium-cards-v94';
+  st.textContent = [
+    /* Global tabular numerals & crisp rendering */
+    '.k b, .kv, .pvn, .sensitive-num, .tb td, .tb th, .mf-health-subgrid span b { font-variant-numeric: tabular-nums lining-nums !important; }',
+
+    /* Tactile spring transitions on cards & interactive controls */
+    ':root { --mf-v94-ease: cubic-bezier(0.22, 1, 0.36, 1); }',
+    'section.c, .card, .card-soft, .k, .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) {',
+    '  transition: transform .18s var(--mf-v94-ease), border-color .2s ease, box-shadow .22s ease, background-color .2s ease;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row):active,',
+    '.k:active, .card-soft:active { transform: scale(0.988); }',
+
+    /* Premium dark-mode table cards (data-mf-view="cards") */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) {',
+    '  border-radius: 20px !important;',
+    '  border: 1px solid rgba(94, 234, 212, 0.22) !important;',
+    '  background: linear-gradient(165deg, rgba(15, 29, 46, 0.94) 0%, rgba(9, 18, 30, 0.96) 100%) !important;',
+    '  box-shadow: 0 12px 28px -12px rgba(2, 8, 20, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;',
+    '  overflow: hidden !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) {',
+    '  border: 1px solid rgba(13, 148, 136, 0.22) !important;',
+    '  background: linear-gradient(165deg, #ffffff 0%, #f8fafc 100%) !important;',
+    '  box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;',
+    '}',
+
+    /* Refined card header band */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:first-child {',
+    '  background: linear-gradient(90deg, rgba(20, 184, 166, 0.14) 0%, rgba(15, 23, 42, 0.25) 100%) !important;',
+    '  border-bottom: 1px solid rgba(94, 234, 212, 0.20) !important;',
+    '  padding: 12px 15px !important;',
+    '  font-size: 13.5px !important;',
+    '  font-weight: 800 !important;',
+    '  line-height: 1.55 !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:first-child,',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:first-child {',
+    '  background: linear-gradient(90deg, rgba(13, 148, 136, 0.10) 0%, rgba(241, 245, 249, 0.7) 100%) !important;',
+    '  border-bottom: 1px solid rgba(13, 148, 136, 0.18) !important;',
+    '}',
+
+    /* Glassmorphic inner metric tiles */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell) {',
+    '  border-radius: 14px !important;',
+    '  padding: 10px 12px !important;',
+    '  border: 1px solid rgba(148, 163, 184, 0.18) !important;',
+    '  background: linear-gradient(160deg, rgba(30, 41, 59, 0.42) 0%, rgba(15, 23, 42, 0.56) 100%) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;',
+    '  font-size: clamp(13.5px, 3.8vw, 15.5px) !important;',
+    '  font-weight: 800 !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell) {',
+    '  border: 1px solid rgba(148, 163, 184, 0.25) !important;',
+    '  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;',
+    '}',
+
+    /* Semantic label styling inside tiles */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell)::before {',
+    '  font-size: 10.5px !important;',
+    '  font-weight: 700 !important;',
+    '  opacity: 0.78 !important;',
+    '  letter-spacing: 0.01em;',
+    '  margin-bottom: 3px !important;',
+    '}',
+
+    /* TRUE Semantic colors (up / dn / au) inside mobile card tiles */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) {',
+    '  color: #34d399 !important;',
+    '  border-color: rgba(52, 211, 153, 0.38) !important;',
+    '  background: linear-gradient(160deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 78, 59, 0.18) 100%) !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) {',
+    '  color: #fb7185 !important;',
+    '  border-color: rgba(251, 113, 133, 0.38) !important;',
+    '  background: linear-gradient(160deg, rgba(244, 63, 94, 0.16) 0%, rgba(136, 19, 55, 0.18) 100%) !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) {',
+    '  color: #fbbf24 !important;',
+    '  border-color: rgba(251, 191, 36, 0.38) !important;',
+    '  background: linear-gradient(160deg, rgba(245, 158, 11, 0.16) 0%, rgba(120, 53, 15, 0.16) 100%) !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) {',
+    '  color: #059669 !important;',
+    '  border-color: rgba(16, 185, 129, 0.34) !important;',
+    '  background: linear-gradient(160deg, rgba(236, 253, 245, 0.95) 0%, rgba(209, 250, 229, 0.65) 100%) !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) {',
+    '  color: #e11d48 !important;',
+    '  border-color: rgba(244, 63, 94, 0.34) !important;',
+    '  background: linear-gradient(160deg, rgba(255, 241, 242, 0.95) 0%, rgba(254, 205, 211, 0.65) 100%) !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) {',
+    '  color: #d97706 !important;',
+    '  border-color: rgba(245, 158, 11, 0.34) !important;',
+    '  background: linear-gradient(160deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.65) 100%) !important;',
+    '}',
+
+    /* Elevated KPI cards & Nawa glass cards */
+    '.k, .card-soft {',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px -10px rgba(2, 8, 20, 0.45) !important;',
+    '  border-radius: 16px !important;',
+    '}',
+    'html[data-theme="light"] .k, html.light .k, html[data-theme="light"] .card-soft, html.light .card-soft {',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px -10px rgba(15, 23, 42, 0.12) !important;',
+    '}',
+
+    /* Hero emphasis on last full-row tile in cards */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:last-child:nth-child(even):not(:first-child):not(.mf-act-cell) {',
+    '  padding: 12px 15px !important;',
+    '  font-size: clamp(15px, 4.2vw, 17px) !important;',
+    '}',
+
+    /* Modern subtle scrollbars */
+    '.tb, .chips, .mf-tech-pills { scrollbar-width: thin; scrollbar-color: rgba(94, 234, 212, 0.32) transparent; }',
+
+    /* Reduced motion accessibility */
+    '@media (prefers-reduced-motion: reduce) {',
+    '  section.c, .card, .card-soft, .k, .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) { transition: none !important; }',
+    '}'
   ].join('\n');
   document.head.appendChild(st);
 })();

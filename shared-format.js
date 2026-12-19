@@ -336,7 +336,7 @@
     'mf_daily_ai_model_v1','mf_daily_ai_last_v1',
     'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
     'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
-    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1',
+    'mf_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v1','dl_notif_prefs_v1','suite_privacy_v1',
     'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
     'mahfazati_url','basira_url'
   ];
@@ -368,7 +368,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v4.14',
+      version: ver || 'v4.58',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -427,9 +427,18 @@
       return false;
     }
   }
+  var ALLOWED_PREFIX_RE = /^(wlt1|mf_|bs_|basira_|dl_|u_flows)/;
+  var EXCLUDED_LOG_RE = /_notif_log_v\d+$/;
+  function isAllowedKey(k){
+    if (!k || typeof k !== 'string') return false;
+    if (EXCLUDED_SECRETS.indexOf(k) !== -1) return false;
+    if (EXCLUDED_LOG_RE.test(k)) return false;
+    return UNIFIED_KEYS.indexOf(k) !== -1 || ALLOWED_PREFIX_RE.test(k);
+  }
   window.mfUnifiedBackup = {
     KEYS: UNIFIED_KEYS,
     EXCLUDED_SECRETS: EXCLUDED_SECRETS,
+    isAllowedKey: isAllowedKey,
     fnv1aHex: fnv1aHex,
     canonicalJson: canonicalJson,
     buildPayload: buildPayload,
@@ -584,7 +593,7 @@
     var wlt = safeJson('wlt1') || {};
     var bs  = safeJson('basira_egx_state_v1') || {};
     var flows = safeJson('u_flows_v1') || safeJson('mf_egx_flows_v1') || [];
-    var journal = safeJson('mf_journal_v1') || [];
+    var journal = safeJson('mf_decision_journal_v1') || [];
     var dailyLast = safeJson(DAILY_LAST) || null;
     var infAuto = safeJson('mf_inf_auto_v1') || null;
     var today = (window.mfTodayISO ? window.mfTodayISO() : new Date().toISOString().slice(0, 10));
@@ -2341,4 +2350,180 @@
   }
 
   window.__mfSortDecorate = decorateHeaders;
+})();
+
+
+/* كشف الإصدار القديم تلقائياً بمقارنة sw.js مع APP_VER — v456/v223 */
+(function(){
+  'use strict';
+  if (window.__mfSwVerCheck) return;
+  window.__mfSwVerCheck = true;
+  function checkVer(){
+    try {
+      var cur = (typeof window.APP_VER === 'string' && /^v\d+$/.test(window.APP_VER)) ? window.APP_VER : '';
+      if (!cur || !window.fetch) return;
+      fetch('./sw.js?verchk=' + Date.now(), { cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.text() : ''; })
+        .then(function(txt){
+          var m = txt && txt.match(/const\s+VERSION\s*=\s*['"](v\d+)['"]/);
+          if (!m || m[1] === cur) return;
+          if (document.getElementById('mfStaleVerBanner')) return;
+          var b = document.createElement('div');
+          b.id = 'mfStaleVerBanner';
+          b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:12px;padding:10px 14px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;align-items:center;gap:10px;max-width:92vw;';
+          b.innerHTML = '<span>يوجد تحديث أحدث (' + (window.mfEscHtml ? window.mfEscHtml(m[1]) : m[1]) + ' بدل ' + (window.mfEscHtml ? window.mfEscHtml(cur) : cur) + ')</span><button type="button" style="background:#38bdf8;color:#0f172a;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;">أعد التحميل</button>';
+          var btn = b.querySelector('button');
+          if (btn) btn.onclick = function(){ location.reload(); };
+          (document.body || document.documentElement).appendChild(b);
+        })
+        .catch(function(){});
+    } catch (_) {}
+  }
+  if (document.readyState === 'complete') setTimeout(checkVer, 1200);
+  else if (typeof window.addEventListener === 'function') window.addEventListener('load', function(){ setTimeout(checkVer, 1200); });
+})();
+
+
+/* حواجز جودة البيانات وحساب الثقة وألفا والزكاة (موحدة للمشروعين) — v458/v225 */
+(function(){
+  'use strict';
+  if (window.mfDataQuality) return;
+  function median(nums){
+    var a = nums.filter(function(x){ return typeof x === 'number' && isFinite(x); }).sort(function(x,y){ return x-y; });
+    if (!a.length) return 0;
+    var m = a.length >> 1;
+    return (a.length % 2) ? a[m] : (a[m-1] + a[m]) / 2;
+  }
+  function parseIsoUTC(s){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    if (!m) return null;
+    return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  }
+  function isoFromUTC(ms){
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  function flagFlowAnomalies(flows, mult){
+    var k = (typeof mult === 'number' && mult > 1) ? mult : 15;
+    var list = Array.isArray(flows) ? flows : [];
+    var medFo = median(list.map(function(r){ return r && r.fo != null ? Math.abs(+r.fo) : NaN; }));
+    var medAr = median(list.map(function(r){ return r && r.ar != null ? Math.abs(+r.ar) : NaN; }));
+    var medEg = median(list.map(function(r){ return r && r.eg != null ? Math.abs(+r.eg) : NaN; }));
+    var flagged = list.map(function(r){
+      var foO = medFo > 0 && r.fo != null && Math.abs(+r.fo) > k * medFo;
+      var arO = medAr > 0 && r.ar != null && Math.abs(+r.ar) > k * medAr;
+      var egO = medEg > 0 && r.eg != null && Math.abs(+r.eg) > k * medEg;
+      return { date: r.date, outlier: !!(foO || arO || egO), fields: [foO?'fo':null, arO?'ar':null, egO?'eg':null].filter(Boolean) };
+    });
+    var present = {};
+    var dates = [];
+    list.forEach(function(r){ if (r && r.date) { present[r.date] = true; dates.push(r.date); } });
+    dates.sort();
+    var missing = [];
+    if (dates.length >= 2) {
+      var cur = parseIsoUTC(dates[0]);
+      var end = parseIsoUTC(dates[dates.length - 1]);
+      while (cur !== null && end !== null && cur <= end) {
+        var dow = new Date(cur).getUTCDay(); // 0=Sun..6=Sat (EGX trades Sun-Thu)
+        var iso = isoFromUTC(cur);
+        if (dow !== 5 && dow !== 6 && !present[iso]) missing.push(iso);
+        cur += 86400000;
+      }
+    }
+    var cleanFo = list.filter(function(_, i){ return !flagged[i].outlier && list[i].fo != null; }).map(function(r){ return +r.fo; });
+    var avgFoClean = cleanFo.length ? cleanFo.reduce(function(s,v){ return s+v; }, 0) / cleanFo.length : 0;
+    return {
+      flagged: flagged.filter(function(x){ return x.outlier; }),
+      missingDates: missing,
+      avgFoClean: +avgFoClean.toFixed(2)
+    };
+  }
+  function detectHistoryGaps(bars, maxGapDays){
+    var lim = (typeof maxGapDays === 'number' && maxGapDays > 0) ? maxGapDays : 14;
+    var list = Array.isArray(bars) ? bars : [];
+    var gaps = [];
+    for (var i = 1; i < list.length; i++) {
+      var t1 = parseIsoUTC(list[i - 1].d);
+      var t2 = parseIsoUTC(list[i].d);
+      if (t1 === null || t2 === null) continue;
+      var days = Math.round((t2 - t1) / 86400000);
+      if (days > lim) gaps.push({ from: list[i - 1].d, to: list[i].d, days: days });
+    }
+    return { hasGap: gaps.length > 0, gaps: gaps };
+  }
+  function detectPriceJumps(bars, pctThreshold){
+    var lim = (typeof pctThreshold === 'number' && pctThreshold > 0) ? pctThreshold : 15;
+    var list = Array.isArray(bars) ? bars : [];
+    var jumps = [];
+    for (var i = 1; i < list.length; i++) {
+      var prev = +list[i - 1].c, cur = +list[i].c;
+      if (!(prev > 0) || !isFinite(cur)) continue;
+      var pct = ((cur - prev) / prev) * 100;
+      if (Math.abs(pct) >= lim) {
+        jumps.push({ date: list[i].d, prev: prev, close: cur, pct: +pct.toFixed(2), prompt: 'هل حدث توزيع مجاني أو تجزئة؟' });
+      }
+    }
+    return jumps;
+  }
+  function computeAlphaWindow(mh, flows){
+    if (!Array.isArray(mh) || mh.length < 2) return null;
+    var first = mh[0], last = mh[mh.length - 1];
+    var sm0 = +first.sm, sm1 = +last.sm;
+    if (!(sm0 > 0) || !isFinite(sm1)) return null;
+    var portPct = ((sm1 - sm0) / sm0) * 100;
+    var egxMap = {};
+    (Array.isArray(flows) ? flows : []).forEach(function(r){ if (r && r.date && +r.egx30 > 0) egxMap[r.date] = +r.egx30; });
+    var idxDates = Object.keys(egxMap).filter(function(d){ return d >= first.d && d <= last.d; }).sort();
+    var idxPct = null;
+    if (idxDates.length >= 2) {
+      var i0 = egxMap[idxDates[0]], i1 = egxMap[idxDates[idxDates.length - 1]];
+      if (i0 > 0) idxPct = ((i1 - i0) / i0) * 100;
+    }
+    return {
+      from: first.d,
+      to: last.d,
+      sessions: mh.length,
+      label: mh.length >= 30 ? (mh.length + ' جلسة') : ('منذ بدء التسجيل (' + mh.length + ' جلسة)'),
+      portPct: +portPct.toFixed(2),
+      idxPct: idxPct === null ? null : +idxPct.toFixed(2),
+      alphaPct: idxPct === null ? null : +(portPct - idxPct).toFixed(2)
+    };
+  }
+  function holdingRiskAlert(cost, price, assetType){
+    var c = +cost, p = +price;
+    if (!(c > 0) || !isFinite(p)) return 'unknown';
+    var pct = ((p - c) / c) * 100;
+    if (assetType === 'crypto') return pct <= -50 ? 'crypto_warn' : 'ok';
+    if (pct <= -20) return 'alert';
+    if (pct <= -15) return 'watch';
+    return 'ok';
+  }
+  function computeConfidence(opts){
+    var o = opts || {};
+    var warns = Array.isArray(o.warnings) ? o.warnings.length : (+o.warningCount || 0);
+    var stale = !!o.stalePrices;
+    var missing = +o.missingCount || 0;
+    if (missing >= 2 || warns >= 4) return 'منخفضة (بيانات ناقصة)';
+    if (stale || warns >= 1 || missing === 1) return 'متوسطة (بيانات تحتاج تحديث)';
+    return 'عالية';
+  }
+  function zakatBreakdown(total, reVal, debts){
+    var t = Math.max(0, +total || 0);
+    var re = Math.max(0, +reVal || 0);
+    var d = Math.max(0, +debts || 0);
+    return {
+      grossTotal: +t.toFixed(2),
+      nonZakatableRe: +re.toFixed(2),
+      debts: +d.toFixed(2),
+      base: +Math.max(0, t - re - d).toFixed(2)
+    };
+  }
+  window.mfDataQuality = {
+    flagFlowAnomalies: flagFlowAnomalies,
+    detectHistoryGaps: detectHistoryGaps,
+    detectPriceJumps: detectPriceJumps,
+    computeAlphaWindow: computeAlphaWindow,
+    holdingRiskAlert: holdingRiskAlert,
+    computeConfidence: computeConfidence,
+    zakatBreakdown: zakatBreakdown
+  };
 })();

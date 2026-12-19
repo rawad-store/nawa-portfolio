@@ -1488,3 +1488,411 @@
     getPageCache: function(pageId){ return getCache()[pageId] || null; }
   };
 })();
+/* === MF_UNIFIED_OFFLINE_V1 === */
+(function(){
+  'use strict';
+  if (window.__mfUnifiedOfflineV1) return;
+  window.__mfUnifiedOfflineV1 = true;
+
+  var DISMISS_KEY = 'mf_offline_dismiss_v1';
+  var BC_NAME = 'mf_offline_sync_v1';
+  var BAR_ID = 'mfUnifiedOfflineBar';
+  var STYLE_ID = 'mfUnifiedOfflineStyle';
+  var bc = null;
+  var barEl = null;
+  var restoreTimer = null;
+  var wasOffline = (navigator.onLine === false);
+  var isProbing = false;
+
+  try {
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel(BC_NAME);
+      bc.onmessage = function(ev){
+        var d = ev && ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'DISMISS') {
+          try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch(_){}
+          hideBar(false);
+        } else if (d.type === 'RESET_DISMISS') {
+          try { sessionStorage.removeItem(DISMISS_KEY); } catch(_){}
+          if (navigator.onLine === false) showOffline();
+        } else if (d.type === 'ONLINE') {
+          handleOnline();
+        } else if (d.type === 'OFFLINE') {
+          handleOffline();
+        }
+      };
+    }
+  } catch(_){}
+
+  function postBC(msg){
+    try { if (bc) bc.postMessage(msg); } catch(_){}
+  }
+
+  function isDismissed(){
+    try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch(_){ return false; }
+  }
+
+  function setDismissed(v){
+    try {
+      if (v) sessionStorage.setItem(DISMISS_KEY, '1');
+      else sessionStorage.removeItem(DISMISS_KEY);
+    } catch(_){}
+  }
+
+  function getLastSyncTs(){
+    var best = 0;
+    var keys = ['mf_basira_sync_ts', 'mf_fx_tv_ts_v1', 'mf_egx_flows_ts_v1'];
+    for (var i = 0; i < keys.length; i++){
+      try {
+        var raw = localStorage.getItem(keys[i]);
+        if (!raw) continue;
+        var n = Number(raw);
+        if (Number.isFinite(n) && n > best && n < 4e12) best = n;
+        else {
+          var p = Date.parse(raw);
+          if (Number.isFinite(p) && p > best) best = p;
+        }
+      } catch(_){}
+    }
+    try {
+      var st = JSON.parse(localStorage.getItem('basira_egx_state_v1') || 'null');
+      if (st && st.lastLiveTime){
+        var pt = Date.parse(st.lastLiveTime);
+        if (Number.isFinite(pt) && pt > best) best = pt;
+      }
+    } catch(_){}
+    return best;
+  }
+
+  function fmtSyncLabel(){
+    var ts = getLastSyncTs();
+    if (!ts) return 'تعمل بالبيانات المحفوظة محلياً بأمان';
+    try {
+      if (typeof window.mfFmtDateTimeCairo === 'function') {
+        return 'آخر مزامنة: ' + window.mfFmtDateTimeCairo(ts);
+      }
+      var d = new Date(ts);
+      var s = d.toLocaleString('ar-EG', {
+        timeZone: 'Africa/Cairo',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      return 'آخر مزامنة: ' + s;
+    } catch(_){
+      return 'تعمل بالبيانات المحفوظة محلياً بأمان';
+    }
+  }
+
+  function suppressLegacyBannerClass(){
+    try {
+      var offline = document.documentElement.classList.contains('mf-offline');
+      var legacyMf = document.getElementById('mfConnBanner');
+      if (legacyMf){
+        var isUpdate = !!legacyMf.querySelector('#mfCbReload');
+        legacyMf.classList.toggle('mf-legacy-suppressed', offline && !isUpdate);
+      }
+    } catch(_){}
+  }
+
+  function injectStyles(){
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      '/* Suppress duplicate legacy offline banners while keeping update-pending banners */',
+      'html.mf-offline #dlConnBanner,',
+      'html.mf-offline #bsConnBanner,',
+      'html.mf-offline #mfConnBanner:not(:has(#mfCbReload)),',
+      'html.mf-offline #mfConnBanner.mf-legacy-suppressed {',
+      '  display: none !important;',
+      '}',
+      '#' + BAR_ID + ' {',
+      '  position: sticky;',
+      '  top: calc(env(safe-area-inset-top, 0px) + 6px);',
+      '  z-index: 99990;',
+      '  direction: rtl;',
+      '  font-family: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;',
+      '  margin: 6px auto 8px;',
+      '  width: min(calc(100% - 16px), 780px);',
+      '  padding: 10px 12px;',
+      '  border-radius: 16px;',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  gap: 10px;',
+      '  flex-wrap: nowrap;',
+      '  background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,27,18,0.90));',
+      '  border: 1px solid rgba(245,158,11,0.42);',
+      '  box-shadow: 0 12px 30px -10px rgba(0,0,0,0.55), 0 0 0 1px rgba(245,158,11,0.12) inset;',
+      '  backdrop-filter: blur(14px) saturate(140%);',
+      '  -webkit-backdrop-filter: blur(14px) saturate(140%);',
+      '  color: #f8fafc;',
+      '  transition: transform 0.28s cubic-bezier(.22,1,.36,1), opacity 0.24s ease, border-color 0.24s ease, background 0.24s ease;',
+      '}',
+      '#' + BAR_ID + '.is-hidden { display: none !important; }',
+      '#' + BAR_ID + '.is-restored {',
+      '  background: linear-gradient(135deg, rgba(6,40,32,0.93), rgba(15,23,42,0.92));',
+      '  border-color: rgba(16,185,129,0.50);',
+      '  box-shadow: 0 12px 28px -10px rgba(16,185,129,0.30), 0 0 0 1px rgba(16,185,129,0.16) inset;',
+      '}',
+      ':root[data-theme="light"] #' + BAR_ID + ',',
+      'html[data-theme="light"] #' + BAR_ID + ',',
+      'body.light-mode #' + BAR_ID + ',',
+      'body.light #' + BAR_ID + ' {',
+      '  background: linear-gradient(135deg, rgba(255,251,235,0.95), rgba(254,243,199,0.92));',
+      '  border-color: rgba(217,119,6,0.38);',
+      '  color: #1e293b;',
+      '  box-shadow: 0 10px 26px -10px rgba(15,23,42,0.18), 0 0 0 1px rgba(245,158,11,0.14) inset;',
+      '}',
+      ':root[data-theme="light"] #' + BAR_ID + '.is-restored,',
+      'html[data-theme="light"] #' + BAR_ID + '.is-restored,',
+      'body.light-mode #' + BAR_ID + '.is-restored,',
+      'body.light #' + BAR_ID + '.is-restored {',
+      '  background: linear-gradient(135deg, rgba(236,253,245,0.96), rgba(209,250,229,0.93));',
+      '  border-color: rgba(16,185,129,0.45);',
+      '  color: #064e3b;',
+      '}',
+      '#' + BAR_ID + ' .mfu-lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }',
+      '#' + BAR_ID + ' .mfu-ico {',
+      '  width: 34px; height: 34px; border-radius: 12px; flex-shrink: 0;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  background: rgba(245,158,11,0.16); color: #fbbf24;',
+      '  border: 1px solid rgba(245,158,11,0.32);',
+      '}',
+      '#' + BAR_ID + '.is-restored .mfu-ico {',
+      '  background: rgba(16,185,129,0.18); color: #34d399;',
+      '  border-color: rgba(16,185,129,0.36);',
+      '}',
+      ':root[data-theme="light"] #' + BAR_ID + ' .mfu-ico,',
+      'html[data-theme="light"] #' + BAR_ID + ' .mfu-ico,',
+      'body.light-mode #' + BAR_ID + ' .mfu-ico,',
+      'body.light #' + BAR_ID + ' .mfu-ico { color: #b45309; }',
+      ':root[data-theme="light"] #' + BAR_ID + '.is-restored .mfu-ico,',
+      'html[data-theme="light"] #' + BAR_ID + '.is-restored .mfu-ico,',
+      'body.light-mode #' + BAR_ID + '.is-restored .mfu-ico,',
+      'body.light #' + BAR_ID + '.is-restored .mfu-ico { color: #059669; }',
+      '#' + BAR_ID + ' .mfu-txt { min-width: 0; line-height: 1.3; }',
+      '#' + BAR_ID + ' .mfu-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.1px; }',
+      '#' + BAR_ID + ' .mfu-sub { font-size: 11px; opacity: 0.82; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '#' + BAR_ID + ' .mfu-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }',
+      '#' + BAR_ID + ' .mfu-btn {',
+      '  border: 1px solid rgba(245,158,11,0.45);',
+      '  background: rgba(245,158,11,0.18);',
+      '  color: #fde68a;',
+      '  font-size: 11.5px; font-weight: 800;',
+      '  padding: 6px 11px; border-radius: 10px;',
+      '  cursor: pointer; white-space: nowrap;',
+      '  transition: background 0.18s ease, transform 0.12s ease, opacity 0.18s ease;',
+      '}',
+      '#' + BAR_ID + ' .mfu-btn:hover { background: rgba(245,158,11,0.28); }',
+      '#' + BAR_ID + ' .mfu-btn:active { transform: scale(0.96); }',
+      '#' + BAR_ID + ' .mfu-btn:disabled { opacity: 0.65; cursor: wait; }',
+      ':root[data-theme="light"] #' + BAR_ID + ' .mfu-btn,',
+      'html[data-theme="light"] #' + BAR_ID + ' .mfu-btn,',
+      'body.light-mode #' + BAR_ID + ' .mfu-btn,',
+      'body.light #' + BAR_ID + ' .mfu-btn {',
+      '  color: #92400e; background: rgba(245,158,11,0.20); border-color: rgba(217,119,6,0.45);',
+      '}',
+      '#' + BAR_ID + '.is-restored .mfu-btn { display: none; }',
+      '#' + BAR_ID + ' .mfu-close {',
+      '  width: 28px; height: 28px; border-radius: 9px;',
+      '  border: 1px solid rgba(148,163,184,0.26);',
+      '  background: rgba(148,163,184,0.12);',
+      '  color: inherit; font-size: 15px; line-height: 1;',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  cursor: pointer; opacity: 0.85;',
+      '}',
+      '#' + BAR_ID + ' .mfu-close:hover { opacity: 1; background: rgba(148,163,184,0.22); }',
+      '@keyframes mfuPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.52; } }',
+      '@keyframes mfuShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }',
+      '#' + BAR_ID + ':not(.is-restored) .mfu-ico svg { animation: mfuPulse 2.4s ease-in-out infinite; }',
+      '#' + BAR_ID + '.is-shake { animation: mfuShake 0.28s ease; }',
+      '@media (prefers-reduced-motion: reduce) {',
+      '  #' + BAR_ID + ', #' + BAR_ID + ' .mfu-ico svg { animation: none !important; transition: none !important; }',
+      '}',
+      '@media (max-width: 480px) {',
+      '  #' + BAR_ID + ' { width: calc(100% - 12px); padding: 9px 10px; gap: 8px; }',
+      '  #' + BAR_ID + ' .mfu-title { font-size: 11.8px; }',
+      '  #' + BAR_ID + ' .mfu-sub { font-size: 10.4px; }',
+      '  #' + BAR_ID + ' .mfu-btn { font-size: 11px; padding: 5px 9px; }',
+      '}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  var ICO_OFFLINE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
+  var ICO_ONLINE  = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+
+  function ensureBar(){
+    if (barEl && document.body && document.body.contains(barEl)) return barEl;
+    barEl = document.getElementById(BAR_ID);
+    if (barEl) return barEl;
+    if (!document.body) return null;
+    injectStyles();
+    barEl = document.createElement('div');
+    barEl.id = BAR_ID;
+    barEl.className = 'is-hidden';
+    barEl.setAttribute('role', 'status');
+    barEl.setAttribute('aria-live', 'polite');
+    barEl.innerHTML =
+      '<div class="mfu-lead">' +
+        '<span class="mfu-ico" aria-hidden="true">' + ICO_OFFLINE + '</span>' +
+        '<div class="mfu-txt">' +
+          '<div class="mfu-title">لا يوجد اتصال بالإنترنت — وضع القراءة المحلية</div>' +
+          '<div class="mfu-sub"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mfu-actions">' +
+        '<button type="button" class="mfu-btn" data-mfu-retry="1">إعادة المحاولة</button>' +
+        '<button type="button" class="mfu-close" data-mfu-close="1" aria-label="إخفاء التنبيه">×</button>' +
+      '</div>';
+
+    var retryBtn = barEl.querySelector('[data-mfu-retry]');
+    var closeBtn = barEl.querySelector('[data-mfu-close]');
+    if (retryBtn) retryBtn.addEventListener('click', function(){ probeOnline(true); });
+    if (closeBtn) closeBtn.addEventListener('click', function(){
+      setDismissed(true);
+      hideBar(true);
+    });
+
+    if (document.body.firstChild) document.body.insertBefore(barEl, document.body.firstChild);
+    else document.body.appendChild(barEl);
+    return barEl;
+  }
+
+  function showOffline(customSub){
+    clearTimeout(restoreTimer);
+    document.documentElement.classList.add('mf-offline');
+    suppressLegacyBannerClass();
+    if (isDismissed()) return;
+    var el = ensureBar();
+    if (!el) return;
+    el.classList.remove('is-hidden', 'is-restored');
+    var ico = el.querySelector('.mfu-ico');
+    var title = el.querySelector('.mfu-title');
+    var sub = el.querySelector('.mfu-sub');
+    if (ico) ico.innerHTML = ICO_OFFLINE;
+    if (title) title.textContent = 'لا يوجد اتصال بالإنترنت — وضع القراءة المحلية';
+    if (sub) sub.textContent = customSub || fmtSyncLabel();
+  }
+
+  function showRestored(){
+    clearTimeout(restoreTimer);
+    document.documentElement.classList.remove('mf-offline');
+    suppressLegacyBannerClass();
+    var el = ensureBar();
+    if (!el) return;
+    el.classList.remove('is-hidden');
+    el.classList.add('is-restored');
+    var ico = el.querySelector('.mfu-ico');
+    var title = el.querySelector('.mfu-title');
+    var sub = el.querySelector('.mfu-sub');
+    if (ico) ico.innerHTML = ICO_ONLINE;
+    if (title) title.textContent = 'تمت استعادة الاتصال بالإنترنت';
+    if (sub) sub.textContent = 'تم تفعيل التحديثات والمزامنة التلقائية';
+    restoreTimer = setTimeout(function(){
+      hideBar(false);
+    }, 2600);
+  }
+
+  function hideBar(broadcast){
+    if (barEl) barEl.classList.add('is-hidden');
+    if (broadcast) postBC({ type: 'DISMISS' });
+  }
+
+  function probeOnline(userInitiated){
+    if (isProbing) return;
+    isProbing = true;
+    var el = ensureBar();
+    var btn = el && el.querySelector('[data-mfu-retry]');
+    var sub = el && el.querySelector('.mfu-sub');
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الفحص...'; }
+
+    var done = function(ok){
+      isProbing = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'إعادة المحاولة'; }
+      if (ok) {
+        setDismissed(false);
+        wasOffline = false;
+        showRestored();
+        postBC({ type: 'ONLINE' });
+      } else {
+        wasOffline = true;
+        showOffline('لا يزال الاتصال منقطعاً — بياناتك محفوظة محلياً');
+        if (userInitiated && el) {
+          el.classList.remove('is-shake');
+          void el.offsetWidth;
+          el.classList.add('is-shake');
+        }
+      }
+    };
+
+    try {
+      if (typeof fetch !== 'function' || !/^https?:$/i.test(location.protocol)) {
+        done(navigator.onLine !== false);
+        return;
+      }
+      var ac = typeof AbortController === 'function' ? new AbortController() : null;
+      var tm = ac ? setTimeout(function(){ try { ac.abort(); } catch(_){} }, 4500) : null;
+      var base = location.href.split('#')[0];
+      var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + '_ping=' + Date.now();
+      fetch(url, { method: 'HEAD', cache: 'no-store', signal: ac ? ac.signal : undefined })
+        .then(function(res){
+          if (tm) clearTimeout(tm);
+          done(!!res && (res.ok || res.status === 204 || res.status === 304 || res.type === 'opaque'));
+        })
+        .catch(function(){
+          if (tm) clearTimeout(tm);
+          done(false);
+        });
+    } catch(_){
+      done(navigator.onLine !== false);
+    }
+  }
+
+  function handleOffline(){
+    wasOffline = true;
+    setDismissed(false);
+    showOffline();
+    postBC({ type: 'OFFLINE' });
+  }
+
+  function handleOnline(){
+    if (wasOffline || document.documentElement.classList.contains('mf-offline')){
+      wasOffline = false;
+      setDismissed(false);
+      showRestored();
+      postBC({ type: 'ONLINE' });
+    }
+  }
+
+  function boot(){
+    injectStyles();
+    if (navigator.onLine === false) {
+      wasOffline = true;
+      showOffline();
+    } else {
+      document.documentElement.classList.remove('mf-offline');
+      suppressLegacyBannerClass();
+    }
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    try {
+      var mo = new MutationObserver(function(){ suppressLegacyBannerClass(); });
+      if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+    } catch(_){}
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.mfOffline = {
+    __v: 1,
+    check: function(){ return probeOnline(false); },
+    isOffline: function(){ return navigator.onLine === false || document.documentElement.classList.contains('mf-offline'); },
+    refresh: function(){ if (navigator.onLine === false) showOffline(); else hideBar(false); }
+  };
+})();

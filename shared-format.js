@@ -1896,3 +1896,17 @@
     refresh: function(){ if (navigator.onLine === false) showOffline(); else hideBar(false); }
   };
 })();
+
+/* === MF_V92_POLISH_V1 === */
+(function(){
+  if (typeof document === 'undefined' || document.getElementById('mf-v92-polish-css')) return;
+  var st = document.createElement('style');
+  st.id = 'mf-v92-polish-css';
+  st.textContent = [
+    'bdi[dir="ltr"], .mf-ltr-num { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block; white-space: nowrap; }',
+    '.mf-tech-badge bdi[dir="ltr"] { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block !important; white-space: nowrap !important; }',
+    '.mf-health-subgrid > *:last-child:nth-child(odd) { grid-column: 1 / -1; display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center !important; padding-inline: 16px !important; }',
+    '.mf-deploy-impact bdi[dir="ltr"] { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block !important; white-space: nowrap !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+})();

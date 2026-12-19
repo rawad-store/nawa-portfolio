@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v212
+/* بصيرة — البورصة المصرية — Service Worker v214
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,8 +8,8 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v212';
-const CACHE = 'basira-egx-shell-v212';
+const VERSION = 'v214';
+const CACHE = 'basira-egx-shell-v214';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [

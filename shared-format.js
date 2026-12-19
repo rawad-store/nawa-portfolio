@@ -2184,3 +2184,126 @@
     }
   }, { passive: true });
 })();
+/* === v103 Universal Interactive, Sortable & Kinetic Tables UX Engine (All 6 HTML Files) === */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__mfInteractiveTablesV103) return;
+  window.__mfInteractiveTablesV103 = true;
+
+  try {
+    if (!document.getElementById('mfInteractiveTblCssV103') && document.createElement && (document.head || document.documentElement)) {
+      var st = document.createElement('style');
+      st.id = 'mfInteractiveTblCssV103';
+      st.textContent =
+        'table thead th{position:relative;user-select:none;transition:color .18s ease,background-color .18s ease}' +
+        'table thead th.mf-sortable{cursor:pointer;padding-inline-end:20px!important}' +
+        'table thead th.mf-sortable:hover{color:#5eead4!important;background:rgba(45,212,191,.07)!important}' +
+        'table thead th.mf-sortable::after{content:"⇅";position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);font-size:10px;opacity:.38;transition:opacity .18s ease,color .18s ease}' +
+        'table thead th.mf-sortable[aria-sort="ascending"]::after{content:"▲";opacity:1;color:#2dd4bf}' +
+        'table thead th.mf-sortable[aria-sort="descending"]::after{content:"▼";opacity:1;color:#2dd4bf}' +
+        'table thead th.mf-sortable[aria-sort]{color:#5eead4!important}' +
+        '[data-theme="light"] table thead th.mf-sortable:hover,body.light table thead th.mf-sortable:hover{color:#0f766e!important;background:rgba(13,148,136,.07)!important}' +
+        '[data-theme="light"] table thead th.mf-sortable[aria-sort],body.light table thead th.mf-sortable[aria-sort]{color:#0f766e!important}' +
+        '[data-theme="light"] table thead th.mf-sortable[aria-sort]::after,body.light table thead th.mf-sortable[aria-sort]::after{color:#0d9488}' +
+        'table tbody tr.mf-row-sort-in{animation:mf-row-sort-in .28s cubic-bezier(.22,1,.36,1) both}' +
+        '@keyframes mf-row-sort-in{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}' +
+        '@media (hover:hover) and (pointer:fine){table tbody tr:hover{background:rgba(45,212,191,.06)!important}}' +
+        'canvas{border-radius:10px;transition:filter .2s ease}' +
+        '@media (prefers-reduced-motion:reduce){table tbody tr.mf-row-sort-in{animation:none!important}}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+  } catch (_) {}
+
+  function parseCellVal(raw) {
+    var s = String(raw || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+    if (!s || s === '—' || s === '-' || s === 'N/A') return { t: 'empty', v: 0 };
+    // ISO date YYYY-MM-DD
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return { t: 'num', v: Date.UTC(+iso[1], +iso[2] - 1, +iso[3]) };
+    // DMY date DD/MM/YYYY
+    var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return { t: 'num', v: Date.UTC(+dmy[3], +dmy[2] - 1, +dmy[1]) };
+    // Numeric (supports Arabic/English units, commas, %, +/-)
+    var numStr = s.replace(/,/g, '').replace(/[ج.م$%€£مليارالفKMB+\s]/gi, '');
+    if (/^-?\d+(?:\.\d+)?$/.test(numStr)) {
+      var n = parseFloat(numStr);
+      if (isFinite(n)) {
+        if (/مليار|B$/i.test(s)) n *= 1e9;
+        else if (/مليون|\bم\b|M$/i.test(s)) n *= 1e6;
+        else if (/K$/i.test(s)) n *= 1e3;
+        return { t: 'num', v: n };
+      }
+    }
+    return { t: 'str', v: s };
+  }
+
+  function decorateHeaders() {
+    if (!document.querySelectorAll) return;
+    var ths = document.querySelectorAll('table thead th');
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (!th || th.hasAttribute('data-sort') || th.classList.contains('mf-sortable')) continue;
+      if (th.querySelector && th.querySelector('button,input,select')) continue;
+      var txt = (th.textContent || '').trim();
+      if (!txt) continue;
+      var tbl = th.closest && th.closest('table');
+      if (!tbl || !tbl.tBodies || !tbl.tBodies.length) continue;
+      th.classList.add('mf-sortable');
+      th.setAttribute('title', 'اضغط للفرز تصاعدياً / تنازلياً');
+    }
+  }
+
+  function sortTableByTh(th) {
+    var tbl = th.closest && th.closest('table');
+    if (!tbl || !tbl.tBodies || !tbl.tBodies.length) return;
+    var tbody = tbl.tBodies[0];
+    var rows = Array.prototype.slice.call(tbody.rows || []);
+    if (rows.length < 2) return;
+    var colIdx = Array.prototype.indexOf.call(th.parentNode.children, th);
+    if (colIdx < 0) return;
+
+    var cur = th.getAttribute('aria-sort');
+    var dir = (cur === 'ascending') ? 'descending' : 'ascending';
+    var siblings = th.parentNode.querySelectorAll('th[aria-sort]');
+    for (var s = 0; s < siblings.length; s++) siblings[s].removeAttribute('aria-sort');
+    th.setAttribute('aria-sort', dir);
+
+    var sign = dir === 'ascending' ? 1 : -1;
+    rows.sort(function (a, b) {
+      var ca = a.cells && a.cells[colIdx] ? parseCellVal(a.cells[colIdx].textContent) : { t: 'empty', v: 0 };
+      var cb = b.cells && b.cells[colIdx] ? parseCellVal(b.cells[colIdx].textContent) : { t: 'empty', v: 0 };
+      if (ca.t === 'empty' && cb.t === 'empty') return 0;
+      if (ca.t === 'empty') return 1;
+      if (cb.t === 'empty') return -1;
+      if (ca.t === 'num' && cb.t === 'num') return (ca.v - cb.v) * sign;
+      return String(ca.v).localeCompare(String(cb.v), 'ar') * sign;
+    });
+
+    var frag = document.createDocumentFragment();
+    for (var r = 0; r < rows.length; r++) {
+      rows[r].classList.remove('mf-row-sort-in');
+      if (r < 20) rows[r].classList.add('mf-row-sort-in');
+      frag.appendChild(rows[r]);
+    }
+    tbody.appendChild(frag);
+  }
+
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('click', function (ev) {
+      var th = ev && ev.target && ev.target.closest && ev.target.closest('table thead th.mf-sortable');
+      if (!th || ev.target.closest('button,input,select,a')) return;
+      sortTableByTh(th);
+    });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', decorateHeaders);
+    } else {
+      decorateHeaders();
+    }
+    try {
+      setTimeout(decorateHeaders, 600);
+      setTimeout(decorateHeaders, 1800);
+    } catch (_) {}
+  }
+
+  window.__mfSortDecorate = decorateHeaders;
+})();

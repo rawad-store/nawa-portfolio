@@ -314,3 +314,77 @@ td,th{
     animation:none!important;
   }
 }
+/* === v102 Investor Flow Session Card Header Anti-Overlap & Bidi Fix === */
+.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.bs-fc-head{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  width:100%;
+}
+.bs-fc-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  width:100%;
+}
+.bs-fc-title{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  min-width:0;
+}
+.bs-fc-right{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:6px 10px;
+  border-radius:10px;
+  background:rgba(15,23,42,.38);
+  border:1px solid rgba(148,163,184,.14);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+[data-theme="light"] .bs-fc-right,body.light .bs-fc-right,html.light .bs-fc-right{
+  background:rgba(15,23,42,.04);
+  border-color:rgba(15,23,42,.10);
+}
+.bs-fc-egx{
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  font-weight:900;
+  white-space:nowrap;
+}
+.bs-fc-turn{
+  display:inline-flex;
+  align-items:baseline;
+  gap:4px;
+  font-weight:800;
+  font-size:11.5px;
+  color:#5eead4;
+  white-space:nowrap;
+}
+[data-theme="light"] .bs-fc-turn,body.light .bs-fc-turn,html.light .bs-fc-turn{
+  color:#0f766e;
+}
+@media (min-width:640px){
+  .bs-fc-head{
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .bs-fc-left{flex:1 1 auto;width:auto}
+  .bs-fc-right{
+    flex:0 0 auto;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:2px;
+    background:transparent;
+    border:none;
+    padding:0;
+  }
+}

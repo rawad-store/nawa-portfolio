@@ -106,3 +106,61 @@ jobs:
           if (aM && aM[1] !== v) { console.error(`FAIL: APP_VER (${aM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
           console.log(`PASS: sw.js VERSION == index.html badge${aM ? ' == APP_VER' : ''} (${v})`);
           EOF
+      - name: Unit test canonicalJson, fnv1aHex & isAllowedKey (anonymized fixture)
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const store = {
+            wlt1: '{"usd":50,"tx":[]}',
+            basira_egx_state_v1: '{"holdings":[]}',
+            mf_notif_prefs_v2: '{"net":true}',
+            suite_privacy_v1: '0',
+            wlt1_lock: 'DUMMY_LOCK',
+            mf_daily_ai_key_v1: 'DUMMY_KEY',
+            mf_notif_log_v1: '[{"m":"x"}]',
+            evil_key: 'bad'
+          };
+          const mockLs = {
+            getItem: k => (k in store ? store[k] : null),
+            setItem: (k, v) => { store[k] = String(v); },
+            removeItem: k => { delete store[k]; },
+            key: i => Object.keys(store)[i] ?? null,
+            get length() { return Object.keys(store).length; }
+          };
+          const sb = {
+            window: {}, document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+            navigator: { userAgent: 'ci-node' }, location: { href: 'https://example.test/', search: '' },
+            localStorage: mockLs, sessionStorage: mockLs,
+            console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Map, Set, setTimeout, clearTimeout,
+            MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; }
+          };
+          sb.window = sb; sb.self = sb;
+          vm.runInNewContext(fs.readFileSync('shared-format.js', 'utf8'), sb);
+          const ub = sb.window.mfUnifiedBackup;
+          if (!ub) throw new Error('mfUnifiedBackup missing');
+          const a = ub.canonicalJson({ b: '2', a: '1' });
+          const b = ub.canonicalJson({ a: '1', b: '2' });
+          if (a !== b) throw new Error('canonicalJson order mismatch');
+          const h1 = ub.fnv1aHex(a), h2 = ub.fnv1aHex(b);
+          if (h1 !== h2 || !/^[0-9a-f]{8}$/.test(h1)) throw new Error('fnv1aHex mismatch: ' + h1);
+          const p = ub.buildPayload('v-test');
+          if ('wlt1_lock' in p.data || 'mf_daily_ai_key_v1' in p.data || 'mf_notif_log_v1' in p.data || 'evil_key' in p.data) throw new Error('secret/log/unapproved key leaked');
+          if (!('mf_notif_prefs_v2' in p.data) || !('suite_privacy_v1' in p.data)) throw new Error('required prefs missing');
+          if (p.checksum !== ub.fnv1aHex(ub.canonicalJson(p.data))) throw new Error('payload checksum invalid');
+          console.log('PASS: canonicalJson, fnv1aHex & isAllowedKey tests passed');
+          EOF
+      - name: Warn on cross-repo SHA-256 drift (shared-format.js & vendor-chart.js)
+        continue-on-error: true
+        run: |
+          OTHER_REPO="portfolio-manager-ar-secure"
+          for f in shared-format.js vendor-chart.js; do
+            LOCAL=$(sha256sum "$f" | awk '{print $1}')
+            REMOTE=$(curl -fsSL "https://raw.githubusercontent.com/rawad-store/${OTHER_REPO}/main/${f}" | sha256sum | awk '{print $1}')
+            if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
+              echo "::warning file=${f}::SHA-256 drift vs ${OTHER_REPO} (local=${LOCAL:0:12} remote=${REMOTE:0:12})"
+            else
+              echo "OK: ${f} matches ${OTHER_REPO} (${LOCAL:0:12})"
+            fi
+          done

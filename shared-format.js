@@ -2045,3 +2045,247 @@
   ].join('\n');
   document.head.appendChild(st);
 })();
+
+/* === MF_TOAST_FROST_V96 === */
+(function(){
+  if (typeof document === 'undefined' || document.getElementById('mf-toast-frost-v96')) return;
+  var st = document.createElement('style');
+  st.id = 'mf-toast-frost-v96';
+  st.textContent = [
+    '.mf-tst, #bsToastWrap > div {',
+    '  background: rgba(7, 20, 32, 0.94) !important;',
+    '  backdrop-filter: blur(16px) saturate(1.4) !important;',
+    '  -webkit-backdrop-filter: blur(16px) saturate(1.4) !important;',
+    '  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;',
+    '}',
+    '.mf-tst.ok, .mf-tst[data-type="ok"] { border-color: rgba(52, 211, 153, 0.55) !important; background: linear-gradient(135deg, rgba(6, 46, 38, 0.95) 0%, rgba(7, 20, 32, 0.95) 100%) !important; }',
+    '.mf-tst.info, .mf-tst[data-type="info"] { border-color: rgba(56, 189, 248, 0.50) !important; background: linear-gradient(135deg, rgba(12, 42, 66, 0.95) 0%, rgba(7, 20, 32, 0.95) 100%) !important; }',
+    '.mf-tst.warn, .mf-tst[data-type="warn"] { border-color: rgba(251, 191, 36, 0.55) !important; background: linear-gradient(135deg, rgba(56, 38, 8, 0.95) 0%, rgba(7, 20, 32, 0.95) 100%) !important; }',
+    '.mf-tst.err, .mf-tst[data-type="err"] { border-color: rgba(251, 113, 133, 0.55) !important; background: linear-gradient(135deg, rgba(64, 16, 32, 0.95) 0%, rgba(7, 20, 32, 0.95) 100%) !important; }',
+    'html[data-theme="light"] .mf-tst, html.light .mf-tst {',
+    '  background: rgba(255, 255, 255, 0.96) !important;',
+    '  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+/* === MF_BENTO_DESIGN_V97 === */
+(function(){
+  if (typeof document === 'undefined' || document.getElementById('mf-bento-v97')) return;
+  var st = document.createElement('style');
+  st.id = 'mf-bento-v97';
+  st.textContent = [
+    /* --- Ultra-sleek compact pill toasts --- */
+    '.mf-tst, #bsToastWrap > div {',
+    '  pointer-events: auto;',
+    '  display: flex !important;',
+    '  align-items: center !important;',
+    '  gap: 8px !important;',
+    '  padding: 8px 11px !important;',
+    '  border-radius: 13px !important;',
+    '  border: 1px solid rgba(148, 163, 184, 0.24) !important;',
+    '  background: rgba(8, 18, 28, 0.96) !important;',
+    '  backdrop-filter: blur(18px) saturate(1.4) !important;',
+    '  -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;',
+    '  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;',
+    '  font-size: 12px !important;',
+    '  line-height: 1.38 !important;',
+    '  color: #f1f5f9 !important;',
+    '}',
+    '.mf-tst-ic {',
+    '  width: 24px !important; height: 24px !important; min-width: 24px !important;',
+    '  font-size: 12px !important; border-radius: 999px !important;',
+    '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+    '}',
+    '.mf-tst-bd { display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; flex: 1 !important; }',
+    '.mf-tst-bd > div { font-weight: 700 !important; font-size: 12px !important; line-height: 1.35 !important; }',
+    '.mf-tst-tm { font-size: 10px !important; opacity: 0.62 !important; font-weight: 600 !important; }',
+    '.mf-tst.ok, .mf-tst[data-type="ok"] { border-color: rgba(52, 211, 153, 0.40) !important; background: linear-gradient(120deg, rgba(6, 44, 36, 0.97) 0%, rgba(8, 18, 28, 0.97) 65%) !important; }',
+    '.mf-tst.warn, .mf-tst[data-type="warn"] { border-color: rgba(251, 191, 36, 0.42) !important; background: linear-gradient(120deg, rgba(52, 34, 8, 0.97) 0%, rgba(8, 18, 28, 0.97) 65%) !important; }',
+    '.mf-tst.err, .mf-tst[data-type="err"] { border-color: rgba(251, 113, 133, 0.42) !important; background: linear-gradient(120deg, rgba(56, 14, 28, 0.97) 0%, rgba(8, 18, 28, 0.97) 65%) !important; }',
+    'html[data-theme="light"] .mf-tst, html.light .mf-tst {',
+    '  background: rgba(255, 255, 255, 0.97) !important;',
+    '  color: #0f172a !important;',
+    '  border-color: rgba(15, 23, 42, 0.14) !important;',
+    '  box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;',
+    '}',
+
+    /* --- 2026 Bento Card System --- */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) {',
+    '  gap: 7px !important;',
+    '  padding: 0 11px 11px !important;',
+    '  margin-bottom: 12px !important;',
+    '  border-radius: 18px !important;',
+    '  border: 1px solid rgba(94, 234, 212, 0.16) !important;',
+    '  background: linear-gradient(170deg, rgba(13, 26, 42, 0.95) 0%, rgba(8, 16, 28, 0.97) 100%) !important;',
+    '  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:first-child {',
+    '  margin: 0 -11px 4px !important;',
+    '  padding: 10px 14px !important;',
+    '  border-bottom: 1px solid rgba(94, 234, 212, 0.13) !important;',
+    '  background: linear-gradient(90deg, rgba(20, 184, 166, 0.11) 0%, rgba(15, 23, 42, 0.22) 100%) !important;',
+    '  font-size: 13.5px !important;',
+    '  font-weight: 800 !important;',
+    '  letter-spacing: -0.01em;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell) {',
+    '  padding: 8px 11px !important;',
+    '  border-radius: 12px !important;',
+    '  gap: 2px !important;',
+    '  border: 1px solid rgba(148, 163, 184, 0.13) !important;',
+    '  background: rgba(255, 255, 255, 0.028) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035) !important;',
+    '  font-size: 14.5px !important;',
+    '  font-weight: 800 !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell)::before {',
+    '  font-size: 10.5px !important;',
+    '  font-weight: 600 !important;',
+    '  color: rgba(148, 163, 184, 0.86) !important;',
+    '  margin-bottom: 1px !important;',
+    '}',
+
+    /* Force true semantic colors down to nested b/strong/bdi (fixes white -11.53%) */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child),',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) b,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) strong,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) bdi { color: #34d399 !important; }',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child),',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) b,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) strong,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) bdi { color: #fb7185 !important; }',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child),',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) b,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) strong,',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) bdi { color: #fbbf24 !important; }',
+
+    /* Subtle tinted surface for semantic tiles */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) {',
+    '  border-color: rgba(52, 211, 153, 0.28) !important;',
+    '  background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, rgba(6, 78, 59, 0.12) 100%) !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) {',
+    '  border-color: rgba(251, 113, 133, 0.28) !important;',
+    '  background: linear-gradient(145deg, rgba(244, 63, 94, 0.13) 0%, rgba(136, 19, 55, 0.12) 100%) !important;',
+    '}',
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) {',
+    '  border-color: rgba(251, 191, 36, 0.28) !important;',
+    '  background: linear-gradient(145deg, rgba(245, 158, 11, 0.13) 0%, rgba(120, 53, 15, 0.10) 100%) !important;',
+    '}',
+
+    /* Hero bottom summary strip (العائد / عائد المدة) */
+    '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:last-child:nth-child(even):not(:first-child):not(.mf-act-cell) {',
+    '  padding: 10px 13px !important;',
+    '  border-radius: 13px !important;',
+    '  font-size: 16px !important;',
+    '  font-weight: 900 !important;',
+    '}',
+
+    /* Light mode Bento harmony */
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) {',
+    '  border-color: rgba(15, 23, 42, 0.10) !important;',
+    '  background: linear-gradient(170deg, #ffffff 0%, #f8fafc 100%) !important;',
+    '  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.14) !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell),',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td:not(:first-child):not(.mf-act-cell) {',
+    '  border-color: rgba(15, 23, 42, 0.08) !important;',
+    '  background: rgba(241, 245, 249, 0.72) !important;',
+    '}',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child),',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) b,',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.up:not(:first-child) { color: #059669 !important; }',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child),',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) b,',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) { color: #e11d48 !important; }',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child),',
+    'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) b,',
+    'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) { color: #d97706 !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+
+/* === MF_UNIFIED_BENTO_TOAST_V98 === */
+(function(){
+  if (typeof document === 'undefined' || document.getElementById('mf-unified-bento-v98')) return;
+  var st = document.createElement('style');
+  st.id = 'mf-unified-bento-v98';
+  st.textContent = [
+    /* Unified ultra-sleek compact pill toasts across ALL 6 pages */
+    '.mf-tst, .dl-toast, .bs-toast, #bsToastStack > div, #hubToast, #rrToast, .toast {',
+    '  pointer-events: auto;',
+    '  border-radius: 13px !important;',
+    '  padding: 8px 12px !important;',
+    '  border: 1px solid rgba(148, 163, 184, 0.24) !important;',
+    '  background: rgba(8, 18, 28, 0.96) !important;',
+    '  color: #f1f5f9 !important;',
+    '  backdrop-filter: blur(18px) saturate(1.4) !important;',
+    '  -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;',
+    '  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;',
+    '  font-size: 12px !important;',
+    '  line-height: 1.38 !important;',
+    '}',
+    '.mf-tst, .dl-toast, .bs-toast, #bsToastStack > div {',
+    '  display: flex !important; align-items: center !important; gap: 8px !important;',
+    '}',
+    '.mf-tst-ic, .dl-toast-ico, .bs-toast-ico {',
+    '  width: 24px !important; height: 24px !important; min-width: 24px !important;',
+    '  font-size: 12px !important; border-radius: 999px !important;',
+    '  display: inline-flex !important; align-items: center !important; justify-content: center !important;',
+    '  flex-shrink: 0 !important;',
+    '}',
+    '.mf-tst-bd, .dl-toast-body, .bs-toast-body {',
+    '  display: flex !important; flex-direction: column !important; gap: 1px !important;',
+    '  min-width: 0 !important; flex: 1 !important; font-weight: 700 !important; font-size: 12px !important;',
+    '}',
+    '.mf-tst-tm, .dl-toast-meta, .bs-toast-meta {',
+    '  font-size: 10px !important; opacity: 0.62 !important; font-weight: 600 !important;',
+    '}',
+    '.mf-tst.ok, .dl-toast.ok, .bs-toast.ok, .dl-toast[data-type="ok"], .bs-toast[data-type="ok"] {',
+    '  border-color: rgba(52, 211, 153, 0.40) !important;',
+    '  background: linear-gradient(120deg, rgba(6, 44, 36, 0.97) 0%, rgba(8, 18, 28, 0.97) 68%) !important;',
+    '}',
+    '.mf-tst.warn, .dl-toast.warn, .bs-toast.warn, .dl-toast[data-type="warn"], .bs-toast[data-type="warn"] {',
+    '  border-color: rgba(251, 191, 36, 0.42) !important;',
+    '  background: linear-gradient(120deg, rgba(52, 34, 8, 0.97) 0%, rgba(8, 18, 28, 0.97) 68%) !important;',
+    '}',
+    '.mf-tst.err, .dl-toast.err, .bs-toast.err, .dl-toast[data-type="err"], .bs-toast[data-type="err"] {',
+    '  border-color: rgba(251, 113, 133, 0.42) !important;',
+    '  background: linear-gradient(120deg, rgba(56, 14, 28, 0.97) 0%, rgba(8, 18, 28, 0.97) 68%) !important;',
+    '}',
+    'html[data-theme="light"] .mf-tst, html[data-theme="light"] .dl-toast, html[data-theme="light"] .bs-toast,',
+    'html[data-theme="light"] #bsToastStack > div, html[data-theme="light"] #hubToast, html[data-theme="light"] #rrToast,',
+    'html[data-theme="light"] .toast, html.light .mf-tst, html.light .dl-toast, html.light .bs-toast,',
+    'html.light #bsToastStack > div, html.light #hubToast, html.light #rrToast, html.light .toast {',
+    '  background: rgba(255, 255, 255, 0.97) !important;',
+    '  color: #0f172a !important;',
+    '  border-color: rgba(15, 23, 42, 0.14) !important;',
+    '  box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;',
+    '}',
+
+    /* Unified 2026 Bento cards across ALL 6 pages */
+    'section.c, .card, .dl-sec-card, .bs-sec-card {',
+    '  border-radius: 18px !important;',
+    '  border: 1px solid rgba(94, 234, 212, 0.16) !important;',
+    '  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;',
+    '}',
+    '.k, .card-soft {',
+    '  border-radius: 14px !important;',
+    '  border: 1px solid rgba(148, 163, 184, 0.14) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 16px -10px rgba(0, 0, 0, 0.45) !important;',
+    '}',
+    'html[data-theme="light"] section.c, html[data-theme="light"] .card, html[data-theme="light"] .dl-sec-card, html[data-theme="light"] .bs-sec-card,',
+    'html.light section.c, html.light .card, html.light .dl-sec-card, html.light .bs-sec-card {',
+    '  border-color: rgba(15, 23, 42, 0.10) !important;',
+    '  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;',
+    '}',
+    'html[data-theme="light"] .k, html[data-theme="light"] .card-soft, html.light .k, html.light .card-soft {',
+    '  border-color: rgba(15, 23, 42, 0.08) !important;',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -10px rgba(15, 23, 42, 0.09) !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();

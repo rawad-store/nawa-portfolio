@@ -388,3 +388,25 @@ td,th{
     padding:0;
   }
 }
+/* === v104 Fix RTL Horizontal Scroll Table Header Desync (Android WebView / Chrome) === */
+.tab-panel .overflow-x-auto{
+  overflow-x:auto!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.tab-panel .overflow-x-auto > table{
+  width:100%;
+  table-layout:auto;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+}
+.tab-panel .overflow-x-auto thead th{
+  position:static!important;
+  white-space:nowrap!important;
+}
+.tab-panel .overflow-x-auto tbody td{
+  white-space:nowrap;
+}
+#ovExecutiveTable{
+  font-variant-numeric:tabular-nums;
+}

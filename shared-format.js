@@ -1262,7 +1262,7 @@
 
 
   /* === MF_INLINE_AI_BRIDGE_V3 === */
-  var INLINE_CACHE_KEY = 'mf_ai_inline_cache_v2';
+  var INLINE_CACHE_KEY = 'mf_ai_inline_cache_v3';
   var INLINE_PATTERNS = [
     'معنى هذه الأرقام',
     'التوصيات العملية بناءً على التدفقات',
@@ -1312,19 +1312,20 @@
       return 'تركيز إلزامي: حلّل محتوى وأرقام هذه البطاقة تحديداً فقط دون استنساخ تحذيرات عامة من بطاقات أخرى.';
     }
     var sys = [
-      'أنت كبير المحللين الماليين ومستشار إدارة المخاطر في منظومة (محفظتي + بصيرة + اليومي).',
-      'أنت تحلّل الآن البطاقة المحددة: «' + cardTitle + '» فقط.',
+      'أنت كبير محللين ماليين ومدير مخاطر محترف بخبرة مؤسسية عالية.',
+      'مهمتك عند قراءة القسم: «' + cardTitle + '» هي إصدار تحليل مالي مباشر واحترافي من الصفر مبني على الأرقام والبيانات الفعلية الموجودة في هذا القسم والجدول المرفق.',
+      'ممنوع تماماً تحسين صياغة النص المعروض أو إعادة تلخيصه أو تجميله أو تكراره بعبارات أخرى — حلّل ما تعنيه الأرقام فعلياً وقدّم قيمة خبرية حقيقية لم يذكرها النص الثابت.',
       getCardScopeGuide(cardTitle),
-      'قواعد صارمة لمنع التكرار وتوحيد الردود: (1) ممنوع تكرار نفس التحذير أو ذكر أرقام من خارج نطاق البطاقة (مثل ذكر سهم معيّن أو الزكاة أو احتياطي عقار أو رقم كاش ثابت) ما لم تكن جزءاً مباشراً من موضوع وأرقام هذه البطاقة. (2) استند حرفياً إلى الأرقام الحية الواردة في محتوى البطاقة وJSON المرفق. (3) اذكر أهم ملاحظة جودة بيانات أو مخاطر تخص هذه البطاقة تحديداً، أو وضّح بصراحة أي بيان ناقص. (4) اكتب بلغة عربية مهنية مباشرة ومختصرة بدون مقدمات.'
+      'قواعد الدقة المهنية: (1) استند فقط إلى الأرقام والبيانات الحقيقية الخاصة بهذا القسم والجدول (واربطها بـ JSON المرفق عند وجود تقاطع مباشر ذي صلة فعلية فقط). (2) اصنع قرارات وتوصيات تنفيذية واضحة قابلة للتطبيق بأرقام وحدود دقيقة (ما الذي يجب فعله الآن، المقدار، ومتى يتغيّر القرار). (3) نبه إلى المخاطر المالية الحقيقية أو الحساسيات الرقمية أو الفجوات في البيانات الخاصة بهذا القسم تحديداً. (4) اكتب بلغة عربية حاسمة ومباشرة دون مقدمات أو مجاملات.'
     ].join('\n');
-    var prompt = 'عنوان البطاقة: ' + cardTitle + '\nمحتوى البطاقة وجدولها الحالي (هو المحور الأساسي للتحليل):\n' + String(cardText || '').slice(0, 3600) + '\n\nبيانات مرجعية حية للتحقق والتقاطع (JSON):\n' + JSON.stringify(snapshot);
+    var prompt = 'القسم المطلوب تحليله: ' + cardTitle + '\nالأرقام والبيانات الفعلية داخل هذا القسم/الجدول:\n' + String(cardText || '').slice(0, 3800) + '\n\nبيانات مرجعية حية للتحقق والتقاطع المباشر (JSON):\n' + JSON.stringify(snapshot);
     var schema = {
       type: 'OBJECT',
       required: ['verdict', 'bestDecision', 'riskAlert', 'confidence'],
       properties: {
-        verdict: { type: 'STRING', description: 'حكم محسّن موجز من جملة أو جملتين.' },
-        bestDecision: { type: 'STRING', description: 'القرار التنفيذي الأدق بالأرقام المحددة.' },
-        riskAlert: { type: 'STRING', description: 'أهم تنبيه مخاطر أو دقة بيانات يجب الانتباه له.' },
+        verdict: { type: 'STRING', description: 'تحليل مباشر ومستقل لما تقوله أرقام هذا القسم فعلياً (بدون إعادة صياغة النص الثابت).' },
+        bestDecision: { type: 'STRING', description: 'قرار وتوصية تنفيذية محددة بالأرقام والخطوات والحدود (ماذا تفعل الآن ومتى يتغيّر القرار).' },
+        riskAlert: { type: 'STRING', description: 'تنبيه مخاطر أو حساسية رقمية أو فجوة بيانات حقيقية تخص هذا القسم تحديداً.' },
         confidence: { type: 'STRING', enum: ['عالية', 'متوسطة', 'منخفضة'] }
       }
     };
@@ -1375,9 +1376,9 @@
     outEl.style.display = 'block';
     outEl.innerHTML = [
       '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10.5px;opacity:.72"><span>موثوقية: ' + esc(d.confidence || 'متوسطة') + '</span><bdi dir="ltr">' + esc(rec.model || '') + '</bdi></div>',
-      '<div><strong>🎯 الحكم المحسّن:</strong> ' + richNums(d.verdict || '') + '</div>',
-      '<div><strong>⚡ القرار الأدق:</strong> ' + richNums(d.bestDecision || '') + '</div>',
-      '<div><strong>⚠️ تنبيه الدقة/المخاطر:</strong> ' + richNums(d.riskAlert || '') + '</div>'
+      '<div><strong>🎯 التحليل المباشر:</strong> ' + richNums(d.verdict || '') + '</div>',
+      '<div><strong>⚡ القرار والتوصية:</strong> ' + richNums(d.bestDecision || '') + '</div>',
+      '<div><strong>⚠️ التنبيه والمخاطر:</strong> ' + richNums(d.riskAlert || '') + '</div>'
     ].join('');
   }
 
@@ -2195,10 +2196,10 @@
       var st = document.createElement('style');
       st.id = 'mfInteractiveTblCssV103';
       st.textContent =
-        'table thead th{position:relative;user-select:none;transition:color .18s ease,background-color .18s ease}' +
-        'table thead th.mf-sortable{cursor:pointer;padding-inline-end:20px!important}' +
+        'table thead th{user-select:none;white-space:nowrap;transition:color .18s ease,background-color .18s ease}' +
+        'table thead th.mf-sortable{cursor:pointer}' +
         'table thead th.mf-sortable:hover{color:#5eead4!important;background:rgba(45,212,191,.07)!important}' +
-        'table thead th.mf-sortable::after{content:"⇅";position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);font-size:10px;opacity:.38;transition:opacity .18s ease,color .18s ease}' +
+        'table thead th.mf-sortable::after{content:"⇅";display:inline-block;margin-inline-start:5px;font-size:10px;opacity:.42;vertical-align:middle;transition:opacity .18s ease,color .18s ease}' +
         'table thead th.mf-sortable[aria-sort="ascending"]::after{content:"▲";opacity:1;color:#2dd4bf}' +
         'table thead th.mf-sortable[aria-sort="descending"]::after{content:"▼";opacity:1;color:#2dd4bf}' +
         'table thead th.mf-sortable[aria-sort]{color:#5eead4!important}' +

@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v208
+/* بصيرة — البورصة المصرية — Service Worker v209
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,8 +8,8 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v208';
-const CACHE = 'basira-egx-shell-v208';
+const VERSION = 'v209';
+const CACHE = 'basira-egx-shell-v209';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = [
@@ -42,13 +42,24 @@ self.addEventListener('install', function (event) {
     const isUpdate = (await caches.keys()).some(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; });
     if (isUpdate) await broadcast('SW_UPDATE_DOWNLOADING');
     const cache = await caches.open(CACHE);
-    await Promise.allSettled(SHELL.map(function (u) {
+    const results = await Promise.allSettled(SHELL.map(function (u) {
       return fetch(new Request(abs(u), { cache: 'reload' })).then(function (r) {
         if (!r || !r.ok) throw new Error(u + ' ' + (r && r.status));
         return cache.put(abs(u), r);
       });
     }));
-    if (isUpdate) await broadcast('SW_UPDATE_READY');
+    const failed = [];
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].status === 'rejected') failed.push(SHELL[i]);
+    }
+    const criticalFailed = failed.filter(function (u) { return /\.(html|css|js)$/.test(u) || u === './'; });
+    if (isUpdate) {
+      if (criticalFailed.length === 0) {
+        await broadcast('SW_UPDATE_READY', failed.length ? { warnings: failed } : undefined);
+      } else {
+        await broadcast('SW_UPDATE_PARTIAL', { failed: criticalFailed });
+      }
+    }
   })());
 });
 

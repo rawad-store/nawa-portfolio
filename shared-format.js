@@ -509,16 +509,16 @@
   };
 })();
 
-/* === MF_UNIFIED_GEMINI_V3 === */
+/* === MF_UNIFIED_GEMINI_V4 === */
 (function(){
   'use strict';
-  if (window.mfGemini && window.mfGemini.__v === 3) return;
+  if (window.mfGemini && window.mfGemini.__v === 4) return;
 
   var KEY_STORE   = 'mf_daily_ai_key_v1';
   var MODEL_STORE = 'mf_daily_ai_model_v1';
   var CACHE_STORE = 'mf_ai_page_cache_v1';
   var DAILY_LAST  = 'mf_daily_ai_last_v1';
-  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-3-pro-preview'];
+  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
   var MAX_FILES = 5;
   var MAX_BIN_BYTES = 12 * 1024 * 1024;
   var MAX_TOTAL_BYTES = 18 * 1024 * 1024;
@@ -551,11 +551,11 @@
   }
 
   function getApiKey(){ return (safeGet(KEY_STORE) || '').trim(); }
-  function getModel(){ return (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; }
+  function getModel(){ var m = (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; if (m === 'gemini-3-pro-preview') { m = 'gemini-3.1-pro-preview'; safeSet(MODEL_STORE, m); } return m; }
   function getModelChain(){
     var chosen = getModel();
     var arr = [chosen].concat(DEFAULT_MODELS);
-    return arr.filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    return arr.map(function(v){ return v === 'gemini-3-pro-preview' ? 'gemini-3.1-pro-preview' : v; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
   }
   function getCache(){ return safeJson(CACHE_STORE) || {}; }
   function setPageCache(pageId, payload){
@@ -1396,25 +1396,62 @@
         cardHost.appendChild(wrap);
         var btn = wrap.querySelector('.mfg-inl-btn');
         var out = wrap.querySelector('.mfg-inl-out');
-        var cached = getInlineCache()[titleKey];
-        if (cached) renderInline(out, cached);
-        btn.addEventListener('click', async function(ev){
-          ev.stopPropagation();
+        function cardSig(txt){
+          var h = 2166136261;
+          var s = String(txt || '').slice(0, 1200);
+          for (var j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = (h * 16777619) >>> 0; }
+          return h.toString(16);
+        }
+        function getCardText(){
+          return (cardHost.innerText || cardHost.textContent || '').replace(/✨ رأي المحلل الذكي[\s\S]*$/,'').replace(/↻ تحديث التحليل[\s\S]*$/,'').replace(/⏳ [\s\S]*$/,'').trim();
+        }
+        async function runInline(isAuto){
+          if (btn.disabled) return;
+          var txt = getCardText();
+          var sig = cardSig(txt);
           btn.disabled = true;
           var old = btn.textContent;
-          btn.textContent = '⏳ جارٍ التحليل...';
+          btn.textContent = isAuto ? '⏳ تحليل تلقائي...' : '⏳ جارٍ التحليل...';
           try {
-            var cloneText = (cardHost.innerText || cardHost.textContent || '').replace(/✨ رأي المحلل الذكي[\s\S]*$/,'').trim();
-            var rec = await askInline(titleKey, cloneText);
+            var rec = await askInline(titleKey, txt);
+            rec.sig = sig;
+            setInlineCache(titleKey, rec);
             renderInline(out, rec);
             btn.textContent = '↻ تحديث التحليل';
           } catch (err) {
             out.style.display = 'block';
             out.innerHTML = '<div style="color:#fda4af">' + esc((err && err.message) || 'تعذر تشغيل المحلل الذكي') + '</div>';
-            btn.textContent = old;
+            btn.textContent = old || '✨ رأي المحلل الذكي';
           } finally {
             btn.disabled = false;
           }
+        }
+        var cached = getInlineCache()[titleKey];
+        var initTxt = getCardText();
+        var initSig = cardSig(initTxt);
+        var isFresh = cached && cached.ts && (Date.now() - Date.parse(cached.ts)) < 6 * 3600 * 1000 && (!cached.sig || cached.sig === initSig);
+        if (cached) {
+          renderInline(out, cached);
+          btn.textContent = '↻ تحديث التحليل';
+        }
+        if (getApiKey() && !isFresh && !window.__mfgAutoFailed) {
+          window.__mfgAutoQ = window.__mfgAutoQ || [];
+          window.__mfgAutoQ.push(function(){ return runInline(true); });
+          if (!window.__mfgAutoRunning) {
+            window.__mfgAutoRunning = true;
+            (async function drainAuto(){
+              while (window.__mfgAutoQ && window.__mfgAutoQ.length) {
+                var job = window.__mfgAutoQ.shift();
+                try { await job(); } catch (_) {}
+                await new Promise(function(r){ setTimeout(r, 950); });
+              }
+              window.__mfgAutoRunning = false;
+            })();
+          }
+        }
+        btn.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          runInline(false);
         });
       })(host, matched);
     }
@@ -1440,7 +1477,7 @@
   else bootInlineObserver();
 
   window.mfGemini = {
-    __v: 3,
+    __v: 4,
     askInline: askInline,
     attachInlineBadges: attachInlineBadges,
     hasKey: function(){ return !!getApiKey(); },

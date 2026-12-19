@@ -572,6 +572,13 @@
     c[pageId] = payload;
     safeSet(CACHE_STORE, JSON.stringify(c));
   }
+  function deletePageCache(pageId){
+    var c = getCache();
+    if (c && Object.prototype.hasOwnProperty.call(c, pageId)) {
+      delete c[pageId];
+      safeSet(CACHE_STORE, JSON.stringify(c));
+    }
+  }
 
   function buildSuiteSnapshot(extra){
     var wlt = safeJson('wlt1') || {};
@@ -1022,9 +1029,11 @@
       '.mfg-btn:active{transform:scale(.98)}',
       '.mfg-btn.primary{background:linear-gradient(135deg,#22d3ee,#0ea5e9);color:#04121f;flex:1 1 170px;justify-content:center}',
       '.mfg-btn.ghost{background:rgba(148,163,184,.14);color:inherit;border:1px solid rgba(148,163,184,.28)}',
+      '.mfg-btn.danger{background:rgba(244,63,94,.12);color:#fb7185;border:1px solid rgba(244,63,94,.34)}',
+      '.mfg-btn.danger:hover{background:rgba(244,63,94,.2)}',
       '.mfg-btn:disabled{opacity:.6;cursor:wait}',
-      '.mfg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}',
-      '.mfg-box{padding:11px 12px;border-radius:13px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);min-width:0;overflow-wrap:anywhere;line-height:1.6;font-size:12.5px}',
+      '.mfg-panel,.mfg-panel *{box-sizing:border-box}.mfg-panel{max-width:100%;overflow:hidden}.mfg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;width:100%;max-width:100%;min-width:0}',
+      '.mfg-box{width:100%;max-width:100%;padding:11px 13px;border-radius:13px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);min-width:0;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;line-height:1.62;font-size:12.5px}',
       ':root[data-theme="light"] .mfg-box,body.light-mode .mfg-box{background:#ffffff;border-color:rgba(15,23,42,.1)}',
       '.mfg-box.urg{border-right:3px solid #f43f5e}',
       '.mfg-box.imp{border-right:3px solid #f59e0b}',
@@ -1036,7 +1045,7 @@
       ':root[data-theme="light"] .mfg-pill.urg,body.light-mode .mfg-pill.urg{color:#be123c}',
       ':root[data-theme="light"] .mfg-pill.imp,body.light-mode .mfg-pill.imp{color:#b45309}',
       ':root[data-theme="light"] .mfg-pill,body.light-mode .mfg-pill{color:#0369a1}',
-      '.mfg-meta{font-size:11px;opacity:.7;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}',
+      '.mfg-meta{font-size:11px;opacity:.78;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;min-width:0;max-width:100%}.mfg-meta bdi{min-width:0;max-width:100%;overflow-wrap:anywhere}',
       '.mfg-sec-h{font-size:12px;font-weight:800;margin:4px 0 2px;opacity:.92}'
     ].join('\n');
     document.head.appendChild(st);
@@ -1153,7 +1162,8 @@
       '<div class="mfg-actions">',
         '<button type="button" class="mfg-btn primary" data-mfg-run>✨ تحليل مالي وملفات الآن</button>',
         '<button type="button" class="mfg-btn ghost" data-mfg-attach>📎 إرفاق ملف</button>',
-        '<button type="button" class="mfg-btn ghost" data-mfg-copy>📋 نسخ</button>',
+        '<button type="button" class="mfg-btn ghost" data-mfg-copy style="display:none">📋 نسخ</button>',
+        '<button type="button" class="mfg-btn danger" data-mfg-clear style="display:none">🗑️ مسح الإجابة</button>',
         (hasKey ? '' : '<a class="mfg-btn ghost" style="text-decoration:none" href="' + esc(dailyHref) + '">🔑 ربط المفتاح</a>'),
       '</div>',
       '<div class="mfg-body" data-mfg-out></div>'
@@ -1176,10 +1186,20 @@
     var chipsEl = card.querySelector('[data-mfg-chips]');
     var qInput = card.querySelector('[data-mfg-q]');
     var copyBtn = card.querySelector('[data-mfg-copy]');
+    var clearBtn = card.querySelector('[data-mfg-clear]');
     var badgeEl = card.querySelector('[data-mfg-status]');
     var attached = [];
     var lastRec = getCache()[opts.pageId] || null;
+    function syncAnsBtns(){
+      var hasAns = !!(lastRec || (outEl && outEl.textContent && outEl.textContent.trim().length > 0));
+      if (copyBtn) copyBtn.style.display = hasAns ? '' : 'none';
+      if (clearBtn) clearBtn.style.display = hasAns ? '' : 'none';
+    }
     if (lastRec) renderRecord(outEl, lastRec);
+    syncAnsBtns();
+    if (typeof MutationObserver === 'function' && outEl) {
+      try { new MutationObserver(syncAnsBtns).observe(outEl, { childList: true, subtree: true }); } catch(_) {}
+    }
 
     function renderChips(){
       chipsEl.innerHTML = attached.map(function(att, idx){
@@ -1256,6 +1276,20 @@
       }
       setTimeout(function(){ copyBtn.textContent = '📋 نسخ'; }, 1800);
     });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function(){
+        deletePageCache(opts.pageId);
+        lastRec = null;
+        if (outEl) outEl.innerHTML = '';
+        if (badgeEl && hasKey) {
+          badgeEl.className = 'mfg-badge ok';
+          badgeEl.textContent = 'Gemini جاهز';
+        }
+        clearBtn.textContent = '✓ تم المسح';
+        setTimeout(function(){ clearBtn.textContent = '🗑️ مسح الإجابة'; syncAnsBtns(); }, 900);
+      });
+    }
 
     return card;
   }

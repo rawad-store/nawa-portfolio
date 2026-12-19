@@ -2084,3 +2084,92 @@
     }, { passive: true });
   }
 })();
+/* === v100 Universal Interactive Table Stock Click & Live Pulse Sync (All Pages) === */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__mfTablePulseV100) return;
+  window.__mfTablePulseV100 = true;
+  window.__mfTablePulseV99 = true;
+
+  // Self-inject CSS so ALL 6 HTML files (incl. hub, daily, journal, real_return) get visual pulse styles
+  try {
+    if (!document.getElementById('mfPulseSpotlightV100') && document.createElement && (document.head || document.documentElement)) {
+      var st = document.createElement('style');
+      st.id = 'mfPulseSpotlightV100';
+      st.textContent =
+        'bdi,bdi[dir="ltr"],[dir="ltr"],.num,.val,.pct,.mf-tech-badge bdi,td .num,td .val,td bdi{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}' +
+        'table tbody tr{transition:background-color .18s ease,box-shadow .22s ease,transform .16s ease;cursor:pointer}' +
+        'table tbody tr.mf-row-active{background:rgba(20,184,166,.13)!important;box-shadow:inset 3px 0 0 #14b8a6,0 0 0 1px rgba(45,212,191,.36)!important}' +
+        '[data-theme="light"] table tbody tr.mf-row-active,body.light table tbody tr.mf-row-active,html.light table tbody tr.mf-row-active{background:rgba(13,148,136,.09)!important;box-shadow:inset 3px 0 0 #0d9488,0 0 0 1px rgba(13,148,136,.28)!important}' +
+        '.mf-tech-pill{position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,background-color .22s ease!important}' +
+        '.mf-tech-pill.active{box-shadow:0 0 0 1px rgba(45,212,191,.55),0 0 16px -2px rgba(45,212,191,.42)!important;transform:translateY(-1px)}' +
+        '.mf-tech-pill.mf-pulse-hit,table tbody tr.mf-row-active.mf-pulse-hit,[data-sym].mf-pulse-hit,[data-techsym].mf-pulse-hit,[data-ticker].mf-pulse-hit{animation:mf-stock-pulse .48s cubic-bezier(.22,1,.36,1)}' +
+        '@keyframes mf-stock-pulse{0%{box-shadow:0 0 0 0 rgba(45,212,191,.58)}55%{box-shadow:0 0 0 6px rgba(45,212,191,0)}100%{box-shadow:0 0 0 1px rgba(45,212,191,.34)}}' +
+        '@media (max-width:720px){table tbody tr.mf-row-active{box-shadow:0 0 0 1.5px rgba(45,212,191,.55),0 8px 20px -10px rgba(20,184,166,.35)!important}}' +
+        '@media (prefers-reduced-motion:reduce){.mf-tech-pill.mf-pulse-hit,table tbody tr.mf-row-active.mf-pulse-hit,[data-sym].mf-pulse-hit,[data-techsym].mf-pulse-hit,[data-ticker].mf-pulse-hit{animation:none!important}}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+  } catch (_) {}
+
+  if (typeof document.addEventListener !== 'function') return;
+
+  function triggerPulse(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove('mf-pulse-hit');
+    try { void el.offsetWidth; } catch (_) {}
+    el.classList.add('mf-pulse-hit');
+  }
+
+  function extractSym(target) {
+    if (!target || !target.closest) return '';
+    var d = target.closest('[data-techsym],[data-sym],[data-ticker]');
+    if (d && d.dataset) {
+      var s = d.dataset.techsym || d.dataset.sym || d.dataset.ticker;
+      if (s && /^[A-Z0-9._-]{2,12}$/i.test(s.trim())) return s.trim().toUpperCase();
+    }
+    var txt = (target.textContent || '').trim().toUpperCase();
+    if (/^[A-Z]{3,8}$/.test(txt)) return txt;
+    return '';
+  }
+
+  function highlightStockEverywhere(sym) {
+    if (!sym) return;
+    var rows = document.querySelectorAll('table tbody tr');
+    for (var i = 0; i < rows.length; i++) {
+      var rowTxt = (rows[i].textContent || '').toUpperCase();
+      var hit = rowTxt.indexOf(sym) >= 0;
+      rows[i].classList.toggle('mf-row-active', hit);
+      if (hit) triggerPulse(rows[i]);
+    }
+    var pills = document.querySelectorAll('.mf-tech-pill[data-techsym="' + sym + '"]');
+    for (var k = 0; k < pills.length; k++) triggerPulse(pills[k]);
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev && ev.target;
+    if (!t || !t.closest) return;
+
+    var pill = t.closest('.mf-tech-pill');
+    if (pill) {
+      triggerPulse(pill);
+      var psym = (pill.dataset && pill.dataset.techsym || pill.textContent || '').trim().toUpperCase();
+      highlightStockEverywhere(psym);
+      return;
+    }
+
+    var row = t.closest('table tbody tr');
+    if (!row || t.closest('input,select,textarea')) return;
+    var sym = extractSym(t);
+    if (sym) {
+      highlightStockEverywhere(sym);
+    } else {
+      var tbl = row.closest('table');
+      if (tbl) {
+        var prev = tbl.querySelectorAll('tbody tr.mf-row-active');
+        for (var j = 0; j < prev.length; j++) prev[j].classList.remove('mf-row-active');
+      }
+      row.classList.add('mf-row-active');
+      triggerPulse(row);
+    }
+  }, { passive: true });
+})();

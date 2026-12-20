@@ -14,7 +14,7 @@
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#070e22" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://yahoo-proxy.tarek500500.workers.dev https://raw.githubusercontent.com https://*.github.io https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://scanner.tradingview.com https://www.egx.com.eg https://www.mubasher.info https://hapijournal.com https://alborsaanews.com https://api.rss2json.com https://r.jina.ai https://cdn.jsdelivr.net https://generativelanguage.googleapis.com" />
-  <script id="suite-v34-format-engine" src="./shared-format.js"></script>
+  <script id="mf-proxy-shim">(function(){var P="https://yahoo-proxy.tarek500500.workers.dev";function c(u){var s=String(u||"").trim().replace(/\/+$/,"");return /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(s)?s:"";}window.MF_PROXY_CONFIG=window.MF_PROXY_CONFIG||{base:P,primary:P+"/",getPrimary:function(o){return c(o)||P;},getBases:function(o){var l=[],m={};var f="";try{f=c(localStorage.getItem("mf_proxy_fallback_v1")||"");}catch(_){}[c(o),P,f].forEach(function(u){if(u&&!m[u]){m[u]=1;l.push(u);}});return l;}};})();</script><script id="suite-v34-format-engine" src="./shared-format.js"></script>
 <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -332,7 +332,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   body { background: #fff !important; color: #0f172a !important; }
 }
 </style>
-<style id="bs-bars-fix-v236">
+<style id="bs-bars-fix-v242">
 /* v234: Guarantee all Basira progress/meter bar fills render with full height, color, and smooth transitions */
 .w-full.h-1\.5 { height: 6px !important; min-height: 6px !important; }
 .w-full.h-2 { height: 8px !important; min-height: 8px !important; }
@@ -1491,7 +1491,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v236'; window.APP_VER = APP_VER;
+  const APP_VER = 'v242'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 

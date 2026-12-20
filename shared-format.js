@@ -1,3 +1,30 @@
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v495/v242) === */
+(function(){
+  'use strict';
+  var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
+  function cleanBase(u){
+    var s = String(u || '').trim().replace(/\/+$/, '');
+    return /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(s) ? s : '';
+  }
+  function getFallback(){
+    try { return cleanBase(localStorage.getItem('mf_proxy_fallback_v1') || ''); } catch (_) { return ''; }
+  }
+  window.MF_PROXY_CONFIG = window.MF_PROXY_CONFIG || {
+    base: PRIMARY_BASE,
+    primary: PRIMARY_BASE + '/',
+    getPrimary: function(override){
+      return cleanBase(override) || PRIMARY_BASE;
+    },
+    getBases: function(override){
+      var list = [], seen = {};
+      [cleanBase(override), PRIMARY_BASE, getFallback()].forEach(function(u){
+        if (u && !seen[u]) { seen[u] = 1; list.push(u); }
+      });
+      return list;
+    }
+  };
+})();
+
 /* محفظتي وبصيرة — المحرك المشترك للتنسيق والأمان (v39) */
 (function(){
   'use strict';
@@ -367,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v4.88',
+      version: ver || 'v4.95',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -2524,8 +2551,8 @@
       .slice().sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     if (sorted.length < 2) return null;
     var first = sorted[0], last = sorted[sorted.length - 1];
-    var v0 = (+first.sm) + (isFinite(+first.cb) ? +first.cb : 0);
-    var v1 = (+last.sm) + (isFinite(+last.cb) ? +last.cb : 0);
+    var v0 = (+first.sm) + (isFinite(+first.sc) && +first.sc > 0 ? +first.sc : 0); /* sc = كاش داخل التطبيق (وليس cb = Cost Basis) */
+    var v1 = (+last.sm) + (isFinite(+last.sc) && +last.sc > 0 ? +last.sc : 0);
     if (!(v0 > 0) || !isFinite(v1)) return null;
     var fromMs = _parseFlowDateMs(first.d), toMs = _parseFlowDateMs(last.d);
     var totalMs = (isFinite(fromMs) && isFinite(toMs) && toMs > fromMs) ? (toMs - fromMs) : 86400000;

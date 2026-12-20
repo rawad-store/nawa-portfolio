@@ -91,20 +91,21 @@ jobs:
           }
           if (errs > 0) process.exit(1);
           EOF
-      - name: Verify sw.js VERSION matches index.html badge & APP_VER
+      - name: Verify sw.js VERSION matches badge & APP_VER
         run: |
           node - << 'EOF'
           const fs = require('fs');
           const sw = fs.readFileSync('sw.js', 'utf8');
           const idx = fs.readFileSync('index.html', 'utf8');
+          const badgeSrc = fs.existsSync('alerts.js') ? fs.readFileSync('alerts.js', 'utf8') : idx;
           const swM = sw.match(/const\s+VERSION\s*=\s*['"](v\d+)['"]/);
           if (!swM) { console.error('FAIL: const VERSION = vN missing in sw.js'); process.exit(1); }
           const v = swM[1];
-          const bM = idx.match(/const\s+e\s*=\s*['"](v\d+)['"]/);
-          if (!bM || bM[1] !== v) { console.error(`FAIL: index.html badge (${bM && bM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
+          const bM = badgeSrc.match(/const\s+e\s*=\s*['"](v\d+)['"]/);
+          if (!bM || bM[1] !== v) { console.error(`FAIL: badge (${bM && bM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
           const aM = idx.match(/APP_VER\s*=\s*['"](v\d+)['"]/);
           if (aM && aM[1] !== v) { console.error(`FAIL: APP_VER (${aM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
-          console.log(`PASS: sw.js VERSION == index.html badge${aM ? ' == APP_VER' : ''} (${v})`);
+          console.log(`PASS: sw.js VERSION == badge${aM ? ' == APP_VER' : ''} (${v})`);
           EOF
       - name: Unit test canonicalJson, fnv1aHex & isAllowedKey (anonymized fixture)
         run: |

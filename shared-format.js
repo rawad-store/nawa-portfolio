@@ -367,7 +367,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v4.65',
+      version: ver || 'v4.88',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -2352,11 +2352,46 @@
 })();
 
 
-/* كشف الإصدار القديم تلقائياً بمقارنة sw.js مع APP_VER — v456/v223 */
+/* كشف الإصدار القديم تلقائياً بمقارنة sw.js مع APP_VER — v456/v223 (مُحصّن ضد التكرار v486/v234) */
 (function(){
   'use strict';
   if (window.__mfSwVerCheck) return;
   window.__mfSwVerCheck = true;
+  function safeGet(k){ try { return sessionStorage.getItem(k) || ''; } catch (_) { return ''; } }
+  function safeSet(k, v){ try { sessionStorage.setItem(k, v); } catch (_) {} }
+  function hardReload(nextVer){
+    var done = false;
+    function go(){
+      if (done) return;
+      done = true;
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('v', nextVer || String(Date.now()));
+        location.replace(u.toString());
+      } catch (_) {
+        location.reload();
+      }
+    }
+    try {
+      if ('serviceWorker' in navigator && navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
+        navigator.serviceWorker.getRegistration().then(function(reg){
+          if (reg) {
+            try { reg.update().catch(function(){}); } catch (_) {}
+            if (reg.waiting) {
+              try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+              setTimeout(go, 600);
+              return;
+            }
+          }
+          setTimeout(go, 250);
+        }).catch(function(){ go(); });
+        setTimeout(go, 1200);
+        return;
+      }
+    } catch (_) {}
+    go();
+  }
   function checkVer(){
     try {
       var cur = (typeof window.APP_VER === 'string' && /^v\d+$/.test(window.APP_VER)) ? window.APP_VER : '';
@@ -2366,13 +2401,28 @@
         .then(function(txt){
           var m = txt && txt.match(/const\s+VERSION\s*=\s*['"](v\d+)['"]/);
           if (!m || m[1] === cur) return;
+          var guardKey = 'mf_ver_guard_' + cur + '_' + m[1];
+          if (safeGet(guardKey) === '1') return;
           if (document.getElementById('mfStaleVerBanner')) return;
+          var safeNew = window.mfEscHtml ? window.mfEscHtml(m[1]) : m[1];
+          var safeCur = window.mfEscHtml ? window.mfEscHtml(cur) : cur;
+          if (!document.getElementById('mfStaleVerPrintCss')) { var pc = document.createElement('style'); pc.id = 'mfStaleVerPrintCss'; pc.textContent = '@media print{#mfStaleVerBanner{display:none!important}}'; (document.head || document.documentElement).appendChild(pc); }
           var b = document.createElement('div');
           b.id = 'mfStaleVerBanner';
-          b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:12px;padding:10px 14px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;align-items:center;gap:10px;max-width:92vw;';
-          b.innerHTML = '<span>يوجد تحديث أحدث (' + (window.mfEscHtml ? window.mfEscHtml(m[1]) : m[1]) + ' بدل ' + (window.mfEscHtml ? window.mfEscHtml(cur) : cur) + ')</span><button type="button" style="background:#38bdf8;color:#0f172a;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;">أعد التحميل</button>';
-          var btn = b.querySelector('button');
-          if (btn) btn.onclick = function(){ location.reload(); };
+          b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:12px;padding:10px 12px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;align-items:center;gap:10px;max-width:92vw;';
+          b.innerHTML = '<span>يوجد تحديث أحدث (' + safeNew + ' بدل ' + safeCur + ')</span><button type="button" data-mf-ver-reload="1" style="background:#38bdf8;color:#0f172a;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;white-space:nowrap;">أعد التحميل</button><button type="button" data-mf-ver-close="1" aria-label="إغلاق" style="background:transparent;color:#94a3b8;border:0;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer;">✕</button>';
+          var rBtn = b.querySelector('[data-mf-ver-reload]');
+          if (rBtn) rBtn.onclick = function(){
+            safeSet(guardKey, '1');
+            rBtn.disabled = true;
+            rBtn.textContent = 'جارٍ التحديث...';
+            hardReload(m[1]);
+          };
+          var cBtn = b.querySelector('[data-mf-ver-close]');
+          if (cBtn) cBtn.onclick = function(){
+            safeSet(guardKey, '1');
+            b.remove();
+          };
           (document.body || document.documentElement).appendChild(b);
         })
         .catch(function(){});
@@ -2463,12 +2513,51 @@
     }
     return jumps;
   }
-  function computeAlphaWindow(mh, flows){
+  function _parseFlowDateMs(d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+    if (!m) return NaN;
+    return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  }
+  function computeAlphaWindow(mh, flows, cashFlows){
     if (!Array.isArray(mh) || mh.length < 2) return null;
-    var first = mh[0], last = mh[mh.length - 1];
-    var sm0 = +first.sm, sm1 = +last.sm;
-    if (!(sm0 > 0) || !isFinite(sm1)) return null;
-    var portPct = ((sm1 - sm0) / sm0) * 100;
+    var sorted = mh.filter(function(x){ return x && x.d && +x.sm >= 0 && isFinite(+x.sm); })
+      .slice().sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    if (sorted.length < 2) return null;
+    var first = sorted[0], last = sorted[sorted.length - 1];
+    var v0 = (+first.sm) + (isFinite(+first.cb) ? +first.cb : 0);
+    var v1 = (+last.sm) + (isFinite(+last.cb) ? +last.cb : 0);
+    if (!(v0 > 0) || !isFinite(v1)) return null;
+    var fromMs = _parseFlowDateMs(first.d), toMs = _parseFlowDateMs(last.d);
+    var totalMs = (isFinite(fromMs) && isFinite(toMs) && toMs > fromMs) ? (toMs - fromMs) : 86400000;
+    var sumCF = 0, weightedCF = 0, flowCount = 0;
+    if (Array.isArray(cashFlows) && cashFlows.length) {
+      cashFlows.forEach(function(cf){
+        var dt = '', amt = NaN;
+        if (Array.isArray(cf)) {
+          if (cf[0] !== 'Stocks') return;
+          dt = String(cf[1] || '').slice(0, 10);
+          amt = +cf[5];
+        } else if (cf && typeof cf === 'object') {
+          dt = String(cf.date || cf.d || '').slice(0, 10);
+          amt = +cf.amount;
+        }
+        if (!dt || !isFinite(amt) || amt === 0) return;
+        if (!(dt > first.d && dt <= last.d)) return;
+        var cfMs = _parseFlowDateMs(dt);
+        var w = isFinite(cfMs) && isFinite(toMs) ? Math.max(0, Math.min(1, (toMs - cfMs) / totalMs)) : 0.5;
+        sumCF += amt;
+        weightedCF += w * amt;
+        flowCount++;
+      });
+    }
+    var method = 'simple';
+    var portPct;
+    if (flowCount > 0 && (v0 + weightedCF) > 0) {
+      portPct = ((v1 - v0 - sumCF) / (v0 + weightedCF)) * 100;
+      method = 'modified_dietz';
+    } else {
+      portPct = ((v1 - v0) / v0) * 100;
+    }
     var egxMap = {};
     (Array.isArray(flows) ? flows : []).forEach(function(r){ if (r && r.date && +r.egx30 > 0) egxMap[r.date] = +r.egx30; });
     var idxDates = Object.keys(egxMap).filter(function(d){ return d >= first.d && d <= last.d; }).sort();
@@ -2480,11 +2569,14 @@
     return {
       from: first.d,
       to: last.d,
-      sessions: mh.length,
-      label: mh.length >= 30 ? (mh.length + ' جلسة') : ('منذ بدء التسجيل (' + mh.length + ' جلسة)'),
+      sessions: sorted.length,
+      label: sorted.length >= 30 ? (sorted.length + ' جلسة') : ('منذ بدء التسجيل (' + sorted.length + ' جلسة)'),
       portPct: +portPct.toFixed(2),
       idxPct: idxPct === null ? null : +idxPct.toFixed(2),
-      alphaPct: idxPct === null ? null : +(portPct - idxPct).toFixed(2)
+      alphaPct: idxPct === null ? null : +(portPct - idxPct).toFixed(2),
+      method: method,
+      netFlow: +sumCF.toFixed(2),
+      flowCount: flowCount
     };
   }
   function holdingRiskAlert(cost, price, assetType){

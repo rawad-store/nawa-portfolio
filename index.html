@@ -202,6 +202,25 @@
     transform: none !important;
   }
 }
+
+/* v234: prevent #btnAutoToggle truncation ('تل...') on mobile hero */
+@media (max-width: 640px) {
+  #btnAutoToggle {
+    padding-inline: 4px !important;
+    min-width: 0 !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .bs-hero-refresh-row,
+  #btnLiveRefresh,
+  #btnFetchLive {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+}
+
 </style>
 <style id="suite-v22-android-fixes">
 .tab-btn{flex:0 0 auto}
@@ -227,7 +246,7 @@ input[type="date"],input[type="time"],input[type="datetime-local"]{direction:ltr
 bdi,.ltr,[dir="ltr"]{unicode-bidi:isolate}
 </style>
 <style id="bs-v45-polish">
-/* v229 polish: unclip #bsNotifBtn badge, balance 5 utility pills, fix mobile chip grid */
+/* v234 polish: unclip #bsNotifBtn badge, balance 5 utility pills, fix mobile chip grid */
 #bsNotifBtn{overflow:visible!important}
 #bsNotifBtn .bs-nbadge{top:-6px!important;right:-5px!important;z-index:5!important}
 #techQuickChips button{width:100%!important;text-align:center!important;white-space:nowrap!important}
@@ -306,12 +325,35 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 }
 </style>
 
-<style id="bs-print-v229">
+<style id="bs-print-v234">
 @media print {
   nav, header, .hdr-actions, #fab, #bsNotifBtn, .no-print, button { display: none !important; }
   section, .card, tr, .rounded-xl, .rounded-2xl { break-inside: avoid !important; page-break-inside: avoid !important; }
   body { background: #fff !important; color: #0f172a !important; }
 }
+</style>
+<style id="bs-bars-fix-v236">
+/* v234: Guarantee all Basira progress/meter bar fills render with full height, color, and smooth transitions */
+.w-full.h-1\.5 { height: 6px !important; min-height: 6px !important; }
+.w-full.h-2 { height: 8px !important; min-height: 8px !important; }
+.w-full.h-1\.5 > div,
+.w-full.h-2 > div {
+  display: block !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.bg-emerald-500 { background-color: #10b981 !important; }
+.bg-emerald-400 { background-color: #34d399 !important; }
+.bg-indigo-500 { background-color: #6366f1 !important; }
+.bg-teal-400 { background-color: #2dd4bf !important; }
+.bg-teal-500 { background-color: #14b8a6 !important; }
+.bg-amber-400 { background-color: #fbbf24 !important; }
+.bg-amber-500 { background-color: #f59e0b !important; }
+.bg-rose-500 { background-color: #f43f5e !important; }
+.bg-rose-400 { background-color: #fb7185 !important; }
 </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -473,7 +515,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
       </div>
     </header>
     
-    <div id="bsMfSyncPill" class="hidden"><div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 text-[11px] font-semibold" style="color:var(--text)"><span>🔗 متزامن لحظيًا مع «محفظتي» · آخر تحديث: <b id="bsMfSyncTime" class="ltr">—</b></span><a id="bsBackToMf" href="../" class="px-2.5 py-0.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 transition" style="color:var(--text)">فتح محفظتي ↩</a></div></div>
+    <div id="bsMfSyncPill" class="hidden"><div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 text-[11px] font-semibold" style="color:var(--text)"><span>🔗 متزامن لحظيًا مع «محفظتي» · آخر تحديث: <b id="bsMfSyncTime" dir="rtl">—</b></span><a id="bsBackToMf" href="../" class="px-2.5 py-0.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 transition" style="color:var(--text)">فتح محفظتي ↩</a></div></div>
     <nav class="hidden md:flex card p-1.5 items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="أقسام المنصة">
       <button type="button" data-tab="overview" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5">
         <span>📊</span><span>نظرة عامة والرسوم</span>
@@ -1449,7 +1491,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v231'; window.APP_VER = APP_VER;
+  const APP_VER = 'v236'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 

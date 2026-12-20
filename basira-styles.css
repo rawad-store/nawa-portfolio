@@ -201,9 +201,13 @@ button,a,input,select,textarea,summary,[role="button"],.btn,.tab,.pill,.k,.drow,
   box-shadow:var(--mf-shadow-hover);
   border-color:var(--mf-rim-hover);
 }
-.card:active,.c:active,.kpi:active,.mf-sec-card:active{
+.kpi:active:not(:has(button,a,input,select,table)){
   transform:scale(.992);
   transition-duration:.12s;
+}
+/* v496/v243: Never scale tall card/section containers on tap — prevents buttons jumping away on mobile */
+.card:active,.c:active,.mf-sec-card:active,#tx-log:active{
+  transform:none!important;
 }
 @media (hover:hover) and (pointer:fine){
   .card:hover,.c:hover,.kpi:hover,.mf-sec-card:hover,.mf-stat:hover,.bs-kpi:hover{
@@ -489,4 +493,39 @@ body.light-mode #hdrSessionPct.bs-ses-closed{color:#e11d48!important}
     font-size: 9.8px !important;
     justify-content: center !important;
   }
+}
+
+/* v244: Make Basira AI Co-Pilot quick-action button crisp, visible & cohesive */
+button[data-ov-act="copilot"]:not(.rounded-full){
+  background:linear-gradient(135deg,#4f46e5 0%,#0d9488 100%) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(45,212,191,0.55) !important;
+  border-radius:999px !important;
+  min-height:42px !important;
+  padding:10px 16px !important;
+  box-shadow:0 6px 18px -6px rgba(13,148,136,0.55), inset 0 1px 0 rgba(255,255,255,0.22) !important;
+  font-weight:800 !important;
+  transition:transform .16s ease, box-shadow .22s ease, filter .2s ease !important;
+}
+button[data-ov-act="copilot"]:not(.rounded-full):hover{
+  filter:brightness(1.07);
+  box-shadow:0 10px 24px -8px rgba(45,212,191,0.65), inset 0 1px 0 rgba(255,255,255,0.3) !important;
+}
+button[data-ov-act="copilot"]:not(.rounded-full):active{
+  transform:scale(.97) !important;
+}
+
+
+/* v245: Unified obsidian-slate dark palette matching Mahfazati (LCD & OLED calibrated) */
+:root:not([data-theme="light"]):not(.light){
+  --bg:#070c14 !important;
+  --card:#0d1522 !important;
+  --card-soft:#131f31 !important;
+  --border:rgba(148,163,184,0.14) !important;
+}
+:root:not([data-theme="light"]):not(.light) body{
+  background-color:#070c14 !important;
+  background-image:
+    radial-gradient(900px 520px at 88% -6%, rgba(45,212,191,0.055), transparent 62%),
+    radial-gradient(760px 460px at 10% 108%, rgba(99,102,241,0.045), transparent 62%) !important;
 }

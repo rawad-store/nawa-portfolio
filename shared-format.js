@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v504/v251) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v506/v253) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -364,8 +364,7 @@
     'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
     'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
     'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v2','dl_notif_prefs_v2','suite_privacy_v1',
-    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
-    'mahfazati_url','basira_url'
+    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode'
   ];
   var EXCLUDED_SECRETS = ['mf_daily_ai_key_v1','wlt1_lock'];
 
@@ -395,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.04',
+      version: ver || 'v5.06',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,

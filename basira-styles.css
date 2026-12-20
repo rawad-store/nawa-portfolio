@@ -580,7 +580,7 @@ body.light-mode button[data-ov-act="copilot"]:not(.rounded-full){
 }
 
 
-/* === Unified Design System v251 (Obsidian Slate / Porcelain Fintech Slate) === */
+/* === Unified Design System v253 (Obsidian Slate / Porcelain Fintech Slate) === */
 body:not(.light-mode){
   --ds-radius-sm:10px;
   --ds-radius-md:14px;
@@ -648,7 +648,7 @@ table thead th{
   }
 }
 
-/* === Mobile & Pointer UX Polish merged into v251 (from visual upgrade 115) === */
+/* === Mobile & Pointer UX Polish merged into v253 (from visual upgrade 115) === */
 @media (max-width:640px){
   html{scroll-padding-top:72px}
   :is(.table-wrap, .overflow-x-auto){overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}

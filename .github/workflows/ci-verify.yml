@@ -120,7 +120,10 @@ jobs:
             wlt1_lock: 'DUMMY_LOCK',
             mf_daily_ai_key_v1: 'DUMMY_KEY',
             mf_notif_log_v1: '[{"m":"x"}]',
-            evil_key: 'bad'
+            evil_key: 'bad',
+            basira_url: 'https://evil.example',
+            mahfazati_url: 'https://evil.example',
+            mf_random: 'bad'
           };
           const mockLs = {
             getItem: k => (k in store ? store[k] : null),
@@ -146,7 +149,8 @@ jobs:
           const h1 = ub.fnv1aHex(a), h2 = ub.fnv1aHex(b);
           if (h1 !== h2 || !/^[0-9a-f]{8}$/.test(h1)) throw new Error('fnv1aHex mismatch: ' + h1);
           const p = ub.buildPayload('v-test');
-          if ('wlt1_lock' in p.data || 'mf_daily_ai_key_v1' in p.data || 'mf_notif_log_v1' in p.data || 'evil_key' in p.data) throw new Error('secret/log/unapproved key leaked');
+          if ('wlt1_lock' in p.data || 'mf_daily_ai_key_v1' in p.data || 'mf_notif_log_v1' in p.data || 'evil_key' in p.data || 'basira_url' in p.data || 'mahfazati_url' in p.data || 'mf_random' in p.data) throw new Error('secret/log/unapproved key leaked');
+          if (ub.isAllowedKey('basira_url') || ub.isAllowedKey('mahfazati_url') || ub.isAllowedKey('mf_random')) throw new Error('strict allowlist regression');
           if (!('mf_notif_prefs_v2' in p.data) || !('suite_privacy_v1' in p.data)) throw new Error('required prefs missing');
           if (p.checksum !== ub.fnv1aHex(ub.canonicalJson(p.data))) throw new Error('payload checksum invalid');
           console.log('PASS: canonicalJson, fnv1aHex & isAllowedKey tests passed');

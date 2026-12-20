@@ -337,8 +337,7 @@
     'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
     'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
     'mf_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v1','dl_notif_prefs_v1','suite_privacy_v1',
-    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
-    'mahfazati_url','basira_url'
+    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode'
   ];
   var EXCLUDED_SECRETS = ['mf_daily_ai_key_v1','wlt1_lock'];
 
@@ -368,7 +367,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v4.58',
+      version: ver || 'v4.65',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -427,13 +426,13 @@
       return false;
     }
   }
-  var ALLOWED_PREFIX_RE = /^(wlt1|mf_|bs_|basira_|dl_|u_flows)/;
+  /* v462: strict explicit UNIFIED_KEYS allowlist (no wildcard prefixes) */
   var EXCLUDED_LOG_RE = /_notif_log_v\d+$/;
   function isAllowedKey(k){
     if (!k || typeof k !== 'string') return false;
     if (EXCLUDED_SECRETS.indexOf(k) !== -1) return false;
     if (EXCLUDED_LOG_RE.test(k)) return false;
-    return UNIFIED_KEYS.indexOf(k) !== -1 || ALLOWED_PREFIX_RE.test(k);
+    return UNIFIED_KEYS.indexOf(k) !== -1;
   }
   window.mfUnifiedBackup = {
     KEYS: UNIFIED_KEYS,
@@ -1359,7 +1358,7 @@
       'مهمتك عند قراءة القسم: «' + cardTitle + '» هي إصدار تحليل مالي مباشر واحترافي من الصفر مبني على الأرقام والبيانات الفعلية الموجودة في هذا القسم والجدول المرفق.',
       'ممنوع تماماً تحسين صياغة النص المعروض أو إعادة تلخيصه أو تجميله أو تكراره بعبارات أخرى — حلّل ما تعنيه الأرقام فعلياً وقدّم قيمة خبرية حقيقية لم يذكرها النص الثابت.',
       getCardScopeGuide(cardTitle),
-      'قواعد الدقة المهنية: (1) استند فقط إلى الأرقام والبيانات الحقيقية الخاصة بهذا القسم والجدول (واربطها بـ JSON المرفق عند وجود تقاطع مباشر ذي صلة فعلية فقط). (2) اصنع قرارات وتوصيات تنفيذية واضحة قابلة للتطبيق بأرقام وحدود دقيقة (ما الذي يجب فعله الآن، المقدار، ومتى يتغيّر القرار). (3) نبه إلى المخاطر المالية الحقيقية أو الحساسيات الرقمية أو الفجوات في البيانات الخاصة بهذا القسم تحديداً. (4) اكتب بلغة عربية حاسمة ومباشرة دون مقدمات أو مجاملات.'
+      'قواعد الدقة المهنية: (1) استند فقط إلى الأرقام والبيانات الحقيقية الخاصة بهذا القسم والجدول (واربطها بـ JSON المرفق عند وجود تقاطع مباشر ذي صلة فعلية فقط). (2) اصنع قرارات وتوصيات تنفيذية واضحة قابلة للتطبيق بأرقام وحدود دقيقة (ما الذي يجب فعله الآن، المقدار، ومتى يتغيّر القرار). (3) نبه إلى المخاطر المالية الحقيقية أو الحساسيات الرقمية أو الفجوات في البيانات الخاصة بهذا القسم تحديداً. (4) اكتب بلغة عربية واضحة ومشروطة ومباشرة دون مقدمات أو مجاملات.'
     ].join('\n');
     var prompt = 'القسم المطلوب تحليله: ' + cardTitle + '\nالأرقام والبيانات الفعلية داخل هذا القسم/الجدول:\n' + String(cardText || '').slice(0, 3800) + '\n\nبيانات مرجعية حية للتحقق والتقاطع المباشر (JSON):\n' + JSON.stringify(snapshot);
     var schema = {

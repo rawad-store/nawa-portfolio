@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v497/v245) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v500/v247) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v4.97',
+      version: ver || 'v5.00',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,

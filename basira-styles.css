@@ -579,126 +579,81 @@ body.light-mode button[data-ov-act="copilot"]:not(.rounded-full){
   box-shadow:0 8px 18px -8px rgba(15,118,110,0.45) !important;
 }
 
-/* =====================================================================
-   v248 — Premium Fintech Design System for Basira
-   Presentation-only layer; existing selectors, state and event handlers
-   remain unchanged.
-   ===================================================================== */
-:root {
-  color-scheme: dark;
-  --bg: #080f1a;
-  --surface: #101b2a;
-  --surface-2: #162437;
-  --surface-3: #1d3047;
-  --border: rgba(160,180,205,.14);
-  --border-strong: rgba(53,198,178,.38);
-  --text: #edf4fb;
-  --muted: #91a2b8;
-  --accent: #35c6b2;
-  --gold: #f2c879;
-  --up: #34d399;
-  --dn: #fb7185;
+
+/* === Unified Design System v250 (Obsidian Slate / Porcelain Fintech Slate) === */
+body:not(.light-mode){
+  --ds-radius-sm:10px;
+  --ds-radius-md:14px;
+  --ds-radius-lg:18px;
+  --ds-radius-pill:999px;
+  --ds-ease:cubic-bezier(0.22,1,0.36,1);
+  --ds-focus-ring:rgba(45,212,191,0.72);
+  --ds-focus-glow:0 0 0 3px rgba(45,212,191,0.18);
+  --ds-th-bg:#101a2a;
+  --ds-th-ink:#94a3b8;
+  --ds-row-hover:rgba(45,212,191,0.055);
+  --ds-empty-bg:rgba(19,31,49,0.62);
+  --ds-empty-border:rgba(148,163,184,0.22);
 }
-body.light-mode {
-  color-scheme: light;
-  --bg: #f2f5fa;
-  --surface: #ffffff;
-  --surface-2: #f7f9fc;
-  --surface-3: #e9eef5;
-  --border: rgba(24,43,67,.10);
-  --border-strong: rgba(8,127,120,.30);
-  --text: #142235;
-  --muted: #5b6b80;
-  --accent: #0f766e;
-  --gold: #98600a;
-  --up: #087a55;
-  --dn: #c0264b;
+body.light-mode{
+  --ds-radius-sm:10px;
+  --ds-radius-md:14px;
+  --ds-radius-lg:18px;
+  --ds-radius-pill:999px;
+  --ds-ease:cubic-bezier(0.22,1,0.36,1);
+  --ds-focus-ring:rgba(15,118,110,0.78);
+  --ds-focus-glow:0 0 0 3px rgba(15,118,110,0.16);
+  --ds-th-bg:#f1f5fb;
+  --ds-th-ink:#475569;
+  --ds-row-hover:rgba(15,118,110,0.055);
+  --ds-empty-bg:#f8fafc;
+  --ds-empty-border:rgba(15,23,42,0.14);
 }
-body {
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  background-color: var(--bg);
-  color: var(--text);
-  transition: background-color .22s ease, color .22s ease;
+:is(button, a, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible{
+  outline:2px solid var(--ds-focus-ring);
+  outline-offset:2px;
+  box-shadow:var(--ds-focus-glow);
 }
-::selection { background: rgba(20,184,166,.24); color: inherit; }
-.card {
-  border-color: var(--border);
-  box-shadow: 0 10px 28px -18px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.035);
+table thead th{
+  background:var(--ds-th-bg);
+  color:var(--ds-th-ink);
 }
-body.light-mode .card {
-  background: #fff;
-  border-color: rgba(24,43,67,.09);
-  box-shadow: 0 6px 20px -15px rgba(22,42,67,.18), 0 1px 2px rgba(22,42,67,.035);
+@media (hover:hover){
+  table tbody tr:hover{
+    background:var(--ds-row-hover);
+  }
 }
-.card-soft {
-  border-color: var(--border);
-  background: var(--surface-2);
+:is(.empty, .empty-state){
+  background:var(--ds-empty-bg);
+  border:1px dashed var(--ds-empty-border);
+  border-radius:var(--ds-radius-md);
+  padding:20px 16px;
+  text-align:center;
+  line-height:1.7;
 }
-body.light-mode .card-soft { background: #f7f9fc; border-color: rgba(24,43,67,.09); }
-:where(button,a,[role="button"]):focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 3px;
+:is(.tabular-nums, .num, td.num){
+  font-variant-numeric:tabular-nums;
 }
-:where(input,select,textarea) {
-  color: var(--text);
-  background-color: var(--surface-2);
-  border-color: var(--border-strong);
-  accent-color: var(--accent);
+@media (max-width:640px){
+  .mobile-nav{
+    padding-bottom:max(8px, env(safe-area-inset-bottom));
+  }
 }
-:where(input,select,textarea)::placeholder { color: var(--muted); opacity: .82; }
-:where(input,select,textarea):focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 3px rgba(20,184,166,.12);
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{
+    scroll-behavior:auto !important;
+    animation-duration:0.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:0.01ms !important;
+  }
 }
-body.light-mode :where(input,select,textarea) {
-  background: #fff;
-  color: #142235;
-  border-color: rgba(24,43,67,.16);
+
+/* === Mobile & Pointer UX Polish merged into v250 (from visual upgrade 115) === */
+@media (max-width:640px){
+  html{scroll-padding-top:72px}
+  :is(.table-wrap, .overflow-x-auto){overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
 }
-body.light-mode :where(input,select,textarea)::placeholder { color: #718198; }
-.card, .card-soft, .inp, button, select, input, textarea {
-  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-button:disabled { cursor: not-allowed; opacity: .56; }
-button:not(:disabled):active { transform: translateY(1px); }
-.tab-btn.active {
-  background: linear-gradient(135deg,#0f8f83,#08766f);
-  box-shadow: 0 5px 16px -8px rgba(8,127,120,.5);
-}
-body.light-mode .tab-btn.active { color: #fff; }
-.mobile-nav {
-  padding-bottom: max(.5rem, env(safe-area-inset-bottom, 0px));
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-}
-body:not(.light-mode) .mobile-nav {
-  background: rgba(10,19,32,.94);
-  border-top-color: rgba(160,180,205,.14);
-}
-body.light-mode .mobile-nav {
-  background: rgba(255,255,255,.94);
-  border-top-color: rgba(24,43,67,.10);
-  box-shadow: 0 -8px 24px -18px rgba(22,42,67,.28);
-}
-.kpi-card, .rec-card { box-shadow: 0 8px 24px -18px rgba(0,0,0,.35); }
-body.light-mode .kpi-card, body.light-mode .rec-card { box-shadow: 0 6px 18px -15px rgba(22,42,67,.18); }
-body.light-mode .text-emerald-400 { color: #087a55 !important; }
-body.light-mode .text-rose-400 { color: #c0264b !important; }
-body.light-mode .text-amber-400 { color: #98600a !important; }
-body.light-mode .text-teal-400 { color: #087f78 !important; }
-body.light-mode .text-sky-400 { color: #0369a1 !important; }
-body.light-mode .text-indigo-400 { color: #4f46b8 !important; }
-@media (max-width: 640px) {
-  .card { border-radius: 16px; }
-  .inp { min-height: 42px; }
-  button, [role="button"] { touch-action: manipulation; }
-  .mobile-nav { min-height: 58px; }
-}
-@media (hover: hover) and (pointer: fine) {
-  .card:hover, .card-soft:hover { border-color: var(--border-strong); }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+@media (hover:hover) and (pointer:fine){
+  body:not(.light-mode) .card:hover{border-color:rgba(45,212,191,0.26)}
+  body.light-mode .card:hover{border-color:rgba(15,118,110,0.22)}
 }

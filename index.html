@@ -18,7 +18,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>بصيرة v2 — منصة إدارة الثروة والبورصة المصرية</title>
+  <title>بصيرة — منصة إدارة الثروة والبورصة المصرية</title>
   
   
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,7 +30,7 @@
   
 <link rel="stylesheet" href="./tailwind.min.css">
 <script src="./vendor-chart.js"></script>
-<script>!function(){function syncThemeMeta(){var isLight="light"===document.documentElement.getAttribute("data-theme")||!!(document.body&&document.body.classList.contains("light-mode")),color=isLight?"#f3f6fb":"#070c14";document.documentElement.style.colorScheme=isLight?"light":"dark",document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){if(!m.getAttribute("media"))m.setAttribute("content",color)})}function observeBody(){syncThemeMeta();if(document.body)new MutationObserver(syncThemeMeta).observe(document.body,{attributes:!0,attributeFilter:["class"]})}var rootObserver=new MutationObserver(syncThemeMeta);rootObserver.observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme","class"]});if("loading"===document.readyState)document.addEventListener("DOMContentLoaded",observeBody,{once:!0});else observeBody()}();</script>
+<script>!function(){function syncThemeMeta(){var isLight="light"===document.documentElement.getAttribute("data-theme")||!!(document.body&&document.body.classList.contains("light-mode")),color=isLight?"#f4f7fb":"#040812";document.documentElement.style.colorScheme=isLight?"light":"dark",document.querySelectorAll('meta[name="theme-color"]').forEach((function(m){m.getAttribute("media")||m.setAttribute("content",color)}))}"loading"===document.readyState?document.addEventListener("DOMContentLoaded",syncThemeMeta):syncThemeMeta(),new MutationObserver(syncThemeMeta).observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme","class"]})}();</script>
 <link rel="stylesheet" href="./basira-styles.css">
 <style id="bs-notif-pro-theme">
 /* === Unified Mahfazati-Style Notification Center (Pro Glass-Teal) === */
@@ -332,7 +332,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   body { background: #fff !important; color: #0f172a !important; }
 }
 </style>
-<style id="bs-bars-fix-v247">
+<style id="bs-bars-fix-v250">
 /* v234: Guarantee all Basira progress/meter bar fills render with full height, color, and smooth transitions */
 .w-full.h-1\.5 { height: 6px !important; min-height: 6px !important; }
 .w-full.h-2 { height: 8px !important; min-height: 8px !important; }
@@ -1416,7 +1416,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 <script src="./flows.js"></script>
 <script src="./alerts.js"></script>
 
-<!-- === Basira v139 Unified Notifications & Sync Center === -->
+<!-- === Basira v250 Unified Notifications & Sync Center === -->
 <div id="bsConnBanner" class="hidden" role="status" aria-live="polite">
   <span id="bsConnBannerText"></span>
   <button type="button" class="bs-bn-btn" id="bsConnBannerBtn">إعادة المحاولة</button>
@@ -1427,13 +1427,13 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v139 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v250 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
-      <span class="bs-ns-pill info" id="bsPillSw">SW: v139</span>
+      <span class="bs-ns-pill info" id="bsPillSw">SW: v250</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
     <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
@@ -1491,7 +1491,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v248'; window.APP_VER = APP_VER;
+  const APP_VER = 'v250'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1556,7 +1556,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v139 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v139 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v250 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v250 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 
@@ -1933,7 +1933,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     'mf_daily_ai_model_v1','mf_daily_ai_last_v1',
     'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
     'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
-    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v2','dl_notif_prefs_v2',
+    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v2','dl_notif_prefs_v2','suite_privacy_v1',
     'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
     'mahfazati_url','basira_url'
   ];

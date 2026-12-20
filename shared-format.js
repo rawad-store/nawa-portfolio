@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v500/v247) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v503/v250) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -363,8 +363,9 @@
     'mf_daily_ai_model_v1','mf_daily_ai_last_v1',
     'mf_basira_sync_ts','mf_auto_pause_v1','lastBackup','lastRestore',
     'mf_auto_bk_enabled_v1','mf_auto_bk_last_v1',
-    'mf_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v1','dl_notif_prefs_v1','suite_privacy_v1',
-    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode'
+    'mf_notif_prefs_v1','bs_notif_prefs_v1','dl_notif_prefs_v1','mf_notif_prefs_v2','bs_notif_prefs_v2','dl_notif_prefs_v2','suite_privacy_v1',
+    'theme','pv','mf_hero_cur','mf_ov_layer_v1','mf_v3_alerts_open','mf_v3_spark_mode',
+    'mahfazati_url','basira_url'
   ];
   var EXCLUDED_SECRETS = ['mf_daily_ai_key_v1','wlt1_lock'];
 
@@ -394,7 +395,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.00',
+      version: ver || 'v5.03',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -689,7 +690,8 @@
     }
     var zk = wlt.zk || {};
     var zkBase = num(zk.last && zk.last.v) || num(zk.base) || totalWealth;
-    var zkTotal = zkBase > 0 ? Math.round(zkBase * 0.025) : Math.round(num(bs.gold && bs.gold.zkRem));
+    var _nsGp = (num(wlt.oz) > 0 && num(wlt.usd) > 0) ? num(wlt.oz) / 31.1034768 * num(wlt.usd) : 0; /* نصاب الزكاة = 85 جم عيار 24 */
+    var zkTotal = zkBase > 0 ? ((_nsGp > 0 && zkBase < 85 * _nsGp) ? 0 : Math.round(zkBase * 0.025)) : Math.round(num(bs.gold && bs.gold.zkRem));
     var zkPaid = num(zk.paid);
     var zkRemaining = Math.max(0, zkTotal - zkPaid);
     var dueDate = zk.due || wlt.due || '';

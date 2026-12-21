@@ -189,7 +189,7 @@
 }
 #bsNotifSheet .bs-ns-item.ok   { border-inline-start-color: #10b981 !important; }
 #bsNotifSheet .bs-ns-item.warn { border-inline-start-color: #f59e0b !important; }
-#bsNotifSheet .bs-ns-item.err  { border-inline-start-color: #f43f5e !important; }
+#bsNotifSheet .bs-ns-item.err  { border-inline-start-color: #ef4444 !important; }
 #bsNotifSheet .bs-ns-item.info { border-inline-start-color: #38bdf8 !important; }
 @media (prefers-reduced-motion: reduce) {
   #bsNotifSheet .bs-ns-panel,
@@ -332,7 +332,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   body { background: #fff !important; color: #0f172a !important; }
 }
 </style>
-<style id="bs-bars-fix-v276">
+<style id="bs-bars-fix-v278">
 /* v234: Guarantee all Basira progress/meter bar fills render with full height, color, and smooth transitions */
 .w-full.h-1\.5 { height: 6px !important; min-height: 6px !important; }
 .w-full.h-2 { height: 8px !important; min-height: 8px !important; }
@@ -352,8 +352,8 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 .bg-teal-500 { background-color: #14b8a6 !important; }
 .bg-amber-400 { background-color: #fbbf24 !important; }
 .bg-amber-500 { background-color: #f59e0b !important; }
-.bg-rose-500 { background-color: #f43f5e !important; }
-.bg-rose-400 { background-color: #fb7185 !important; }
+.bg-rose-500 { background-color: #ef4444 !important; }
+.bg-rose-400 { background-color: #f87171 !important; }
 </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1416,7 +1416,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 <script src="./flows.js"></script>
 <script src="./alerts.js"></script>
 
-<!-- === Basira v276 Unified Notifications & Sync Center === -->
+<!-- === Basira v278 Unified Notifications & Sync Center === -->
 <div id="bsConnBanner" class="hidden" role="status" aria-live="polite">
   <span id="bsConnBannerText"></span>
   <button type="button" class="bs-bn-btn" id="bsConnBannerBtn">إعادة المحاولة</button>
@@ -1427,13 +1427,13 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v276 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v278 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
-      <span class="bs-ns-pill info" id="bsPillSw">SW: v276</span>
+      <span class="bs-ns-pill info" id="bsPillSw">SW: v278</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
     <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
@@ -1491,7 +1491,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v276'; window.APP_VER = APP_VER;
+  const APP_VER = 'v278'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1556,7 +1556,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v276 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v276 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v278 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v278 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 

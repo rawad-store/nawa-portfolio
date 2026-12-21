@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v530/v276) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v532/v278) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.30',
+      version: ver || 'v5.32',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -1106,20 +1106,20 @@
       '.mfg-btn:active{transform:scale(.98)}',
       '.mfg-btn.primary{background:linear-gradient(135deg,#22d3ee,#0ea5e9);color:#04121f;flex:1 1 170px;justify-content:center}',
       '.mfg-btn.ghost{background:rgba(148,163,184,.14);color:inherit;border:1px solid rgba(148,163,184,.28)}',
-      '.mfg-btn.danger{background:rgba(244,63,94,.12);color:#fb7185;border:1px solid rgba(244,63,94,.34)}',
-      '.mfg-btn.danger:hover{background:rgba(244,63,94,.2)}',
+      '.mfg-btn.danger{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.34)}',
+      '.mfg-btn.danger:hover{background:rgba(239,68,68,.2)}',
       '.mfg-btn:disabled{opacity:.6;cursor:wait}',
       '.mfg-panel,.mfg-panel *{box-sizing:border-box}.mfg-panel{max-width:100%;overflow:hidden}.mfg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;width:100%;max-width:100%;min-width:0}',
       '.mfg-box{width:100%;max-width:100%;padding:11px 13px;border-radius:13px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.18);min-width:0;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;line-height:1.62;font-size:12.5px}',
       ':root[data-theme="light"] .mfg-box,body.light-mode .mfg-box{background:#ffffff;border-color:rgba(15,23,42,.1)}',
-      '.mfg-box.urg{border-right:3px solid #f43f5e}',
+      '.mfg-box.urg{border-right:3px solid #ef4444}',
       '.mfg-box.imp{border-right:3px solid #f59e0b}',
       '.mfg-box.mon{border-right:3px solid #38bdf8}',
       '.mfg-box.file{border-right:3px solid #14b8a6}',
       '.mfg-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:4px;background:rgba(56,189,248,.16);color:#7dd3fc}',
-      '.mfg-pill.urg{background:rgba(244,63,94,.18);color:#fda4af}',
+      '.mfg-pill.urg{background:rgba(239,68,68,.18);color:#f87171}',
       '.mfg-pill.imp{background:rgba(245,158,11,.18);color:#fcd34d}',
-      ':root[data-theme="light"] .mfg-pill.urg,body.light-mode .mfg-pill.urg{color:#be123c}',
+      ':root[data-theme="light"] .mfg-pill.urg,body.light-mode .mfg-pill.urg{color:#b91c1c}',
       ':root[data-theme="light"] .mfg-pill.imp,body.light-mode .mfg-pill.imp{color:#b45309}',
       ':root[data-theme="light"] .mfg-pill,body.light-mode .mfg-pill{color:#0369a1}',
       '.mfg-meta{font-size:11px;opacity:.78;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;min-width:0;max-width:100%}.mfg-meta bdi{min-width:0;max-width:100%;overflow-wrap:anywhere}',
@@ -1461,7 +1461,9 @@
         });
         var json = await res.json();
         if (!res.ok) {
-          var err = new Error((json && json.error && json.error.message) || ('HTTP ' + res.status));
+          var rawMsg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
+          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) { rawMsg = 'تم بلوغ الحد اليومي المجاني لنموذج Gemini (' + mName + '). اختر نموذجًا آخر أو أعد المحاولة بعد إعادة ضبط الحصة.'; }
+          var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
           lastErr = err;
@@ -1552,7 +1554,7 @@
             btn.textContent = '↻ تحديث التحليل';
           } catch (err) {
             out.style.display = 'block';
-            out.innerHTML = '<div style="color:#fda4af">' + esc((err && err.message) || 'تعذر تشغيل المحلل الذكي') + '</div>';
+            out.innerHTML = '<div style="color:#f87171">' + esc((err && err.message) || 'تعذر تشغيل المحلل الذكي') + '</div>';
             btn.textContent = old || '✨ رأي المحلل الذكي';
           } finally {
             btn.disabled = false;
@@ -2124,9 +2126,9 @@
     '  background: linear-gradient(160deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 78, 59, 0.18) 100%) !important;',
     '}',
     '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) {',
-    '  color: #fb7185 !important;',
-    '  border-color: rgba(251, 113, 133, 0.38) !important;',
-    '  background: linear-gradient(160deg, rgba(244, 63, 94, 0.16) 0%, rgba(136, 19, 55, 0.18) 100%) !important;',
+    '  color: #f87171 !important;',
+    '  border-color: rgba(248,113,113, 0.38) !important;',
+    '  background: linear-gradient(160deg, rgba(239,68,68, 0.16) 0%, rgba(136, 19, 55, 0.18) 100%) !important;',
     '}',
     '.tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child) {',
     '  color: #fbbf24 !important;',
@@ -2141,8 +2143,8 @@
     '}',
     'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child),',
     'html.light .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.dn:not(:first-child) {',
-    '  color: #e11d48 !important;',
-    '  border-color: rgba(244, 63, 94, 0.34) !important;',
+    '  color: #b91c1c !important;',
+    '  border-color: rgba(239,68,68, 0.34) !important;',
     '  background: linear-gradient(160deg, rgba(255, 241, 242, 0.95) 0%, rgba(254, 205, 211, 0.65) 100%) !important;',
     '}',
     'html[data-theme="light"] .tb[data-mf-view="cards"] > table > tbody > tr:not(.mf-grp-row) > td.au:not(:first-child),',
@@ -2688,7 +2690,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v530/v276) === */
+/* === Centralized Zakat Nisab Helper (v532/v278) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2717,7 +2719,7 @@
 })();
 
 
-/* === v530/v276 Anti-Shake Hydration Shield === */
+/* === v532/v278 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

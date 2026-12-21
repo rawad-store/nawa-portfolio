@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v518/v264) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v519/v265) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.18',
+      version: ver || 'v5.19',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -2686,7 +2686,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v518/v264) === */
+/* === Centralized Zakat Nisab Helper (v519/v265) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;

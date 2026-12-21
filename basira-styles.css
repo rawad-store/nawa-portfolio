@@ -580,7 +580,7 @@ body.light-mode button[data-ov-act="copilot"]:not(.rounded-full){
 }
 
 
-/* === Unified Design System v264 (Obsidian Slate / Porcelain Fintech Slate) === */
+/* === Unified Design System v265 (Obsidian Slate / Porcelain Fintech Slate) === */
 body:not(.light-mode){
   --ds-radius-sm:10px;
   --ds-radius-md:14px;
@@ -648,7 +648,7 @@ table thead th{
   }
 }
 
-/* === Mobile & Pointer UX Polish merged into v264 (from visual upgrade 115) === */
+/* === Mobile & Pointer UX Polish merged into v265 (from visual upgrade 115) === */
 @media (max-width:640px){
   html{scroll-padding-top:72px}
   :is(.table-wrap, .overflow-x-auto){overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
@@ -658,7 +658,7 @@ table thead th{
   body.light-mode .card:hover{border-color:rgba(15,118,110,0.22)}
 }
 
-/* === Visual Craft & WCAG AA+/AAA Polish v264 (Dark & Light Harmony) === */
+/* === Visual Craft & WCAG AA+/AAA Polish v265 (Dark & Light Harmony) === */
 :root, body:not(.light-mode):not(.light){
   color-scheme:dark;
   --bg:#070c14;
@@ -714,7 +714,7 @@ table thead th{
   }
 }
 
-/* === Crisp Unified Borders & Table Grid System v264 (Dark & Light) === */
+/* === Crisp Unified Borders & Table Grid System v265 (Dark & Light) === */
 :root, body:not(.light-mode):not(.light){
   --bd-outer:rgba(148,163,184,0.26);
   --bd-inner:rgba(148,163,184,0.20);
@@ -793,7 +793,7 @@ table thead th{
     color:#cbd5e1 !important;
   }
 }
-/* === v264 Mobile Table & Display Harmony System === */
+/* === v265 Mobile Table & Display Harmony System === */
 .overflow-x-auto{
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;

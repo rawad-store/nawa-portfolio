@@ -580,7 +580,7 @@ body.light-mode button[data-ov-act="copilot"]:not(.rounded-full){
 }
 
 
-/* === Unified Design System v265 (Obsidian Slate / Porcelain Fintech Slate) === */
+/* === Unified Design System v269 (Obsidian Slate / Porcelain Fintech Slate) === */
 body:not(.light-mode){
   --ds-radius-sm:10px;
   --ds-radius-md:14px;
@@ -648,7 +648,7 @@ table thead th{
   }
 }
 
-/* === Mobile & Pointer UX Polish merged into v265 (from visual upgrade 115) === */
+/* === Mobile & Pointer UX Polish merged into v269 (from visual upgrade 115) === */
 @media (max-width:640px){
   html{scroll-padding-top:72px}
   :is(.table-wrap, .overflow-x-auto){overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
@@ -658,7 +658,7 @@ table thead th{
   body.light-mode .card:hover{border-color:rgba(15,118,110,0.22)}
 }
 
-/* === Visual Craft & WCAG AA+/AAA Polish v265 (Dark & Light Harmony) === */
+/* === Visual Craft & WCAG AA+/AAA Polish v269 (Dark & Light Harmony) === */
 :root, body:not(.light-mode):not(.light){
   color-scheme:dark;
   --bg:#070c14;
@@ -714,7 +714,7 @@ table thead th{
   }
 }
 
-/* === Crisp Unified Borders & Table Grid System v265 (Dark & Light) === */
+/* === Crisp Unified Borders & Table Grid System v269 (Dark & Light) === */
 :root, body:not(.light-mode):not(.light){
   --bd-outer:rgba(148,163,184,0.26);
   --bd-inner:rgba(148,163,184,0.20);
@@ -793,7 +793,7 @@ table thead th{
     color:#cbd5e1 !important;
   }
 }
-/* === v265 Mobile Table & Display Harmony System === */
+/* === v269 Mobile Table & Display Harmony System === */
 .overflow-x-auto{
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
@@ -823,7 +823,107 @@ table th, table td{
   table tbody tr:active{
     background:rgba(45,212,191,0.08) !important;
   }
-  :root[data-theme="light"] table tbody tr:active{
+  :is(body.light-mode, body.light, html.light, :root[data-theme="light"]) table tbody tr:active{
     background:rgba(15,118,110,0.07) !important;
   }
+}
+
+
+/* === v269 Editorial Color Balance, Box Typography & Table Elevation === */
+:root, body:not(.light-mode):not(.light){
+  --bd-outer:rgba(148,163,184,0.24);
+  --bd-inner:rgba(148,163,184,0.16);
+  --bd-cell:rgba(148,163,184,0.12);
+  --bd-th:rgba(45,212,191,0.36);
+  --bd-focus:rgba(45,212,191,0.62);
+  --ds-tfoot-bg:rgba(45,212,191,0.06);
+  --ds-zebra:rgba(148,163,184,0.028);
+}
+:is(body.light-mode, body.light, html.light, :root[data-theme="light"]){
+  --bd-outer:#c7d2e0;
+  --bd-inner:#d6e0ec;
+  --bd-cell:#e5ebf3;
+  --bd-th:rgba(15,118,110,0.34);
+  --bd-focus:rgba(15,118,110,0.60);
+  --ds-tfoot-bg:rgba(15,118,110,0.055);
+  --ds-zebra:rgba(15,23,42,0.022);
+}
+@media screen{
+  /* Prevent nested tables from clipping sticky headers */
+  :is(.card, .c, .panel) table{
+    overflow:visible !important;
+  }
+  table thead th{
+    font-weight:700;
+    line-height:1.35;
+    vertical-align:middle;
+    padding:9px 10px;
+  }
+  table tbody td{
+    line-height:1.5;
+    vertical-align:middle;
+    word-break:normal;
+    overflow-wrap:break-word;
+  }
+  table tbody tr:nth-child(even){
+    background:var(--ds-zebra) !important;
+  }
+  table tfoot :is(td, th){
+    background:var(--ds-tfoot-bg) !important;
+    border-top:2px solid var(--bd-th) !important;
+    font-weight:700 !important;
+    font-variant-numeric:tabular-nums;
+    padding:9px 10px;
+  }
+  table :is(td.num, td.tabular-nums, th.num){
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  /* Balanced Arabic headings & crisp text rhythm inside cards/boxes */
+  :is(h1, h2, h3, summary){
+    text-wrap:balance;
+    line-height:1.38;
+  }
+  :is(.card, .card-soft, .kpi, .bs-kpi, .stat-card){
+    word-break:normal;
+    overflow-wrap:break-word;
+    line-height:1.52;
+  }
+  :is(.badge, .pill, .chip){
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    line-height:1.35;
+    vertical-align:middle;
+    white-space:nowrap;
+  }
+  bdi[dir="ltr"]{
+    unicode-bidi:isolate;
+    font-variant-numeric:tabular-nums;
+  }
+}
+@media (max-width:640px){
+  :is(body.light-mode, body.light, html.light, :root[data-theme="light"]) table tbody tr:active{
+    background:rgba(15,118,110,0.07) !important;
+  }
+}
+
+
+/* === v269 Anti-Shake Shield: Zero Jump / Zero Replay During Auto-Refresh === */
+@media (hover:hover) and (pointer:fine){
+  html{scrollbar-gutter:stable;}
+}
+html[data-hydrated="1"] :is(.bs-perf-row-card, .bs-fl-ribbon, .bs-fl-inspect, .bs-stagger-in){
+  animation:none !important;
+}
+html[data-hydrated="1"] :is(.card, section, .panel, .kpi, .overflow-x-auto){
+  overflow-anchor:none !important;
+}
+#liveStatusText{
+  display:inline-block;
+  min-height:1.5em;
+  vertical-align:middle;
+}
+#btnFetchLive{
+  font-variant-numeric:tabular-nums;
 }

@@ -1,0 +1,23 @@
+/* طبقة التنسيق الموحّدة */
+html body{--bg:#07111a;--surface:#0d1b27;--surface-2:#122434;--surface-3:#1a3145;--border:rgba(143,178,204,.17);--border-strong:rgba(45,212,191,.42);--text:#eef5fa;--muted:#9db1c2;--accent:#2dd4bf;--gold:#f2b544;--up:#34d399;--dn:#fb7185;--pl-head:#132a3b;--pl-zebra:rgba(143,178,204,.055);--pl-shadow:0 10px 24px -18px rgba(0,0,0,.8);--bs-outline-rgb:94,160,180;--bs-frame-border:rgba(94,160,180,.26);--bs-soft-border:rgba(94,160,180,.18);--bs-table-border:rgba(94,160,180,.22);--bs-glow-frame:var(--pl-shadow);--bs-glow-soft:var(--pl-shadow)}
+html[data-theme=light] body,html body.light-mode,html body.light{--bg:#eef3f7;--surface:#fff;--surface-2:#f5f8fb;--surface-3:#e4ecf2;--border:rgba(22,52,78,.12);--border-strong:rgba(13,128,116,.4);--text:#102231;--muted:#546b7e;--accent:#0b7f73;--gold:#a96508;--up:#047857;--dn:#c0264b;--pl-head:#e6eef4;--pl-zebra:rgba(22,52,78,.035);--pl-shadow:0 8px 22px -16px rgba(16,34,49,.28)}
+html body{background-color:var(--bg);background-image:radial-gradient(900px 380px at 100% 0,rgba(45,212,191,.08),transparent 65%),radial-gradient(700px 340px at 0 12%,rgba(59,130,246,.06),transparent 65%);background-attachment:scroll;text-rendering:optimizeLegibility;line-height:1.6}
+/* المربعات */
+body :is(.card,.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.mf-chart-box,.mf-chart-card,.an-chart-box,.egx-dbox,.mf-sec-card,.mf-ov-card,.bs-pulse-card){border:1px solid var(--border)!important;border-radius:16px;box-shadow:var(--pl-shadow)!important}
+body .card-soft{border-color:var(--border)!important;border-radius:12px;box-shadow:none!important}
+body :is(.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.bs-pulse-card){padding-block:12px;line-height:1.55;overflow-wrap:anywhere}
+/* النصوص والأرقام */
+body :is(h1,h2,h3,h4){text-wrap:balance;line-height:1.45;letter-spacing:0}
+body :is(p,li,summary){text-wrap:pretty;line-height:1.7}
+body :is(b,strong,td,th,input,.pvn,.num){font-variant-numeric:tabular-nums lining-nums}
+body :is(button,.chip,.pill){line-height:1.4;letter-spacing:0}
+body :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){border-radius:10px;border-color:var(--border)}
+/* الجداول */
+body table{border-collapse:separate;border-spacing:0;width:100%}
+body table th{background:var(--pl-head)!important;color:var(--text);font-weight:700;font-size:.86em;white-space:nowrap}
+body table :is(th,td){padding:9px 10px;text-align:start;vertical-align:middle;border:0;border-bottom:1px solid var(--border)!important;line-height:1.5}
+body table td{unicode-bidi:isolate}
+body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl-zebra),var(--pl-zebra))}
+body table tbody tr:last-child>td{border-bottom:0!important}
+@media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}

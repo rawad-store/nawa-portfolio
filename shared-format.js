@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v519/v265) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v527/v273) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.19',
+      version: ver || 'v5.23',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -601,7 +601,7 @@
   var MODEL_STORE = 'mf_daily_ai_model_v1';
   var CACHE_STORE = 'mf_ai_page_cache_v1';
   var DAILY_LAST  = 'mf_daily_ai_last_v1';
-  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-3-flash-preview'];
   var MAX_FILES = 5;
   var MAX_BIN_BYTES = 12 * 1024 * 1024;
   var MAX_TOTAL_BYTES = 18 * 1024 * 1024;
@@ -634,11 +634,11 @@
   }
 
   function getApiKey(){ return (safeGet(KEY_STORE) || '').trim(); }
-  function getModel(){ var m = (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; if (m === 'gemini-3-pro-preview') { m = 'gemini-3.1-pro-preview'; safeSet(MODEL_STORE, m); } return m; }
+  function getModel(){ var m = (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; if (m === 'gemini-3-pro-preview') { m = 'gemini-3.1-pro-preview'; safeSet(MODEL_STORE, m); } else if (m === 'gemini-2.5-flash') { m = 'gemini-3.5-flash-lite'; safeSet(MODEL_STORE, m); } return m; }
   function getModelChain(){
     var chosen = getModel();
     var arr = [chosen].concat(DEFAULT_MODELS);
-    return arr.map(function(v){ return v === 'gemini-3-pro-preview' ? 'gemini-3.1-pro-preview' : v; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    return arr.map(function(v){ if (v === 'gemini-3-pro-preview') return 'gemini-3.1-pro-preview'; if (v === 'gemini-2.5-flash') return 'gemini-3.5-flash-lite'; return v; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
   }
   function getCache(){ return safeJson(CACHE_STORE) || {}; }
   function setPageCache(pageId, payload){
@@ -2012,7 +2012,7 @@
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     try {
-      var mo = new MutationObserver(function(){ suppressLegacyBannerClass(); });
+      var __slbRaf = 0; var mo = new MutationObserver(function(){ if (__slbRaf) return; __slbRaf = (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : setTimeout)(function(){ __slbRaf = 0; suppressLegacyBannerClass(); }, 16); });
       if (document.body) mo.observe(document.body, { childList: true, subtree: true });
     } catch(_){}
   }
@@ -2686,7 +2686,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v519/v265) === */
+/* === Centralized Zakat Nisab Helper (v527/v273) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2712,4 +2712,19 @@
     nisabFromOzUsd: nisabFromOzUsd,
     calc: calcZakat
   };
+})();
+
+
+/* === v527/v273 Anti-Shake Hydration Shield === */
+(function(){
+  try {
+    function mark(){
+      try { if (typeof document !== 'undefined' && document.documentElement) document.documentElement.setAttribute('data-hydrated', '1'); } catch (_) {}
+    }
+    if (typeof document !== 'undefined' && document.readyState === 'complete') {
+      setTimeout(mark, 700);
+    } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('load', function(){ setTimeout(mark, 700); }, { once: true });
+    }
+  } catch (_) {}
 })();

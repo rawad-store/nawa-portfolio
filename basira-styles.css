@@ -580,7 +580,7 @@ body.light-mode button[data-ov-act="copilot"]:not(.rounded-full){
 }
 
 
-/* === Unified Design System v260 (Obsidian Slate / Porcelain Fintech Slate) === */
+/* === Unified Design System v262 (Obsidian Slate / Porcelain Fintech Slate) === */
 body:not(.light-mode){
   --ds-radius-sm:10px;
   --ds-radius-md:14px;
@@ -648,7 +648,7 @@ table thead th{
   }
 }
 
-/* === Mobile & Pointer UX Polish merged into v260 (from visual upgrade 115) === */
+/* === Mobile & Pointer UX Polish merged into v262 (from visual upgrade 115) === */
 @media (max-width:640px){
   html{scroll-padding-top:72px}
   :is(.table-wrap, .overflow-x-auto){overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
@@ -658,7 +658,7 @@ table thead th{
   body.light-mode .card:hover{border-color:rgba(15,118,110,0.22)}
 }
 
-/* === Visual Craft & WCAG AA+/AAA Polish v260 (Dark & Light Harmony) === */
+/* === Visual Craft & WCAG AA+/AAA Polish v262 (Dark & Light Harmony) === */
 :root, body:not(.light-mode):not(.light){
   color-scheme:dark;
   --bg:#070c14;
@@ -711,5 +711,85 @@ table thead th{
   :is(body:not(.light-mode):not(.light)) :is(header, .top-bar, .sticky-hdr){
     backdrop-filter:saturate(140%) blur(12px);
     -webkit-backdrop-filter:saturate(140%) blur(12px);
+  }
+}
+
+/* === Crisp Unified Borders & Table Grid System v262 (Dark & Light) === */
+:root, body:not(.light-mode):not(.light){
+  --bd-outer:rgba(148,163,184,0.26);
+  --bd-inner:rgba(148,163,184,0.20);
+  --bd-cell:rgba(148,163,184,0.16);
+  --bd-th:rgba(45,212,191,0.34);
+  --bd-focus:rgba(45,212,191,0.58);
+  --border:rgba(148,163,184,0.22);
+}
+:is(body.light-mode, body.light, html.light, :root[data-theme="light"]){
+  --bd-outer:#cbd5e1;
+  --bd-inner:#d1dbe8;
+  --bd-cell:#e2e8f0;
+  --bd-th:rgba(15,118,110,0.32);
+  --bd-focus:rgba(15,118,110,0.58);
+  --border:#d1dbe8;
+}
+@media screen{
+  :is(.card, .c, .panel, .sec-card, .bs-card){
+    border:1px solid var(--bd-outer) !important;
+  }
+  :is(.kpi, .bs-kpi, .stat-card, .mf-stat, .bs-sec-card){
+    border:1px solid var(--bd-inner) !important;
+  }
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){
+    border:1px solid var(--bd-inner) !important;
+  }
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus{
+    border-color:var(--bd-focus) !important;
+  }
+  .table-wrap, .overflow-x-auto{
+    border:1px solid var(--bd-outer);
+    border-radius:12px;
+  }
+  table{
+    border-collapse:separate;
+    border-spacing:0;
+  }
+  :is(.card, .c, .panel) table{
+    border:1px solid var(--bd-outer);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  :is(.table-wrap, .overflow-x-auto) > table{
+    border:none;
+    border-radius:0;
+  }
+  table thead th{
+    border-bottom:1.5px solid var(--bd-th) !important;
+    border-inline-end:1px solid var(--bd-cell);
+  }
+  table thead th:last-child{
+    border-inline-end:none;
+  }
+  table tbody td{
+    border-bottom:1px solid var(--bd-cell) !important;
+    border-inline-end:1px solid var(--bd-cell);
+  }
+  table tbody td:last-child{
+    border-inline-end:none;
+  }
+  table tbody tr:last-child td{
+    border-bottom:none !important;
+  }
+  :is(body:not(.light-mode):not(.light)) table tbody tr:nth-child(even){
+    background:rgba(148,163,184,0.03);
+  }
+  :is(body.light-mode, body.light, html.light, :root[data-theme="light"]) table tbody tr:nth-child(even){
+    background:rgba(15,23,42,0.02);
+  }
+  :is(body.light-mode, body.light, html.light, :root[data-theme="light"]) table thead th{
+    background:#f1f5f9 !important;
+    color:#334155 !important;
+  }
+  :is(body:not(.light-mode):not(.light)) table thead th{
+    background:#101b2e !important;
+    color:#cbd5e1 !important;
   }
 }

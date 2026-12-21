@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v507/v254) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v514/v260) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.07',
+      version: ver || 'v5.14',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -469,6 +469,45 @@
     canonicalJson: canonicalJson,
     buildPayload: buildPayload,
     downloadJson: downloadJson,
+    applyAtomic: function(data, removeKeys, afterFn){
+      var ls = window.localStorage;
+      var keys = data && typeof data === 'object' ? Object.keys(data) : [];
+      var rm = Array.isArray(removeKeys) ? removeKeys : [];
+      var snap = new Map();
+      var touched = [];
+      for (var i = 0; i < keys.length; i++){
+        var k = keys[i];
+        if (!snap.has(k)) snap.set(k, ls.getItem(k));
+      }
+      for (var j = 0; j < rm.length; j++){
+        var rk = rm[j];
+        if (!snap.has(rk)) snap.set(rk, ls.getItem(rk));
+      }
+      try {
+        for (var a = 0; a < keys.length; a++){
+          var wk = keys[a];
+          var wv = typeof data[wk] === 'string' ? data[wk] : JSON.stringify(data[wk]);
+          ls.setItem(wk, wv);
+          touched.push(wk);
+        }
+        for (var b = 0; b < rm.length; b++){
+          ls.removeItem(rm[b]);
+          touched.push(rm[b]);
+        }
+        if (typeof afterFn === 'function') afterFn();
+        return { ok: true, count: keys.length, removed: rm.length };
+      } catch (err) {
+        for (var r = touched.length - 1; r >= 0; r--){
+          var tk = touched[r];
+          var prev = snap.get(tk);
+          try {
+            if (prev === null || prev === undefined) ls.removeItem(tk);
+            else ls.setItem(tk, prev);
+          } catch (_) {}
+        }
+        throw err;
+      }
+    },
     copyText: copyText
   };
 })();
@@ -690,7 +729,7 @@
     var zk = wlt.zk || {};
     var zkBase = num(zk.last && zk.last.v) || num(zk.base) || totalWealth;
     var _nsGp = (num(wlt.oz) > 0 && num(wlt.usd) > 0) ? num(wlt.oz) / 31.1034768 * num(wlt.usd) : 0; /* نصاب الزكاة = 85 جم عيار 24 */
-    var zkTotal = zkBase > 0 ? ((_nsGp > 0 && zkBase < 85 * _nsGp) ? 0 : Math.round(zkBase * 0.025)) : Math.round(num(bs.gold && bs.gold.zkRem));
+    var zkTotal = zkBase > 0 ? Math.round(window.mfZakat.calc(zkBase, _nsGp)) : Math.round(num(bs.gold && bs.gold.zkRem));
     var zkPaid = num(zk.paid);
     var zkRemaining = Math.max(0, zkTotal - zkPaid);
     var dueDate = zk.due || wlt.due || '';
@@ -2644,5 +2683,33 @@
     holdingRiskAlert: holdingRiskAlert,
     computeConfidence: computeConfidence,
     zakatBreakdown: zakatBreakdown
+  };
+})();
+
+/* === Centralized Zakat Nisab Helper (v514/v260) === */
+(function(){
+  'use strict';
+  var NISAB_GOLD_GRAMS = 85;
+  var OZ_TO_GRAMS = 31.1034768;
+  function nisabFromGramPrice(gp){
+    var g = Number(gp);
+    return (isFinite(g) && g > 0) ? NISAB_GOLD_GRAMS * g : 0;
+  }
+  function nisabFromOzUsd(oz, usd){
+    var o = Number(oz), u = Number(usd);
+    return (isFinite(o) && o > 0 && isFinite(u) && u > 0) ? NISAB_GOLD_GRAMS * (o / OZ_TO_GRAMS) * u : 0;
+  }
+  function calcZakat(base, gp){
+    var b = Number(base);
+    if (!isFinite(b) || b <= 0) return 0;
+    var ns = nisabFromGramPrice(gp);
+    return (ns > 0 && b < ns) ? 0 : b * 0.025;
+  }
+  window.mfZakat = {
+    NISAB_GOLD_GRAMS: NISAB_GOLD_GRAMS,
+    OZ_TO_GRAMS: OZ_TO_GRAMS,
+    nisabFromGramPrice: nisabFromGramPrice,
+    nisabFromOzUsd: nisabFromOzUsd,
+    calc: calcZakat
   };
 })();

@@ -7,7 +7,7 @@ function getEffectiveZakatInfo(fallbackEgxTotal){
       const w = JSON.parse(rawW);
       if (w && w.zk && w.zk.base !== undefined && w.zk.base !== null && w.zk.base !== '' && Number.isFinite(Number(w.zk.base))) {
         const _gp = (Number(w.oz) > 0 && Number(w.usd) > 0) ? Number(w.oz) / 31.1034768 * Number(w.usd) : 0;
-        const zTot = (_gp > 0 && Number(w.zk.base) < 85 * _gp) ? 0 : Math.round(0.025 * Number(w.zk.base) * 100) / 100;
+        const zTot = Math.round(window.mfZakat.calc(w.zk.base, _gp) * 100) / 100;
         const zPaid = Math.max(0, Number(w.zk.paid) || 0);
         rem = Math.max(0, Math.round((zTot - zPaid) * 100) / 100);
         isTotal = true;

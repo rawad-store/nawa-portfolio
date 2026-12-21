@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v532/v278) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v533/v279) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.32',
+      version: ver || 'v5.33',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -601,7 +601,8 @@
   var MODEL_STORE = 'mf_daily_ai_model_v1';
   var CACHE_STORE = 'mf_ai_page_cache_v1';
   var DAILY_LAST  = 'mf_daily_ai_last_v1';
-  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-3-flash-preview'];
+  var COOLDOWN_STORE = 'mf_ai_model_cooldown_v1';
+  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview'];
   var MAX_FILES = 5;
   var MAX_BIN_BYTES = 12 * 1024 * 1024;
   var MAX_TOTAL_BYTES = 18 * 1024 * 1024;
@@ -635,10 +636,47 @@
 
   function getApiKey(){ return (safeGet(KEY_STORE) || '').trim(); }
   function getModel(){ var m = (safeGet(MODEL_STORE) || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite'; if (m === 'gemini-3-pro-preview') { m = 'gemini-3.1-pro-preview'; safeSet(MODEL_STORE, m); } else if (m === 'gemini-2.5-flash') { m = 'gemini-3.5-flash-lite'; safeSet(MODEL_STORE, m); } return m; }
+  function getCooldownMap(){ return safeJson(COOLDOWN_STORE) || {}; }
+  function markModelCooldown(modelName, ms, reason){
+    if (!modelName) return;
+    var map = getCooldownMap();
+    map[modelName] = { until: Date.now() + Math.max(60000, ms || 900000), reason: reason || 'quota' };
+    safeSet(COOLDOWN_STORE, JSON.stringify(map));
+  }
+  function clearModelCooldown(modelName){
+    if (!modelName) return;
+    var map = getCooldownMap();
+    if (map && Object.prototype.hasOwnProperty.call(map, modelName)) {
+      delete map[modelName];
+      safeSet(COOLDOWN_STORE, JSON.stringify(map));
+    }
+  }
+  function parseRetryMs(rawMsg){
+    var s = String(rawMsg || '');
+    var m = s.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
+    if (m && (m[1] || m[2] || m[3])) {
+      var secs = (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+      if (secs > 0) return Math.min(secs * 1000, 12 * 3600 * 1000);
+    }
+    if (/per\s*day|daily|limit:\s*0\b/i.test(s)) return 6 * 3600 * 1000;
+    return 15 * 60 * 1000;
+  }
   function getModelChain(){
     var chosen = getModel();
     var arr = [chosen].concat(DEFAULT_MODELS);
-    return arr.map(function(v){ if (v === 'gemini-3-pro-preview') return 'gemini-3.1-pro-preview'; if (v === 'gemini-2.5-flash') return 'gemini-3.5-flash-lite'; return v; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    var norm = arr.map(function(v){
+      if (v === 'gemini-3-pro-preview' || v === 'gemini-3.1-pro-preview') return 'gemini-3.5-flash-lite';
+      if (v === 'gemini-2.5-flash') return 'gemini-3.5-flash-lite';
+      if (v === 'gemini-2.5-pro') return 'gemini-3.8-flash';
+      return v;
+    }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    var map = getCooldownMap(), now = Date.now(), ready = [], cooling = [];
+    for (var i = 0; i < norm.length; i++) {
+      var m = norm[i], info = map[m];
+      if (info && info.until && info.until > now) cooling.push(m);
+      else ready.push(m);
+    }
+    return ready.concat(cooling);
   }
   function getCache(){ return safeJson(CACHE_STORE) || {}; }
   function setPageCache(pageId, payload){
@@ -1052,13 +1090,19 @@
         var json = await res.json();
         if (!res.ok) {
           var rawMsg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
-          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) { rawMsg = 'تم بلوغ الحد اليومي المجاني لنموذج Gemini (' + modelName + '). اختر نموذجًا آخر أو أعد المحاولة بعد إعادة ضبط الحصة.'; }
+          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) {
+            markModelCooldown(modelName, parseRetryMs(rawMsg), '429');
+            rawMsg = 'تم بلوغ حد الحصة لنموذج Gemini (' + modelName + ') وتمت تجربة النماذج الاحتياطية تلقائيًا.';
+          } else if (res.status === 404 || res.status === 400) {
+            markModelCooldown(modelName, 6 * 3600 * 1000, 'http-' + res.status);
+          }
           var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
           lastErr = err;
           continue;
         }
+        clearModelCooldown(modelName);
         var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
           .map(function(p){ return p.text || ''; }).join('').trim();
         if (!raw) { lastErr = new Error('رد فارغ من النموذج'); continue; }
@@ -1462,17 +1506,23 @@
         var json = await res.json();
         if (!res.ok) {
           var rawMsg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
-          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) { rawMsg = 'تم بلوغ الحد اليومي المجاني لنموذج Gemini (' + mName + '). اختر نموذجًا آخر أو أعد المحاولة بعد إعادة ضبط الحصة.'; }
+          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) {
+            markModelCooldown(mName, parseRetryMs(rawMsg), '429');
+            rawMsg = 'تم بلوغ حد الحصة لنموذج Gemini (' + mName + ') وتمت تجربة النماذج الاحتياطية تلقائيًا.';
+          } else if (res.status === 404 || res.status === 400) {
+            markModelCooldown(mName, 6 * 3600 * 1000, 'http-' + res.status);
+          }
           var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
           lastErr = err;
           continue;
         }
+        clearModelCooldown(mName);
         var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
           .map(function(p){ return p.text || ''; }).join('').trim();
         if (!raw) { lastErr = new Error('رد فارغ'); continue; }
-        var rec = { model: mName, ts: new Date().toISOString(), data: JSON.parse(raw) };
+        var rec = { model: mName, usedFallback: (i > 0 || mName !== getModel()), ts: new Date().toISOString(), data: JSON.parse(raw) };
         setInlineCache(cardTitle, rec);
         return rec;
       } catch (e) {
@@ -1488,7 +1538,7 @@
     var d = rec.data;
     outEl.style.display = 'block';
     outEl.innerHTML = [
-      '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10.5px;opacity:.72"><span>موثوقية: ' + esc(d.confidence || 'متوسطة') + '</span><bdi dir="ltr">' + esc(rec.model || '') + '</bdi></div>',
+      '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10.5px;opacity:.78"><span>موثوقية: ' + esc(d.confidence || 'متوسطة') + (rec.usedFallback ? ' · نموذج احتياطي تلقائي' : '') + '</span><bdi dir="ltr">' + esc(rec.model || '') + '</bdi></div>',
       '<div><strong>🎯 التحليل المباشر:</strong> ' + richNums(d.verdict || '') + '</div>',
       '<div><strong>⚡ القرار والتوصية:</strong> ' + richNums(d.bestDecision || '') + '</div>',
       '<div><strong>⚠️ التنبيه والمخاطر:</strong> ' + richNums(d.riskAlert || '') + '</div>'
@@ -2690,7 +2740,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v532/v278) === */
+/* === Centralized Zakat Nisab Helper (v533/v279) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2719,7 +2769,7 @@
 })();
 
 
-/* === v532/v278 Anti-Shake Hydration Shield === */
+/* === v533/v279 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

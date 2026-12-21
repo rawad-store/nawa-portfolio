@@ -3,7 +3,7 @@
 "use strict";
 var desc=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
 if(!desc||!desc.set||window.__mfStable)return; window.__mfStable=1;
-var bound=new WeakSet(), add=EventTarget.prototype.addEventListener;
+var bound=new WeakSet(), lastHtml=new WeakMap(), add=EventTarget.prototype.addEventListener;
 EventTarget.prototype.addEventListener=function(){ if(this instanceof Element)bound.add(this); return add.apply(this,arguments); };
 var FRESH={CANVAS:1,SCRIPT:1,IFRAME:1,VIDEO:1,AUDIO:1,STYLE:1,TEMPLATE:1,SELECT:1};
 function reusable(a,b){
@@ -43,7 +43,10 @@ function children(a,b){
   while(cur){ var d=cur.nextSibling; a.removeChild(cur); cur=d; }
 }
 Object.defineProperty(Element.prototype,"innerHTML",{configurable:true,enumerable:desc.enumerable,get:desc.get,set:function(html){
-  if(!this.isConnected||!this.firstChild||FRESH[this.nodeName]){ desc.set.call(this,html); return; }
+  if(!this.isConnected||!this.firstChild||FRESH[this.nodeName]){ lastHtml.set(this,String(html)); desc.set.call(this,html); return; }
+  var sHtml=String(html);
+  if(lastHtml.get(this)===sHtml)return;
+  lastHtml.set(this,sHtml);
   var box=this.cloneNode(false); box=document.implementation.createHTMLDocument("").importNode(box,false);
   desc.set.call(box,html);
   var frag=document.createDocumentFragment(); while(box.firstChild)frag.appendChild(document.adoptNode(box.firstChild));

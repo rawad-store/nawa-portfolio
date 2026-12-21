@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v527/v273) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v530/v276) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.23',
+      version: ver || 'v5.30',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -1051,7 +1051,9 @@
         });
         var json = await res.json();
         if (!res.ok) {
-          var err = new Error((json && json.error && json.error.message) || ('HTTP ' + res.status));
+          var rawMsg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
+          if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) { rawMsg = 'تم بلوغ الحد اليومي المجاني لنموذج Gemini (' + modelName + '). اختر نموذجًا آخر أو أعد المحاولة بعد إعادة ضبط الحصة.'; }
+          var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
           lastErr = err;
@@ -2686,7 +2688,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v527/v273) === */
+/* === Centralized Zakat Nisab Helper (v530/v276) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2715,7 +2717,7 @@
 })();
 
 
-/* === v527/v273 Anti-Shake Hydration Shield === */
+/* === v530/v276 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

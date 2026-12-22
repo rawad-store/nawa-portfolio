@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v538/v284) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v545/v291) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.38',
+      version: ver || 'v5.45',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -1619,7 +1619,26 @@
           for (var j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = (h * 16777619) >>> 0; }
           return h.toString(16);
         }
-        function getCardText(){
+        function _mfgFmtTs(ts){
+          var d = ts ? new Date(Number(ts)) : new Date();
+          var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+          var h = d.getHours();
+          return p(h % 12 || 12) + ':' + p(d.getMinutes()) + ' ' + (h >= 12 ? 'م' : 'ص');
+        }
+        function _mfgSetBtnTs(b, ts){
+          try {
+            var parent = b && b.parentNode;
+            if (!parent) return;
+            var el = parent.querySelector('.mfg-ts');
+            if (!el) {
+              el = document.createElement('span');
+              el.className = 'mfg-ts';
+              b.insertAdjacentElement('afterend', el);
+            }
+            el.innerHTML = 'آخر تحديث: <bdi dir="ltr">' + _mfgFmtTs(ts).replace(/ [صم]$/,'') + '</bdi> ' + (new Date(ts ? Number(ts) : Date.now()).getHours() >= 12 ? 'م' : 'ص');
+          } catch (_) {}
+        }
+                function getCardText(){
           return (cardHost.innerText || cardHost.textContent || '').replace(/✨ رأي المحلل الذكي[\s\S]*$/,'').replace(/↻ تحديث التحليل[\s\S]*$/,'').replace(/⏳ [\s\S]*$/,'').trim();
         }
         async function runInline(isAuto){
@@ -1635,6 +1654,7 @@
             setInlineCache(titleKey, rec);
             renderInline(out, rec);
             btn.textContent = '↻ تحديث التحليل';
+            _mfgSetBtnTs(btn, (rec && rec.at) || Date.now());
           } catch (err) {
             out.style.display = 'block';
             out.innerHTML = '<div style="color:#f87171">' + esc((err && err.message) || 'تعذر تشغيل المحلل الذكي') + '</div>';
@@ -1650,6 +1670,7 @@
         if (cached) {
           renderInline(out, cached);
           btn.textContent = '↻ تحديث التحليل';
+          _mfgSetBtnTs(btn, (cached && (cached.at || cached.ts)) || Date.now());
         }
         if (getApiKey() && !isFresh && !window.__mfgAutoFailed) {
           window.__mfgAutoQ = window.__mfgAutoQ || [];
@@ -2773,7 +2794,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v538/v284) === */
+/* === Centralized Zakat Nisab Helper (v545/v291) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2802,7 +2823,7 @@
 })();
 
 
-/* === v538/v284 Anti-Shake Hydration Shield === */
+/* === v545/v291 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

@@ -22,7 +22,7 @@ body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl
 body table tbody tr:last-child>td{border-bottom:0!important}
 @media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}
 
-/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v538/v284 */
+/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v545/v291 */
 html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold){color:#92400e!important}
 html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up){color:#047857!important}
 html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn){color:#b91c1c!important}
@@ -33,7 +33,7 @@ html body :is(button,.btn,.ftab,.app-card,.pill-btn){transition:background-color
 html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
 @media (prefers-reduced-motion:reduce){html body *{transition-duration:.01ms!important}}
 
-/* === v538/v284 Unified High-Contrast Green & Amber Tokens === */
+/* === v545/v291 Unified High-Contrast Green & Amber Tokens === */
 :root,
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
@@ -49,4 +49,186 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   --gold: #b45309;
   --up-bg: rgba(4, 120, 87, 0.12);
   --au-bg: rgba(180, 83, 9, 0.12);
+}
+
+/* === v545/v291 Light Mode Contrast & Dark-Mode Color Parity === */
+:root[data-theme="light"] {
+  --bg: #e9eff6;
+  --sf: #ffffff;
+  --sf-solid: #ffffff;
+  --sf2: #f1f5f9;
+  --sf3: #e2e8f0;
+  --tx: #0f172a;
+  --ink: #0f172a;
+  --tx2: #1e293b;
+  --ink2: #1e293b;
+  --mu: #475569;
+  --mut: #475569;
+  --ln: rgba(15, 23, 42, 0.14);
+  --ln-strong: rgba(15, 118, 110, 0.34);
+  --ac: #0f766e;
+  --ac2: #0369a1;
+  --ac-soft: rgba(15, 118, 110, 0.12);
+  --up: #047857;
+  --up-bg: rgba(4, 120, 87, 0.13);
+  --au: #b45309;
+  --gold: #b45309;
+  --au-bg: rgba(180, 83, 9, 0.13);
+  --dn: #b91c1c;
+  --dn-bg: rgba(185, 28, 28, 0.11);
+}
+:root[data-theme="light"] :is(.up, .k-up, .hx-up, .txb-up, .mf-dq-ok) {
+  color: #047857 !important;
+}
+:root[data-theme="light"] :is(.au, .k-au, .hx-au, .txb-au, .mf-dq-warn) {
+  color: #b45309 !important;
+}
+:root[data-theme="light"] :is(.dn, .k-dn, .hx-dn, .txb-dn) {
+  color: #b91c1c !important;
+}
+:root[data-theme="light"] :is(.hx-up, .txb-up) {
+  background: rgba(4, 120, 87, 0.13) !important;
+  border-color: rgba(4, 120, 87, 0.28) !important;
+}
+:root[data-theme="light"] :is(.hx-au, .txb-au) {
+  background: rgba(180, 83, 9, 0.13) !important;
+  border-color: rgba(180, 83, 9, 0.30) !important;
+}
+:root[data-theme="light"] :is(.hx-dn, .txb-dn) {
+  background: rgba(185, 28, 28, 0.11) !important;
+  border-color: rgba(185, 28, 28, 0.28) !important;
+}
+:root[data-theme="light"] :is(.c, section.c, .card, .hx-wrap, .hx-fcard, .kpi, .k, .pulse-kpi) {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.055) !important;
+}
+:root[data-theme="light"] :is(.hx-fc-cell, .drawer-kv) {
+  background: #f1f5f9 !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+}
+:root[data-theme="light"] #mf-di-panel .di-chip.on,
+:root[data-theme="light"] #mf-di-panel .di-go,
+:root[data-theme="light"] #mf-di-panel a.di-go,
+:root[data-theme="light"] #mf-di-panel button[data-di-go],
+:root[data-theme="light"] #mf-di-panel .di-btn {
+  background: rgba(4, 120, 87, 0.12) !important;
+  color: #065f46 !important;
+  border-color: rgba(4, 120, 87, 0.34) !important;
+  font-weight: 700 !important;
+}
+:root[data-theme="light"] #mf-di-panel .di-chip:not(.on) {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+:root[data-theme="light"] :is(.b, b, strong, .val, .num, .k > b, .kpi b, .hx-fc-cell b) {
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="light"] .badge.ac,
+:root[data-theme="light"] .hx-badge {
+  background: rgba(4, 120, 87, 0.12) !important;
+  color: #065f46 !important;
+  border-color: rgba(4, 120, 87, 0.30) !important;
+}
+:root[data-theme="light"] .hx-pill {
+  font-weight: 800;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+/* === v545/v291 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
+:root[data-theme="light"] .mf-dq-bar {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+}
+:root[data-theme="light"] .mf-dq-ttl {
+  color: #0f766e !important;
+}
+:root[data-theme="light"] .mf-dq-btn {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+#mfBackTopBtn {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: none !important;
+  border-radius: 50% !important;
+}
+#mfBackTopBtn .btt-in {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+}
+.mfg-ts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mu, #94a3b8);
+  margin-inline-start: 6px;
+  white-space: nowrap;
+}
+:root[data-theme="light"] .mfg-ts {
+  color: #475569 !important;
+}
+
+/* === v545/v291 Touch-target & Donut-label Polish === */
+.dc-sub {
+  font-size: 9.5px !important;
+  white-space: nowrap !important;
+}
+:is(.btn-close, #btnRefresh, #dlNotifBtn, .ib) {
+  min-width: 34px;
+  min-height: 34px;
+}
+
+/* === v545/v291 Merged: v545 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
+.mf-v3-sparkbox {
+  width: auto !important;
+  min-width: 98px !important;
+  max-width: 132px !important;
+}
+.mf-v3-sparkcap {
+  display: block !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
+  padding: 4px 8px !important;
+  border-radius: 12px !important;
+  height: auto !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+#mfToastStack > :not(:last-child),
+#dlToastStack > :not(:last-child),
+#bsToastStack > :not(:last-child) {
+  display: none !important;
+}
+#mfV3Refresh,
+#btnHydrate,
+button.ghost {
+  min-height: 34px !important;
+  min-width: 34px !important;
+}
+button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
+  min-height: 34px !important;
+  min-width: 34px;
+}
+
+/* === v545/v291 daily.html Button Height Floor (34px) === */
+#dlNotifSheet .dl-ns-actions button,
+#dlNotifSheet .dl-ns-flt,
+.dl-ns-flt,
+.dl-ni-del,
+.pills button {
+  min-height: 34px !important;
+}
+.dl-ni-del {
+  min-width: 34px !important;
 }

@@ -22,7 +22,7 @@ body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl
 body table tbody tr:last-child>td{border-bottom:0!important}
 @media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}
 
-/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v545/v291 */
+/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v546/v292 */
 html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold){color:#92400e!important}
 html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up){color:#047857!important}
 html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn){color:#b91c1c!important}
@@ -33,7 +33,7 @@ html body :is(button,.btn,.ftab,.app-card,.pill-btn){transition:background-color
 html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
 @media (prefers-reduced-motion:reduce){html body *{transition-duration:.01ms!important}}
 
-/* === v545/v291 Unified High-Contrast Green & Amber Tokens === */
+/* === v546/v292 Unified High-Contrast Green & Amber Tokens === */
 :root,
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
@@ -51,7 +51,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   --au-bg: rgba(180, 83, 9, 0.12);
 }
 
-/* === v545/v291 Light Mode Contrast & Dark-Mode Color Parity === */
+/* === v546/v292 Light Mode Contrast & Dark-Mode Color Parity === */
 :root[data-theme="light"] {
   --bg: #e9eff6;
   --sf: #ffffff;
@@ -135,7 +135,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-/* === v545/v291 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
+/* === v546/v292 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
 :root[data-theme="light"] .mf-dq-bar {
   background: #ffffff !important;
   color: #0f172a !important;
@@ -151,10 +151,15 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   border-color: rgba(15, 23, 42, 0.18) !important;
 }
 #mfBackTopBtn {
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
+  box-sizing: border-box !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
+  padding: 3px !important;
+  overflow: hidden !important;
   aspect-ratio: 1 / 1 !important;
   flex: none !important;
   border-radius: 50% !important;
@@ -178,7 +183,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   color: #475569 !important;
 }
 
-/* === v545/v291 Touch-target & Donut-label Polish === */
+/* === v546/v292 Touch-target & Donut-label Polish === */
 .dc-sub {
   font-size: 9.5px !important;
   white-space: nowrap !important;
@@ -188,7 +193,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   min-height: 34px;
 }
 
-/* === v545/v291 Merged: v545 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
+/* === v546/v292 Merged: v546 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
 .mf-v3-sparkbox {
   width: auto !important;
   min-width: 98px !important;
@@ -221,7 +226,7 @@ button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
   min-width: 34px;
 }
 
-/* === v545/v291 daily.html Button Height Floor (34px) === */
+/* === v546/v292 daily.html Button Height Floor (34px) === */
 #dlNotifSheet .dl-ns-actions button,
 #dlNotifSheet .dl-ns-flt,
 .dl-ns-flt,
@@ -232,3 +237,96 @@ button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
 .dl-ni-del {
   min-width: 34px !important;
 }
+
+/* === v546/v292 Comprehensive Visual, Contrast, RTL & Anti-Jitter Fixes === */
+/* 1. Stop desktop scrollbar-width jitter & stabilize live updates */
+html { scrollbar-gutter: stable; }
+#app, #egx-kpi, #tab-holdings, #tab-flows, main { overflow-anchor: none; }
+#app.mf-same-view *, #app.mf-same-view *::before, #app.mf-same-view *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.egx-kval, .kpi-card b, .bs-pulse-card b, .pvn, .num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* 2. Prevent EGX30 value (50,371.10) from breaking before decimals */
+.egx-kval {
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  font-size: clamp(16px, 2.1vw, 21px) !important;
+}
+/* 3. Fix .jump button overlap in التحليل المالي & الدخل */
+.jump button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+}
+/* 4. Fix dark-mode active filter button contrast (الكل / شامل) */
+:root:not([data-theme="light"]) {
+  --ac-ink: #04201f !important;
+}
+html:not([data-theme="light"]) body:not(.light-mode):not(.light) :is(.egx-seg button[aria-pressed="true"], #holdFilterPills button.active, #bsHoldHub .bs-hub-seg button.active, #egxFilters button.on, #egxFilters button.active) {
+  color: #04201f !important;
+  -webkit-text-fill-color: #04201f !important;
+  font-weight: 800 !important;
+}
+/* 5. Fix Basira #bsHoldHub dark filter box in light mode (supports body.light-mode too) */
+body.light-mode #bsHoldHub,
+body.light #bsHoldHub,
+html[data-theme="light"] #bsHoldHub {
+  background: #f4f8f7 !important;
+  border-color: rgba(15, 118, 110, 0.24) !important;
+  box-shadow: 0 8px 22px -16px rgba(15, 23, 42, 0.14) !important;
+}
+body.light-mode #bsHoldHub #holdFilterPills button:not(.active),
+body.light #bsHoldHub #holdFilterPills button:not(.active),
+html[data-theme="light"] #bsHoldHub #holdFilterPills button:not(.active) {
+  background: #ffffff !important;
+  border-color: rgba(15, 118, 110, 0.22) !important;
+  color: #0f172a !important;
+}
+body.light-mode #bsHoldHub #holdFilterPills button.active,
+body.light #bsHoldHub #holdFilterPills button.active,
+html[data-theme="light"] #bsHoldHub #holdFilterPills button.active,
+body.light-mode #bsHoldHub .bs-hub-seg button.active,
+body.light #bsHoldHub .bs-hub-seg button.active,
+html[data-theme="light"] #bsHoldHub .bs-hub-seg button.active {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: none !important;
+}
+body.light-mode #bsHoldHub .bs-hub-seg,
+body.light #bsHoldHub .bs-hub-seg,
+html[data-theme="light"] #bsHoldHub .bs-hub-seg {
+  background: #e6efed !important;
+  border-color: rgba(15, 118, 110, 0.22) !important;
+}
+body.light-mode #bsHoldHub .bs-hub-seg button:not(.active),
+body.light #bsHoldHub .bs-hub-seg button:not(.active),
+html[data-theme="light"] #bsHoldHub .bs-hub-seg button:not(.active) {
+  color: #334155 !important;
+}
+body.light-mode #bsHoldHub #holdSector,
+body.light-mode #bsHoldHub #holdSearch,
+body.light #bsHoldHub #holdSector,
+body.light #bsHoldHub #holdSearch,
+html[data-theme="light"] #bsHoldHub #holdSector,
+html[data-theme="light"] #bsHoldHub #holdSearch {
+  background: #ffffff !important;
+  border-color: rgba(15, 118, 110, 0.24) !important;
+  color: #0f172a !important;
+}
+/* 6. Fix Basira flow card turnover contrast (4.19 مليار) in light mode */
+body.light-mode .bs-fc-turn,
+body.light .bs-fc-turn,
+html[data-theme="light"] .bs-fc-turn,
+html.light .bs-fc-turn {
+  color: #0f766e !important;
+  font-weight: 800 !important;
+}
+/* 8. Extra bottom clearance in التحليل المالي so floating + button does not cover text */
+#an-hero { padding-bottom: 14px; }

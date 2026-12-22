@@ -1,4 +1,4 @@
-/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v291 / v545) === */
+/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v292 / v546) === */
 (function(){
   'use strict';
   if (window.__mfSyncEngineV271) return;

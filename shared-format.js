@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v545/v291) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v546/v292) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.45',
+      version: ver || 'v546',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -1619,8 +1619,16 @@
           for (var j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = (h * 16777619) >>> 0; }
           return h.toString(16);
         }
+        function _mfgParseTs(ts){
+          if (ts === null || ts === undefined || ts === '') return new Date();
+          if (ts instanceof Date) return isFinite(ts.getTime()) ? ts : new Date();
+          var n = Number(ts);
+          if (isFinite(n) && n > 0) return new Date(n);
+          var parsed = Date.parse(String(ts));
+          return isFinite(parsed) ? new Date(parsed) : new Date();
+        }
         function _mfgFmtTs(ts){
-          var d = ts ? new Date(Number(ts)) : new Date();
+          var d = _mfgParseTs(ts);
           var p = function(n){ return n < 10 ? '0' + n : '' + n; };
           var h = d.getHours();
           return p(h % 12 || 12) + ':' + p(d.getMinutes()) + ' ' + (h >= 12 ? 'م' : 'ص');
@@ -1635,7 +1643,8 @@
               el.className = 'mfg-ts';
               b.insertAdjacentElement('afterend', el);
             }
-            el.innerHTML = 'آخر تحديث: <bdi dir="ltr">' + _mfgFmtTs(ts).replace(/ [صم]$/,'') + '</bdi> ' + (new Date(ts ? Number(ts) : Date.now()).getHours() >= 12 ? 'م' : 'ص');
+            var d = _mfgParseTs(ts);
+            el.innerHTML = 'آخر تحديث: <bdi dir="ltr">' + _mfgFmtTs(d).replace(/ [صم]$/,'') + '</bdi> ' + (d.getHours() >= 12 ? 'م' : 'ص');
           } catch (_) {}
         }
                 function getCardText(){
@@ -2794,7 +2803,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v545/v291) === */
+/* === Centralized Zakat Nisab Helper (v546/v292) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2823,7 +2832,7 @@
 })();
 
 
-/* === v545/v291 Anti-Shake Hydration Shield === */
+/* === v546/v292 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

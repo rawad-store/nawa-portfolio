@@ -332,7 +332,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   body { background: #fff !important; color: #0f172a !important; }
 }
 </style>
-<style id="bs-bars-fix-v291">
+<style id="bs-bars-fix-v292">
 /* v234: Guarantee all Basira progress/meter bar fills render with full height, color, and smooth transitions */
 .w-full.h-1\.5 { height: 6px !important; min-height: 6px !important; }
 .w-full.h-2 { height: 8px !important; min-height: 8px !important; }
@@ -1416,7 +1416,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 <script src="./flows.js"></script>
 <script src="./alerts.js"></script>
 
-<!-- === Basira v291 Unified Notifications & Sync Center === -->
+<!-- === Basira v292 Unified Notifications & Sync Center === -->
 <div id="bsConnBanner" class="hidden" role="status" aria-live="polite">
   <span id="bsConnBannerText"></span>
   <button type="button" class="bs-bn-btn" id="bsConnBannerBtn">إعادة المحاولة</button>
@@ -1427,13 +1427,13 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v291 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v292 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
-      <span class="bs-ns-pill info" id="bsPillSw">SW: v291</span>
+      <span class="bs-ns-pill info" id="bsPillSw">SW: v292</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
     <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
@@ -1491,7 +1491,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v291'; window.APP_VER = APP_VER;
+  const APP_VER = 'v292'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1556,7 +1556,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v291 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v291 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v292 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v292 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 
@@ -2270,7 +2270,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     saveOutgoing(parsed.href);
     // For anchor clicks, attach ret & retl & rets so destination always knows where we came from
     if (a.tagName === 'A' && !parsed.searchParams.get('ret')) {
-      parsed.searchParams.set('ret', location.href.split('#')[0]);
+      parsed.searchParams.set('ret', (function(){var _u=new URL(location.href.split('#')[0]);_u.searchParams.delete('ret');_u.searchParams.delete('retl');_u.searchParams.delete('rets');return _u.href;})());
       parsed.searchParams.set('retl', PAGE_LABEL);
       parsed.searchParams.set('rets', String(Math.round(window.scrollY || 0)));
       a.setAttribute('href', parsed.href);

@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v537/v283) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v538/v284) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.37',
+      version: ver || 'v5.38',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -2773,7 +2773,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v537/v283) === */
+/* === Centralized Zakat Nisab Helper (v538/v284) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2802,7 +2802,7 @@
 })();
 
 
-/* === v537/v283 Anti-Shake Hydration Shield === */
+/* === v538/v284 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

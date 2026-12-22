@@ -22,7 +22,7 @@ body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl
 body table tbody tr:last-child>td{border-bottom:0!important}
 @media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}
 
-/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v537/v283 */
+/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v538/v284 */
 html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold){color:#92400e!important}
 html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up){color:#047857!important}
 html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn){color:#b91c1c!important}
@@ -32,3 +32,21 @@ html body :is(.card,.kpi-card,.egx-kcard,.bs-pulse-card) :is(small,.lbl,.k-lbl){
 html body :is(button,.btn,.ftab,.app-card,.pill-btn){transition:background-color .14s ease,border-color .14s ease,opacity .14s ease}
 html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
 @media (prefers-reduced-motion:reduce){html body *{transition-duration:.01ms!important}}
+
+/* === v538/v284 Unified High-Contrast Green & Amber Tokens === */
+:root,
+:root[data-theme="dark"],
+:root:not([data-theme="light"]) {
+  --up: #34d399;
+  --au: #fbbf24;
+  --gold: #fbbf24;
+  --up-bg: rgba(52, 211, 153, 0.14);
+  --au-bg: rgba(251, 191, 36, 0.15);
+}
+:root[data-theme="light"] {
+  --up: #047857;
+  --au: #b45309;
+  --gold: #b45309;
+  --up-bg: rgba(4, 120, 87, 0.12);
+  --au-bg: rgba(180, 83, 9, 0.12);
+}

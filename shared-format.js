@@ -1,4 +1,4 @@
-/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v534/v280) === */
+/* === MF_PROXY_CONFIG — مصدر مركزي موحّد لرابط البروكسي (v537/v283) === */
 (function(){
   'use strict';
   var PRIMARY_BASE = 'https://yahoo-proxy.tarek500500.workers.dev';
@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v5.34',
+      version: ver || 'v5.37',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -651,6 +651,24 @@
       safeSet(COOLDOWN_STORE, JSON.stringify(map));
     }
   }
+  var DIAG_STORE = 'mf_ai_diag_v1';
+  function logAiDiag(entry){
+    try {
+      var list = safeJson(DIAG_STORE);
+      if (!Array.isArray(list)) list = [];
+      list.unshift({
+        ts: new Date().toISOString(),
+        model: String(entry && entry.model || ''),
+        modelVersion: String(entry && entry.modelVersion || ''),
+        status: entry && entry.status || 0,
+        ok: !!(entry && entry.ok),
+        reason: String(entry && entry.reason || '').slice(0, 120)
+      });
+      if (list.length > 20) list = list.slice(0, 20);
+      safeSet(DIAG_STORE, JSON.stringify(list));
+    } catch (_) {}
+  }
+  window.mfAiDiag = function(){ return safeJson(DIAG_STORE) || []; };
   function parseRetryMs(rawMsg){
     var s = String(rawMsg || '');
     var m = s.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
@@ -1093,9 +1111,15 @@
           if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) {
             markModelCooldown(modelName, parseRetryMs(rawMsg), '429');
             rawMsg = 'تم بلوغ حد الحصة لنموذج Gemini (' + modelName + ') وتمت تجربة النماذج الاحتياطية تلقائيًا.';
-          } else if (res.status === 404 || res.status === 400) {
-            markModelCooldown(modelName, 6 * 3600 * 1000, 'http-' + res.status);
+          } else if (res.status === 404) {
+            markModelCooldown(modelName, 30 * 60 * 1000, 'http-404');
+          } else if (res.status === 503) {
+            logAiDiag({ model: modelName, status: 503, ok: false, reason: 'server-busy-retry' });
+            await new Promise(function(r){ setTimeout(r, 600); });
+          } else if (res.status === 400) {
+            /* HTTP 400 indicates a request/parameter issue, not model unavailability — do not cool down */
           }
+          logAiDiag({ model: modelName, status: res.status, ok: false, reason: rawMsg });
           var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
@@ -1103,6 +1127,7 @@
           continue;
         }
         clearModelCooldown(modelName);
+        logAiDiag({ model: modelName, modelVersion: (json && json.modelVersion) || modelName, status: 200, ok: true, reason: 'ok' });
         var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
           .map(function(p){ return p.text || ''; }).join('').trim();
         if (!raw) { lastErr = new Error('رد فارغ من النموذج'); continue; }
@@ -1110,6 +1135,7 @@
         var record = {
           pageId: opts.pageId || 'suite',
           model: modelName,
+          modelVersion: (json && json.modelVersion) || modelName,
           ts: new Date().toISOString(),
           filesAnalyzed: attachments.map(function(a){ return a.name; }),
           customQuestion: customQuestion,
@@ -1509,9 +1535,15 @@
           if (res.status === 429 && /quota|rate.?limit/i.test(rawMsg)) {
             markModelCooldown(mName, parseRetryMs(rawMsg), '429');
             rawMsg = 'تم بلوغ حد الحصة لنموذج Gemini (' + mName + ') وتمت تجربة النماذج الاحتياطية تلقائيًا.';
-          } else if (res.status === 404 || res.status === 400) {
-            markModelCooldown(mName, 6 * 3600 * 1000, 'http-' + res.status);
+          } else if (res.status === 404) {
+            markModelCooldown(mName, 30 * 60 * 1000, 'http-404');
+          } else if (res.status === 503) {
+            logAiDiag({ model: mName, status: 503, ok: false, reason: 'server-busy-wait' });
+            await new Promise(function(r){ setTimeout(r, 600); });
+          } else if (res.status === 400) {
+            /* HTTP 400 indicates a request/parameter issue, not model unavailability — do not cool down */
           }
+          logAiDiag({ model: mName, status: res.status, ok: false, reason: rawMsg });
           var err = new Error(rawMsg);
           err.status = res.status;
           if (res.status === 401 || res.status === 403) throw err;
@@ -1519,10 +1551,11 @@
           continue;
         }
         clearModelCooldown(mName);
+        logAiDiag({ model: mName, modelVersion: (json && json.modelVersion) || mName, status: 200, ok: true, reason: 'ok' });
         var raw = ((json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [])
           .map(function(p){ return p.text || ''; }).join('').trim();
         if (!raw) { lastErr = new Error('رد فارغ'); continue; }
-        var rec = { model: mName, usedFallback: (i > 0 || mName !== getModel()), ts: new Date().toISOString(), data: JSON.parse(raw) };
+        var rec = { model: mName, modelVersion: (json && json.modelVersion) || mName, usedFallback: (i > 0 || mName !== getModel()), ts: new Date().toISOString(), data: JSON.parse(raw) };
         setInlineCache(cardTitle, rec);
         return rec;
       } catch (e) {
@@ -2740,7 +2773,7 @@
   };
 })();
 
-/* === Centralized Zakat Nisab Helper (v534/v280) === */
+/* === Centralized Zakat Nisab Helper (v537/v283) === */
 (function(){
   'use strict';
   var NISAB_GOLD_GRAMS = 85;
@@ -2769,7 +2802,7 @@
 })();
 
 
-/* === v534/v280 Anti-Shake Hydration Shield === */
+/* === v537/v283 Anti-Shake Hydration Shield === */
 (function(){
   try {
     function mark(){

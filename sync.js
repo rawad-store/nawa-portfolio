@@ -1,4 +1,4 @@
-/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v280 / v534) === */
+/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v283 / v537) === */
 (function(){
   'use strict';
   if (window.__mfSyncEngineV271) return;
@@ -37,7 +37,7 @@
             var res = origSet.call(this, k, strV);
             lastSeen[k] = strV;
             selfWriteTs[k] = Date.now();
-            try { bc.postMessage({ key: k, ts: selfWriteTs[k] }); } catch (_) {}
+            try { bc.postMessage({ key: k, ts: selfWriteTs[k] }); } catch (e) { try { console.warn("[sync]", (e && e.message) || e); } catch (_e) {} }
             return res;
           }
           return origSet.call(this, k, v);
@@ -70,7 +70,7 @@
               newValue: cur,
               storageArea: window.localStorage
             }));
-          } catch (_) {}
+          } catch (e) { try { console.warn("[sync]", (e && e.message) || e); } catch (_e) {} }
         }, 220);
       }
 
@@ -78,7 +78,7 @@
         var k = ev && ev.data && ev.data.key;
         if (k && SYNC_KEYS[k]) emitDebounced(k);
       });
-    } catch (_) {}
+    } catch (e) { try { console.warn("[sync]", (e && e.message) || e); } catch (_e) {} }
   }
 
   var topBtn = document.getElementById('bsTopBtn');
@@ -131,5 +131,5 @@
         }
       }
     }
-  } catch (_) {}
+  } catch (e) { try { console.warn("[sync]", (e && e.message) || e); } catch (_e) {} }
 })();

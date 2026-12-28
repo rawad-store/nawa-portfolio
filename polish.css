@@ -22,7 +22,7 @@ body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl
 body table tbody tr:last-child>td{border-bottom:0!important}
 @media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}
 
-/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v546/v292 */
+/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v550/v295 */
 html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold){color:#92400e!important}
 html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up){color:#047857!important}
 html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn){color:#b91c1c!important}
@@ -33,7 +33,7 @@ html body :is(button,.btn,.ftab,.app-card,.pill-btn){transition:background-color
 html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
 @media (prefers-reduced-motion:reduce){html body *{transition-duration:.01ms!important}}
 
-/* === v546/v292 Unified High-Contrast Green & Amber Tokens === */
+/* === v550/v295 Unified High-Contrast Green & Amber Tokens === */
 :root,
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
@@ -51,7 +51,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   --au-bg: rgba(180, 83, 9, 0.12);
 }
 
-/* === v546/v292 Light Mode Contrast & Dark-Mode Color Parity === */
+/* === v550/v295 Light Mode Contrast & Dark-Mode Color Parity === */
 :root[data-theme="light"] {
   --bg: #e9eff6;
   --sf: #ffffff;
@@ -135,7 +135,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-/* === v546/v292 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
+/* === v550/v295 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
 :root[data-theme="light"] .mf-dq-bar {
   background: #ffffff !important;
   color: #0f172a !important;
@@ -183,7 +183,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   color: #475569 !important;
 }
 
-/* === v546/v292 Touch-target & Donut-label Polish === */
+/* === v550/v295 Touch-target & Donut-label Polish === */
 .dc-sub {
   font-size: 9.5px !important;
   white-space: nowrap !important;
@@ -193,7 +193,7 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   min-height: 34px;
 }
 
-/* === v546/v292 Merged: v546 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
+/* === v550/v295 Merged: v550 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
 .mf-v3-sparkbox {
   width: auto !important;
   min-width: 98px !important;
@@ -226,7 +226,7 @@ button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
   min-width: 34px;
 }
 
-/* === v546/v292 daily.html Button Height Floor (34px) === */
+/* === v550/v295 daily.html Button Height Floor (34px) === */
 #dlNotifSheet .dl-ns-actions button,
 #dlNotifSheet .dl-ns-flt,
 .dl-ns-flt,
@@ -238,7 +238,7 @@ button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
   min-width: 34px !important;
 }
 
-/* === v546/v292 Comprehensive Visual, Contrast, RTL & Anti-Jitter Fixes === */
+/* === v550/v295 Comprehensive Visual, Contrast, RTL & Anti-Jitter Fixes === */
 /* 1. Stop desktop scrollbar-width jitter & stabilize live updates */
 html { scrollbar-gutter: stable; }
 #app, #egx-kpi, #tab-holdings, #tab-flows, main { overflow-anchor: none; }

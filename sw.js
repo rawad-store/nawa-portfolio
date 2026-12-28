@@ -1,4 +1,4 @@
-/* بصيرة — البورصة المصرية — Service Worker v295
+/* بصيرة — البورصة المصرية — Service Worker v297
  * استراتيجية العمل:
  *  - الصفحات (HTML): الشبكة أولاً مع مهلة قصيرة ثم النسخة المحفوظة عند انقطاع الاتصال.
  *  - الملفات الثابتة المحلية (CSS/JS/أيقونات): من الذاكرة فوراً مع تحديثها في الخلفية.
@@ -8,8 +8,8 @@
  * SW_ACTIVATED, SW_SHELL_REFRESHED, SW_VERSION.
  */
 'use strict';
-const VERSION = 'v295';
-const CACHE = 'basira-egx-shell-v295';
+const VERSION = 'v297';
+const CACHE = 'basira-egx-shell-v297';
 const PREFIX = 'basira-egx-shell-';
 const LABEL = VERSION;
 const SHELL = ["stable-render.js","polish.css",
@@ -58,13 +58,11 @@ self.addEventListener('install', function (event) {
       if (results[i].status === 'rejected') failed.push(SHELL[i]);
     }
     const criticalFailed = failed.filter(function (u) { return /\.(html|css|js)$/.test(u) || u === './'; });
-    if (isUpdate) {
-      if (criticalFailed.length === 0) {
-        await broadcast('SW_UPDATE_READY', failed.length ? { warnings: failed } : undefined);
-      } else {
-        await broadcast('SW_UPDATE_PARTIAL', { failed: criticalFailed });
-        throw new Error('Critical shell update failed: ' + criticalFailed.join(', '));
-      }
+    if (criticalFailed.length === 0) {
+      if (isUpdate) await broadcast('SW_UPDATE_READY', failed.length ? { warnings: failed } : undefined);
+    } else {
+      if (isUpdate) await broadcast('SW_UPDATE_PARTIAL', { failed: criticalFailed });
+      throw new Error('Critical shell update failed: ' + criticalFailed.join(', '));
     }
   })());
 });

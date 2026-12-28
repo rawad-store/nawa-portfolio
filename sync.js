@@ -1,4 +1,4 @@
-/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v295 / v553) === */
+/* === Basira & Mahfazati Unified Zero-Jitter Sync Engine (v296 / v555) === */
 (function(){
   'use strict';
   if (window.__mfSyncEngineV271) return;
@@ -7,6 +7,7 @@
   var SYNC_KEYS = { wlt1: 1, basira_egx_state_v1: 1, u_flows_v1: 1, mf_egx_flows_v1: 1 };
   var lastSeen = Object.create(null);
   var pendingTimers = Object.create(null);
+  var pendingBlur = Object.create(null);
   var selfWriteTs = Object.create(null);
 
   function safeGet(k){
@@ -52,13 +53,16 @@
         if (pendingTimers[k]) clearTimeout(pendingTimers[k]);
         pendingTimers[k] = setTimeout(function(){
           pendingTimers[k] = 0;
-          if (selfWriteTs[k] && (Date.now() - selfWriteTs[k]) < 450) return;
           if (isUserTyping()) {
-            var onBlur = function(){
-              document.removeEventListener('focusout', onBlur, true);
-              emitDebounced(k);
-            };
-            document.addEventListener('focusout', onBlur, true);
+            if (!pendingBlur[k]) {
+              var onBlur = function(){
+                document.removeEventListener('focusout', onBlur, true);
+                pendingBlur[k] = 0;
+                emitDebounced(k);
+              };
+              pendingBlur[k] = 1;
+              document.addEventListener('focusout', onBlur, true);
+            }
             return;
           }
           var cur = safeGet(k);

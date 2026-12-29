@@ -102,8 +102,9 @@ jobs:
           const v = swM[1];
           const bM = idx.match(/const\s+e\s*=\s*['"](v\d+)['"]/);
           if (bM && bM[1] !== v) { console.error(`FAIL: index.html badge (${bM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
-          const aM = idx.match(/APP_VER\s*=\s*['"](v\d+)['"]/);
-          if (!aM || aM[1] !== v) { console.error(`FAIL: APP_VER (${aM && aM[1]}) != sw.js VERSION (${v})`); process.exit(1); }
+          const allA = [...idx.matchAll(/APP_VER\s*=\s*['"](v\d+)['"]/g)].map((x) => x[1]);
+          const aM = allA.length ? [null, allA[0]] : null;
+          if (!allA.length || allA.some((x) => x !== v)) { console.error(`FAIL: APP_VER (${allA.join(',')}) != sw.js VERSION (${v})`); process.exit(1); }
           console.log(`PASS: sw.js VERSION == index.html badge${aM ? ' == APP_VER' : ''} (${v})`);
           EOF
       - name: Unit test canonicalJson, fnv1aHex & isAllowedKey (anonymized fixture)
@@ -376,4 +377,164 @@ jobs:
             throw new Error('tampered payload checksum collided');
           }
           console.log('PASS: unified backup export, restore & tamper detection verified');
+          EOF
+
+      - name: Next-Gen Safe Backports check
+        run: |
+          node -e '
+          const fs = require("fs");
+          const s = fs.readFileSync("shared-format.js", "utf8");
+          for (const k of ["mfSafeJsonParse", "mfCanonicalJson", "mfFnv1a", "mfEnhanceTables"]) {
+            if (!s.includes(k)) throw new Error("Missing backport symbol: " + k);
+          }
+          if (s.slice(s.indexOf("Next-Gen Safe Backports")).includes("innerHTML")) {
+            throw new Error("innerHTML found in Next-Gen Safe Backports");
+          }
+          console.log("Next-Gen Safe Backports CI OK");
+          '
+      - name: Unit test zakat transfer guard (source tag + account matching)
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const ls = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+          const sb = {
+            document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+            navigator: { userAgent: 'ci-node' }, location: { href: 'https://example.test/', search: '' },
+            localStorage: ls, sessionStorage: ls,
+            console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Map, Set, setTimeout, clearTimeout,
+            MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; }
+          };
+          sb.window = sb; sb.self = sb;
+          vm.runInNewContext(fs.readFileSync('shared-format.js', 'utf8'), sb);
+          const g = sb.window.mfZakatGuard;
+          if (!g) throw new Error('mfZakatGuard missing from shared-format.js');
+          const desc = 'دفعة — من: نقدي مصري (5,000.00 EGP) → إلى: الزكاة [zksrc:1:5000]';
+          const src = g.zakatSourceFrom(desc);
+          if (!src || src.idx !== 1 || src.native !== 5000) throw new Error('zakatSourceFrom tag parse failed: ' + JSON.stringify(src));
+          if (src.name !== 'نقدي مصري' || src.cur !== 'EGP') throw new Error('zakatSourceFrom label parse failed: ' + JSON.stringify(src));
+          const cash = [['دولار كاش', 'USD', 200], ['نقدي مصري', 'EGP', 10000], ['ريال قطري', 'QAR', 5000]];
+          if (g.cashIndexFor(cash, src) !== 1) throw new Error('cashIndexFor should match by name+currency');
+          const shifted = [['نقدي مصري', 'EGP', 5000], ['ريال قطري', 'QAR', 5000]];
+          if (g.cashIndexFor(shifted, src) !== 0) throw new Error('cashIndexFor must follow the account after the list changed, got ' + g.cashIndexFor(shifted, src));
+          if (g.cashIndexFor(cash, { idx: 2, name: '', cur: '' }) !== -1) throw new Error('a tag without name/currency must not fall back to the stored index');
+          if (g.cashIndexFor(cash, { idx: 9, name: '', cur: '' }) !== -1) throw new Error('cashIndexFor must return -1 for unknown account');
+          if (!g.isDeductedZakatRow(['Zakat', '2026-12-29', desc, 0, 0, 5000])) throw new Error('isDeductedZakatRow missed a deducted payment');
+          if (g.isDeductedZakatRow(['Zakat', '2026-12-29', 'دفع زكاة مباشر', 0, 0, 5000])) throw new Error('isDeductedZakatRow must ignore payments without a source');
+          if (g.isDeductedZakatRow(['Gold', '2026-12-29', desc, 0, 0, 5000])) throw new Error('isDeductedZakatRow must ignore non-zakat rows');
+          if (typeof g.lockMessage() !== 'string' || g.lockMessage().length < 20) throw new Error('lockMessage missing');
+          console.log('PASS: mfZakatGuard parses the source tag, matches by name+currency and locks deducted payments');
+          EOF
+      - name: Unit test structural validation (mfStruct)
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const ls = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+          const sb = {
+            document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+            navigator: { userAgent: 'ci-node' }, location: { href: 'https://example.test/', search: '' },
+            localStorage: ls, sessionStorage: ls,
+            console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Map, Set, setTimeout, clearTimeout,
+            MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; }
+          };
+          sb.window = sb; sb.self = sb;
+          vm.runInNewContext(fs.readFileSync('shared-format.js', 'utf8'), sb);
+          const st = sb.window.mfStruct;
+          if (!st) throw new Error('mfStruct missing from shared-format.js');
+          const good = { usd: 50, oz: 3110, tx: [['Zakat', '2026-12-29', 'دفعة', 0, 0, 5000]], cash: [['نقدي', 'EGP', 5000]], zk: { base: 1000000, paid: 5000, due: '2027-01-11', debts: [] }, properties: [{ name: 'شقة', value: 500000, intent: 'trade' }] };
+          if (!st.validateWallet(good).errors.length === false) throw new Error('valid wallet rejected');
+          if (st.validateWallet({ ...good, cash: 1000 }).errors.length === 0) throw new Error('numeric cash must be rejected');
+          if (st.validateWallet({ ...good, tx: [['Wat', '2026-12-29', 'x', 0, 0, 1]] }).errors.length === 0) throw new Error('unknown tx type must be rejected');
+          if (st.validateWallet({ ...good, tx: [['Gold', '2026-13-45', 'x', 0, 0, 1]] }).errors.length === 0) throw new Error('invalid date must be rejected');
+          if (st.validateWallet({ ...good, cash: [['حساب', 'EG', 10]] }).errors.length === 0) throw new Error('bad currency must be rejected');
+          if (st.validateData({ theme: 'dark' }).errors.length === 0) throw new Error('missing wlt1 must be rejected');
+          if (st.validateData({ wlt1: JSON.stringify(good) }).errors.length !== 0) throw new Error('valid unified data rejected');
+          if (st.validateData({ wlt1: 5 }).errors.length === 0) throw new Error('numeric wlt1 must be rejected');
+          if (st.validateBasiraState({ capital: 500 }).errors.length === 0) throw new Error('numeric capital must be rejected');
+          const audit = st.auditWallet({ ...good, cash: [['نقدي', 'EGP', -5], ['نقدي', 'EGP', 1]] });
+          if (!audit.length) throw new Error('audit should report negative and duplicate cash accounts');
+          console.log('PASS: mfStruct validates wallets, basira state and unified data; audit reports findings');
+          EOF
+      - name: Unit test structural limits & basira restore wiring
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const ls = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+          const sb = { document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+            navigator: { userAgent: 'ci-node' }, location: { href: 'https://example.test/', search: '' }, localStorage: ls, sessionStorage: ls,
+            console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Map, Set, setTimeout, clearTimeout,
+            MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; } };
+          sb.window = sb; sb.self = sb;
+          vm.runInNewContext(fs.readFileSync('shared-format.js', 'utf8'), sb);
+          const st = sb.window.mfStruct;
+          const good = { usd: 50, oz: 3110, tx: [['Zakat', '2026-12-29', 'دفعة', 0, 0, 5000]], cash: [['نقدي', 'EGP', 5000]], zk: { base: 1000000, paid: 5000, due: '2027-01-11', debts: [] } };
+          const codes = (r) => r.errors.map(e => e.code);
+          const bigTx = []; for (let i = 0; i < 50001; i++) bigTx.push(['Zakat', '2026-12-29', 'x', 0, 0, 1]);
+          if (!codes(st.validateWallet({ ...good, tx: bigTx })).includes('TX_TOO_LARGE')) throw new Error('tx size cap missing');
+          const bigIm = []; for (let i = 0; i < 20001; i++) bigIm.push({ d: '2026-01-01', q: 1 });
+          if (!codes(st.validateWallet({ ...good, im: bigIm })).includes('IM_TOO_LARGE')) throw new Error('im size cap missing');
+          if (!codes(st.validateBasiraState({ holdings: new Array(5001).fill({ sym: 'COMI', qty: 1, cost: 1 }) })).includes('HOLDINGS_TOO_LARGE')) throw new Error('holdings cap missing');
+          if (!codes(st.validateBasiraState({ holdings: [{ sym: 'COMI', qty: 1, cost: 'abc' }] })).includes('BAD_HOLDING_NUMBER')) throw new Error('bad cost must be rejected');
+          if (st.validateWallet(good).errors.length) throw new Error('valid wallet rejected');
+          if (!st.auditWallet({ ...good, usd: 0 }).some(x => /الدولار/.test(x.title))) throw new Error('zero usd must be reported');
+          console.log('PASS: structural size caps, basira cost check and zero-usd audit');
+          EOF
+          if [ -f app.js ]; then
+            grep -q 'window.mfStruct.validateBasiraState(parsed)' app.js
+            grep -q 'mfStruct.validateData(parsed.data)' app.js
+            grep -q 'STRUCTURE_INVALID' app.js
+            echo 'PASS: basira import validates structure before writing'
+          fi
+      - name: Unit test zakat refund account resolution (deleted vs reordered account)
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const ls = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+          const sb = {
+            document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+            navigator: { userAgent: 'ci-node' }, location: { href: 'https://example.test/', search: '' },
+            localStorage: ls, sessionStorage: ls,
+            console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Map, Set, setTimeout, clearTimeout,
+            MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; }
+          };
+          sb.window = sb; sb.self = sb;
+          vm.runInNewContext(fs.readFileSync('shared-format.js', 'utf8'), sb);
+          const g = sb.window.mfZakatGuard;
+          if (!g) throw new Error('mfZakatGuard missing');
+          const desc = 'دفعة — من: نقدي مصري (5,000.00 EGP) → إلى: الزكاة [zksrc:1:5000]';
+          const src = g.zakatSourceFrom(desc);
+
+          // (١) الحساب اترتب فقط: المطابقة بالاسم والعملة لازم تلاقيه في مكانه الجديد
+          const reordered = [['نقدي مصري', 'EGP', 5000], ['ريال قطري', 'QAR', 5000], ['دولار كاش', 'USD', 200]];
+          const afterReorder = g.cashIndexFor(reordered, src);
+          if (afterReorder !== 0) throw new Error('reordered account must be found by name+currency, got ' + afterReorder);
+
+          // (٢) الحساب اتحذف خالص ومفيش حساب بنفس العملة: ممنوع الرجوع بالفهرس
+          const deleted = [['دولار كاش', 'USD', 200], ['ريال قطري', 'QAR', 5000]];
+          const afterDelete = g.cashIndexFor(deleted, src);
+          if (afterDelete !== -1) throw new Error('deleted account must NOT fall back to the stored index, got ' + afterDelete);
+          if (deleted[afterDelete]) throw new Error('must not resolve to another account after deletion');
+
+          // (٣) الحساب اتحذف لكن فيه حساب واحد فقط بنفس العملة: يُرجّع له
+          const singleSameCurrency = [['دولار كاش', 'USD', 200], ['محفظة الجنيه', 'EGP', 100]];
+          const afterSingle = g.cashIndexFor(singleSameCurrency, src);
+          if (afterSingle !== 1) throw new Error('a unique account with the same currency should receive the refund, got ' + afterSingle);
+
+          // (٤) رسالة واضحة للحالة المرفوضة
+          if (typeof g.accountGoneMessage() !== 'string' || g.accountGoneMessage().length < 30) throw new Error('accountGoneMessage missing');
+
+          // (٥) مسار التراجع لازم يرفض بدل ما يضيف لحساب غلط
+          const idx = fs.readFileSync('index.html', 'utf8');
+          if (idx.includes('mfZakatGuard')) {
+            if (!/if \(si < 0 \|\| !S\.cash \|\| !S\.cash\[si\]\)/.test(idx)) throw new Error('index.html must refuse the undo when no account resolves');
+            if (!/accountGoneMessage/.test(idx)) throw new Error('index.html must show the clear message');
+          }
+          console.log('PASS: refund resolves by name+currency, refuses silently crediting another account, and warns clearly');
           EOF

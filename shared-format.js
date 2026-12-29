@@ -3133,3 +3133,229 @@
     }
   }
 })();
+
+/* === Zakat Transfer Guard (v565 / v301): parse the source tag + match the account by name & currency === */
+(function(){
+  'use strict';
+  var TAG_RE = /\[zksrc:(\d+):([\d.]+)\]/;
+  var LABEL_RE = /من: (.+?) \(([\d,.]+) ([A-Z]{3})\)/;
+
+  function zakatSourceFrom(desc){
+    var tag = String(desc || '').match(TAG_RE);
+    if (!tag) return null;
+    var label = String(desc).match(LABEL_RE);
+    return { idx: parseInt(tag[1], 10), native: Number(tag[2]) || 0, name: label ? label[1] : '', cur: label ? label[3] : '' };
+  }
+
+  function isZakatRow(row){
+    return !!row && (row[0] === 'Zakat' || row[0] === 'ZakatStocks');
+  }
+
+  function isDeductedZakatRow(row){
+    return isZakatRow(row) && !!zakatSourceFrom(row[2]);
+  }
+
+  function cashIndexFor(cash, src){
+    if (!Array.isArray(cash) || !src) return -1;
+    // ١) مطابقة تامة بالاسم والعملة
+    for (var i = 0; i < cash.length; i++) {
+      var acc = cash[i];
+      if (!acc) continue;
+      if (src.name && String(acc[0] || '') === src.name && String(acc[1] || '') === src.cur) return i;
+    }
+    // ٢) الحساب الأصلي اختفى: نرجّع فقط لو فيه حساب واحد بنفس العملة، وإلا نرفض.
+    //    ممنوع الرجوع الصامت بالفهرس القديم — الفهرس بعد الحذف يشير لحساب آخر.
+    if (src.cur) {
+      var sameCur = [];
+      for (var j = 0; j < cash.length; j++) {
+        var a2 = cash[j];
+        if (a2 && String(a2[1] || '') === src.cur) sameCur.push(j);
+      }
+      if (sameCur.length === 1) return sameCur[0];
+    }
+    return -1;
+  }
+
+  function accountGoneMessage(){
+    return 'الحساب الذي خُصمت منه دفعة الزكاة لم يبقَ في قائمة حسابات النقد — أعد إضافة الحساب بنفس الاسم والعملة ثم اضغط «تراجع»، أو سجّل الإرجاع كحركة يدوية';
+  }
+
+  function lockMessage(){
+    return 'دفعة الزكاة المخصومة من رصيد لا تُعدَّل ولا تُحذف من سجل العمليات — استخدم زر «تراجع» في كارت الزكاة ثم سجّل الدفعة من جديد';
+  }
+
+  var api = {
+    zakatSourceFrom: zakatSourceFrom,
+    cashIndexFor: cashIndexFor,
+    isZakatRow: isZakatRow,
+    isDeductedZakatRow: isDeductedZakatRow,
+    lockMessage: lockMessage,
+    accountGoneMessage: accountGoneMessage
+  };
+  if (typeof window !== 'undefined') window.mfZakatGuard = api;
+})();
+
+/* === Structural Validation & Integrity (v566 / v302) ===
+   البصمة تثبت أن الملف لم يُعدَّل، والتحقق هنا يثبت أن داخله بيانات قابلة للتشغيل. */
+(function(){
+  'use strict';
+  var TX_TYPES = { Gold:1, Stocks:1, Crypto:1, Cert:1, Fee:1, Tathir:1, Zakat:1, ZakatStocks:1, Profit:1, Other:1, Library:1, RealEstate:1 };
+  var INTENTS = { own_use:1, rental:1, trade:1 };
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var FORBIDDEN = { '__proto__':1, 'constructor':1, 'prototype':1 };
+
+  function isObj(v){ return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isNum(v){ return (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))); }
+  function isDate(v){
+    if (typeof v !== 'string' || !DATE_RE.test(v)) return false;
+    var d = new Date(v + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }
+  function report(){ return { errors: [], warnings: [] }; }
+  function err(r, code, path){ if (r.errors.length < 30) r.errors.push({ code: code, path: path }); }
+  function warn(r, code, path){ if (r.warnings.length < 30) r.warnings.push({ code: code, path: path }); }
+
+  function validateWallet(w){
+    var r = report();
+    if (!isObj(w)) { err(r, 'WALLET_NOT_OBJECT', 'wlt1'); return r; }
+    if (w.usd !== undefined && !isNum(w.usd)) err(r, 'BAD_USD', 'usd');
+    if (w.oz !== undefined && !isNum(w.oz)) err(r, 'BAD_OZ', 'oz');
+    if (w.man !== undefined) {
+      if (!isObj(w.man)) err(r, 'BAD_MAN', 'man');
+      else for (var k in w.man) { if (!isNum(w.man[k]) && !(typeof w.man[k] === 'string' && (w.man[k] === '' || isDate(w.man[k])))) err(r, 'BAD_MAN_FIELD', 'man.' + k); }
+    }
+    if (w.cash !== undefined) {
+      if (!Array.isArray(w.cash)) err(r, 'BAD_CASH', 'cash');
+      else if (w.cash.length > 500) err(r, 'CASH_TOO_MANY', 'cash');
+      else w.cash.forEach(function(a, i){
+        if (!Array.isArray(a) || a.length < 3) return err(r, 'BAD_CASH_ACCOUNT', 'cash[' + i + ']');
+        if (typeof a[0] !== 'string' || !a[0].trim()) err(r, 'BAD_CASH_NAME', 'cash[' + i + '][0]');
+        if (typeof a[1] !== 'string' || !/^[A-Z]{3}$/.test(a[1])) err(r, 'BAD_CASH_CURRENCY', 'cash[' + i + '][1]');
+        if (!isNum(a[2])) err(r, 'BAD_CASH_BALANCE', 'cash[' + i + '][2]');
+        else if (Number(a[2]) < 0) warn(r, 'NEGATIVE_CASH', 'cash[' + i + '][2]');
+      });
+    }
+    if (w.tx !== undefined) {
+      if (!Array.isArray(w.tx)) err(r, 'BAD_TX', 'tx');
+      else if (w.tx.length > 50000) err(r, 'TX_TOO_LARGE', 'tx');
+      else w.tx.forEach(function(row, i){
+        if (!Array.isArray(row) || row.length < 6) return err(r, 'BAD_TX_ROW', 'tx[' + i + ']');
+        if (!TX_TYPES[row[0]]) err(r, 'BAD_TX_TYPE', 'tx[' + i + '][0]');
+        if (!isDate(row[1])) err(r, 'BAD_TX_DATE', 'tx[' + i + '][1]');
+        if (row[2] !== undefined && typeof row[2] !== 'string') err(r, 'BAD_TX_NOTE', 'tx[' + i + '][2]');
+        [3, 4, 5].forEach(function(j){ if (row[j] !== undefined && !isNum(row[j])) err(r, 'BAD_TX_NUMBER', 'tx[' + i + '][' + j + ']'); });
+      });
+    }
+    if (w.im !== undefined) {
+      if (!Array.isArray(w.im)) err(r, 'BAD_IM', 'im');
+      else if (w.im.length > 20000) err(r, 'IM_TOO_LARGE', 'im');
+      else w.im.forEach(function(m, i){
+        if (!isObj(m)) return err(r, 'BAD_IM_ROW', 'im[' + i + ']');
+        if (!isDate(m.d)) err(r, 'BAD_IM_DATE', 'im[' + i + '].d');
+        ['q', 'tq', 'te', 'hm'].forEach(function(k){ if (m[k] !== undefined && !isNum(m[k])) err(r, 'BAD_IM_NUMBER', 'im[' + i + '].' + k); });
+      });
+    }
+    if (w.properties !== undefined) {
+      if (!Array.isArray(w.properties)) err(r, 'BAD_PROPERTIES', 'properties');
+      else w.properties.forEach(function(p, i){
+        if (!isObj(p)) return err(r, 'BAD_PROPERTY', 'properties[' + i + ']');
+        if (typeof p.name !== 'string' || !p.name.trim()) err(r, 'BAD_PROPERTY_NAME', 'properties[' + i + '].name');
+        if (!isNum(p.value)) err(r, 'BAD_PROPERTY_VALUE', 'properties[' + i + '].value');
+        if (!INTENTS[p.intent]) err(r, 'BAD_PROPERTY_INTENT', 'properties[' + i + '].intent');
+      });
+    }
+    if (w.zk !== undefined) {
+      if (!isObj(w.zk)) err(r, 'BAD_ZK', 'zk');
+      else {
+        ['base', 'paid'].forEach(function(k){ if (w.zk[k] !== undefined && !isNum(w.zk[k])) err(r, 'BAD_ZK_NUMBER', 'zk.' + k); });
+        if (w.zk.due && !isDate(w.zk.due)) err(r, 'BAD_ZK_DUE', 'zk.due');
+        if (w.zk.debts !== undefined) {
+          if (!Array.isArray(w.zk.debts)) err(r, 'BAD_ZK_DEBTS', 'zk.debts');
+          else w.zk.debts.forEach(function(d, i){
+            if (!isObj(d)) return err(r, 'BAD_DEBT', 'zk.debts[' + i + ']');
+            if (typeof d.n !== 'string' || !d.n.trim()) err(r, 'BAD_DEBT_NAME', 'zk.debts[' + i + '].n');
+            if (!isNum(d.a)) err(r, 'BAD_DEBT_AMOUNT', 'zk.debts[' + i + '].a');
+          });
+        }
+      }
+    }
+    if (w.cert !== undefined && !isObj(w.cert)) err(r, 'BAD_CERT', 'cert');
+    if (w.egx !== undefined && !isObj(w.egx)) err(r, 'BAD_EGX', 'egx');
+    return r;
+  }
+
+  function validateBasiraState(s){
+    var r = report();
+    if (!isObj(s)) { err(r, 'BASIRA_NOT_OBJECT', 'basira'); return r; }
+    if (s.capital !== undefined) {
+      if (!isObj(s.capital)) err(r, 'BAD_BASIRA_CAPITAL', 'basira.capital');
+      else ['cash', 'ops', 'realized', 'divs'].forEach(function(k){ if (s.capital[k] !== undefined && !isNum(s.capital[k])) err(r, 'BAD_BASIRA_CAPITAL_FIELD', 'basira.capital.' + k); });
+    }
+    if (s.holdings !== undefined) {
+      if (!Array.isArray(s.holdings)) err(r, 'BAD_BASIRA_HOLDINGS', 'basira.holdings');
+      else if (s.holdings.length > 5000) err(r, 'HOLDINGS_TOO_LARGE', 'basira.holdings');
+      else s.holdings.forEach(function(h, i){
+        if (!isObj(h)) return err(r, 'BAD_HOLDING', 'basira.holdings[' + i + ']');
+        if (typeof h.sym !== 'string' || !h.sym.trim()) err(r, 'BAD_HOLDING_SYM', 'basira.holdings[' + i + '].sym');
+        ['qty', 'cost', 'price'].forEach(function(k){ if (h[k] !== undefined && !isNum(h[k])) err(r, 'BAD_HOLDING_NUMBER', 'basira.holdings[' + i + '].' + k); });
+      });
+    }
+    return r;
+  }
+
+  /** تحقق من بيانات نسخة موحّدة { key: string } */
+  function validateData(data){
+    var r = report();
+    if (!isObj(data)) { err(r, 'DATA_NOT_OBJECT', 'data'); return r; }
+    Object.keys(data).forEach(function(k){
+      if (FORBIDDEN[k]) err(r, 'FORBIDDEN_KEY', 'data.' + k);
+    });
+    if (!('wlt1' in data)) err(r, 'MISSING_WLT1', 'data.wlt1');
+    else {
+      var w = null;
+      try { w = typeof data.wlt1 === 'string' ? JSON.parse(data.wlt1) : data.wlt1; } catch (_) { err(r, 'BAD_WLT1', 'data.wlt1'); }
+      if (w !== null) { var wr = validateWallet(w); r.errors = r.errors.concat(wr.errors); r.warnings = r.warnings.concat(wr.warnings); }
+    }
+    if ('basira_egx_state_v1' in data) {
+      var b = null;
+      try { b = typeof data.basira_egx_state_v1 === 'string' ? JSON.parse(data.basira_egx_state_v1) : data.basira_egx_state_v1; } catch (_) { err(r, 'BAD_BASIRA', 'data.basira_egx_state_v1'); }
+      if (b !== null) { var br = validateBasiraState(b); r.errors = r.errors.concat(br.errors); r.warnings = r.warnings.concat(br.warnings); }
+    }
+    return r;
+  }
+
+  /** فحص سلامة بيانات المحفظة الحالية — تحذيرات فقط، بلا أي تعديل. */
+  function auditWallet(w){
+    var findings = [];
+    if (!isObj(w)) return findings;
+    if (w.usd !== undefined && isNum(w.usd) && Number(w.usd) <= 0) findings.push({ sev: 'wn', title: 'سعر الدولار المحفوظ صفر أو أقل', detail: 'كل تقييم بالجنيه بيتحسب غلط' });
+    var base = validateWallet(w);
+    base.errors.slice(0, 6).forEach(function(e){ findings.push({ sev: 'dn', title: 'بيانات غير صالحة: ' + e.path, detail: e.code }); });
+    var cash = Array.isArray(w.cash) ? w.cash : [];
+    var seen = {};
+    cash.forEach(function(a){
+      var n = String(a && a[0] || '');
+      if (n) { seen[n] = (seen[n] || 0) + 1; }
+    });
+    Object.keys(seen).forEach(function(n){ if (seen[n] > 1) findings.push({ sev: 'wn', title: 'حساب نقدي مكرر الاسم: ' + n, detail: 'قد يلخبط التخصيص من الدخل' }); });
+    var zkRows = (Array.isArray(w.tx) ? w.tx : []).filter(function(r){ return r && (r[0] === 'Zakat' || r[0] === 'ZakatStocks'); });
+    // دفعة مخصومة من حساب لم يبقَ موجودًا: التراجع عنها لن يجد مكانًا يرجّع إليه المال.
+    zkRows.forEach(function(r){
+      var tag = String(r[2] || '').match(/\[zksrc:(\d+):([\d.]+)\]/);
+      if (!tag) return;
+      var label = String(r[2] || '').match(/من: (.+?) \(([\d,.]+) ([A-Z]{3})\)/);
+      var found = cash.some(function(a){ return label ? String(a[0]) === label[1] && String(a[1]) === label[3] : !!cash[Number(tag[1])]; });
+      if (!found) findings.push({ sev: 'dn', title: 'دفعة زكاة مرتبطة بحساب غير موجود', detail: (label ? label[1] : 'حساب ' + tag[1]) + ' — التراجع عنها لن يرجّع المبلغ' });
+    });
+    var neg = cash.filter(function(a){ return Number(a && a[2]) < 0; }).length;
+    if (neg) findings.push({ sev: 'dn', title: 'أرصدة نقدية سالبة: ' + neg, detail: 'راجع الأرصدة في قسم الأرصدة' });
+    return findings;
+  }
+
+  window.mfStruct = {
+    validateWallet: validateWallet,
+    validateBasiraState: validateBasiraState,
+    validateData: validateData,
+    auditWallet: auditWallet
+  };
+})();

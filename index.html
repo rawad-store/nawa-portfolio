@@ -1519,7 +1519,8 @@ body.light :is(button,a,input,select,summary,[tabindex]):focus-visible{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v300'; window.APP_VER = APP_VER;
+  const APP_VER = 'v302'
+try { localStorage.setItem('basira_ver_v1', APP_VER); } catch (_) {}; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 

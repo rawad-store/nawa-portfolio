@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v563',
+      version: ver || 'v564',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -2847,4 +2847,289 @@
       window.addEventListener('load', function(){ setTimeout(mark, 700); }, { once: true });
     }
   } catch (_) {}
+})();
+
+
+/* === Next-Gen Safe Backports (v564 / v300): Safe JSON + Canonical FNV-1a + Interactive Tables === */
+(function(){
+  'use strict';
+  var DANGEROUS_KEYS = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
+
+  function mfSafeJsonParse(text, maxBytes){
+    var lim = (typeof maxBytes === 'number' && maxBytes > 0) ? maxBytes : 10 * 1024 * 1024;
+    if (typeof text !== 'string') throw new Error('json-type');
+    var clean = text.replace(/^\uFEFF/, '').trim();
+    if (clean.length > lim) throw new Error('json-too-large');
+    var blocked = false;
+    var parsed = JSON.parse(clean, function(key, val){
+      if (key && DANGEROUS_KEYS[key]) { blocked = true; return undefined; }
+      return val;
+    });
+    if (blocked && typeof window !== 'undefined' && window.mfErrLog) {
+      try { window.mfErrLog('safeJson', 'stripped-dangerous-key'); } catch (_) {}
+    }
+    return parsed;
+  }
+
+  function mfCanonicalJson(val){
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(mfCanonicalJson).join(',') + ']';
+    var keys = Object.keys(val).filter(function(k){ return !DANGEROUS_KEYS[k]; }).sort();
+    var parts = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (val[k] !== undefined) parts.push(JSON.stringify(k) + ':' + mfCanonicalJson(val[k]));
+    }
+    return '{' + parts.join(',') + '}';
+  }
+
+  function mfFnv1a(str){
+    var h = 0x811c9dc5;
+    var s = String(str || '');
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+
+  function normAr(s){
+    return String(s == null ? '' : s)
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, 'ا')
+      .replace(/\u0649/g, 'ي')
+      .replace(/\u0629/g, 'ه')
+      .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 1632); })
+      .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 1776); })
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function parseCellSortVal(txt){
+    var raw = String(txt || '').replace(/[\u2066-\u2069\u200E\u200F\u00A0]/g, '').trim();
+    raw = raw.replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 1632); });
+    if (!raw || raw === '—' || raw === '-') return { kind: 'empty', v: 0 };
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return { kind: 'str', v: raw.slice(0, 10) };
+    var dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return { kind: 'str', v: dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2) };
+    var numClean = raw
+      .replace(/−/g, '-')
+      .replace(/,/g, '')
+      .replace(/(ج\.م|ر\.ق|USD|QAR|SAR|EGP|USDT|جم|%|×|≈|\+)/gi, '')
+      .trim();
+    var m = numClean.match(/^-?\d+(?:\.\d+)?/);
+    if (m && m[0].length >= numClean.replace(/\s+/g, '').length - 1) {
+      return { kind: 'num', v: parseFloat(m[0]) };
+    }
+    return { kind: 'str', v: normAr(raw) };
+  }
+
+  function csvEscape(v){
+    var t = String(v == null ? '' : v).replace(/[\u2066-\u2069\u200E\u200F]/g, '').replace(/\s+/g, ' ').trim();
+    if (/^[=+\-@\t\r]/.test(t) && !/^-?\d+(\.\d+)?$/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+
+  function exportTableCsv(table, name){
+    var rows = [];
+    var allTr = table.querySelectorAll('tr');
+    for (var i = 0; i < allTr.length; i++) {
+      var tr = allTr[i];
+      if (tr.style && tr.style.display === 'none') continue;
+      var cells = tr.querySelectorAll('th,td');
+      if (!cells.length) continue;
+      var line = [];
+      for (var j = 0; j < cells.length; j++) {
+        if (cells[j].getAttribute('data-nosort') === '1') continue;
+        line.push(csvEscape(cells[j].textContent || ''));
+      }
+      if (line.length) rows.push(line.join(','));
+    }
+    if (!rows.length) return;
+    var csv = '\uFEFF' + rows.join('\r\n');
+    var fname = (name || 'table') + '-' + (new Date().toISOString().slice(0, 10)) + '.csv';
+    try {
+      var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = fname; a.rel = 'noopener'; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ a.remove(); URL.revokeObjectURL(url); }, 4000);
+      if (typeof window.toast === 'function') window.toast('تم تصدير ' + fname + ' (' + rows.length + ' صف)');
+    } catch (_) {}
+  }
+
+  function injectStyles(){
+    if (typeof document === 'undefined' || document.getElementById('mf-next-polish-css')) return;
+    var st = document.createElement('style');
+    st.id = 'mf-next-polish-css';
+    st.textContent =
+      '.mf-tbl-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px;direction:rtl}'
+      + '.mf-tbl-tools input{flex:1 1 140px;min-width:120px;min-height:32px;padding:4px 10px;border-radius:10px;border:1px solid var(--ln,rgba(148,163,184,.35));background:var(--sf,transparent);color:inherit;font-size:12px;font-family:inherit}'
+      + '.mf-tbl-tools input:focus{outline:2px solid var(--ac,#0d9488);outline-offset:1px}'
+      + '.mf-tbl-tools button{min-height:32px;padding:4px 10px;border-radius:10px;border:1px solid var(--ln,rgba(148,163,184,.35));background:var(--sf2,rgba(148,163,184,.1));color:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}'
+      + '.mf-tbl-tools button:hover{border-color:var(--ac,#0d9488)}'
+      + '.mf-tbl-cnt{font-size:11px;color:var(--mu,#64748b);white-space:nowrap}'
+      + 'th.mf-sortable{cursor:pointer;user-select:none;position:relative}'
+      + 'th.mf-sortable::after{content:" ↕";font-size:10px;opacity:.45}'
+      + 'th.mf-sortable[data-mf-dir="asc"]::after{content:" ▲";opacity:.95;color:var(--ac,#0d9488)}'
+      + 'th.mf-sortable[data-mf-dir="desc"]::after{content:" ▼";opacity:.95;color:var(--ac,#0d9488)}'
+      + '@media print{.mf-tbl-tools{display:none!important}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function enhanceTable(table){
+    if (!table || table.dataset.mfEnhanced === '1') return;
+    if (table.hasAttribute('data-noenhance')) return;
+    var headerRow = table.querySelector('thead tr') || table.querySelector('tr');
+    if (!headerRow) return;
+    var ths = headerRow.querySelectorAll('th');
+    if (ths.length < 2) return;
+
+    var tbody = table.querySelector('tbody') || table;
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll(':scope > tr'));
+    var dataRows = allRows.filter(function(tr){ return tr !== headerRow && !tr.querySelector('th') && tr.querySelectorAll('td').length >= 2; });
+    if (dataRows.length < 3) return;
+
+    table.dataset.mfEnhanced = '1';
+
+    // Determine if table has summary/total row at bottom or group colspan rows
+    var hasColspan = dataRows.some(function(tr){
+      return !!tr.querySelector('td[colspan]');
+    });
+
+    // Build compact toolbar above wrapper .tb (or table)
+    var wrap = table.closest('.tb') || table;
+    var bar = document.createElement('div');
+    bar.className = 'mf-tbl-tools';
+
+    var search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = '🔍 بحث سريع في الجدول...';
+    search.setAttribute('aria-label', 'بحث سريع في الجدول');
+
+    var cnt = document.createElement('span');
+    cnt.className = 'mf-tbl-cnt';
+    cnt.textContent = dataRows.length + ' صف';
+
+    var csvBtn = document.createElement('button');
+    csvBtn.type = 'button';
+    csvBtn.textContent = '↓ CSV (الجدول)';
+    csvBtn.title = 'تصدير الجدول بصيغة CSV متوافقة مع Excel';
+    csvBtn.addEventListener('click', function(){
+      var sec = table.closest('section');
+      var nm = (sec && sec.id) ? sec.id : 'table';
+      exportTableCsv(table, nm);
+    });
+
+    search.addEventListener('input', function(){
+      var q = normAr(search.value);
+      var shown = 0;
+      for (var i = 0; i < dataRows.length; i++) {
+        var tr = dataRows[i];
+        var ok = !q || normAr(tr.textContent).indexOf(q) >= 0;
+        tr.style.display = ok ? '' : 'none';
+        if (ok) shown++;
+      }
+      cnt.textContent = q ? (shown + ' / ' + dataRows.length + ' صف') : (dataRows.length + ' صف');
+    });
+
+    bar.appendChild(search);
+    bar.appendChild(cnt);
+    bar.appendChild(csvBtn);
+    if (wrap.parentNode) wrap.parentNode.insertBefore(bar, wrap);
+
+    // Enable smart column sorting only when table has flat rows (no colspan grouping)
+    if (!hasColspan) {
+      ths.forEach(function(th, colIdx){
+        var label = (th.textContent || '').trim();
+        if (!label || th.getAttribute('data-nosort') === '1' || /إجراءات/.test(label)) return;
+        th.classList.add('mf-sortable');
+        th.addEventListener('click', function(){
+          var curDir = th.getAttribute('data-mf-dir') === 'asc' ? 'desc' : 'asc';
+          ths.forEach(function(other){ other.removeAttribute('data-mf-dir'); });
+          th.setAttribute('data-mf-dir', curDir);
+          var mult = curDir === 'asc' ? 1 : -1;
+
+          // Keep last row fixed if it looks like a total row ("الإجمالي" / "الصافي")
+          var sortable = dataRows.slice();
+          var pinned = [];
+          if (sortable.length > 1) {
+            var lastTxt = normAr((sortable[sortable.length - 1].querySelector('td') || {}).textContent || '');
+            if (/^(الاجمالي|الصافي|المجموع|total)/.test(lastTxt)) pinned.push(sortable.pop());
+          }
+          sortable.sort(function(a, b){
+            var ta = (a.children[colIdx] || {}).textContent || '';
+            var tb = (b.children[colIdx] || {}).textContent || '';
+            var pa = parseCellSortVal(ta);
+            var pb = parseCellSortVal(tb);
+            if (pa.kind === 'empty' && pb.kind === 'empty') return 0;
+            if (pa.kind === 'empty') return 1;
+            if (pb.kind === 'empty') return -1;
+            if (pa.kind === 'num' && pb.kind === 'num') return (pa.v - pb.v) * mult;
+            return String(pa.v).localeCompare(String(pb.v), 'ar') * mult;
+          });
+          var frag = document.createDocumentFragment();
+          sortable.concat(pinned).forEach(function(tr){ frag.appendChild(tr); });
+          tbody.appendChild(frag);
+        });
+      });
+    }
+  }
+
+  function mfEnhanceTables(root){
+    if (typeof document === 'undefined') return 0;
+    injectStyles();
+    var scope = root && root.querySelectorAll ? root : document;
+    var tables = scope.querySelectorAll('.tb > table, table[data-mf-table]');
+    var count = 0;
+    for (var i = 0; i < tables.length; i++) {
+      if (tables[i].dataset.mfEnhanced !== '1') {
+        enhanceTable(tables[i]);
+        if (tables[i].dataset.mfEnhanced === '1') count++;
+      }
+    }
+    return count;
+  }
+
+  if (typeof window !== 'undefined') {
+    window.mfSafeJsonParse = mfSafeJsonParse;
+    window.mfCanonicalJson = mfCanonicalJson;
+    window.mfFnv1a = mfFnv1a;
+    window.mfEnhanceTables = mfEnhanceTables;
+
+    // Auto-enhance tables safely with debounced MutationObserver + clean pagehide disconnect
+    var _tmr = 0;
+    var schedule = function(){
+      if (_tmr) return;
+      _tmr = setTimeout(function(){
+        _tmr = 0;
+        try { mfEnhanceTables(document); } catch (_) {}
+      }, 180);
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', schedule, { once: true });
+    } else {
+      schedule();
+    }
+    if (typeof MutationObserver === 'function') {
+      var _mo = new MutationObserver(function(muts){
+        for (var i = 0; i < muts.length; i++) {
+          if (muts[i].addedNodes && muts[i].addedNodes.length) {
+            schedule();
+            break;
+          }
+        }
+      });
+      var startObs = function(){
+        if (document.body) _mo.observe(document.body, { childList: true, subtree: true });
+      };
+      if (document.body) startObs();
+      else document.addEventListener('DOMContentLoaded', startObs, { once: true });
+      if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', function(){
+        try { _mo.disconnect(); } catch (_) {}
+        if (_tmr) { clearTimeout(_tmr); _tmr = 0; }
+      }, { once: true });
+    }
+  }
 })();

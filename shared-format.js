@@ -394,7 +394,7 @@
     return {
       app: 'mahfazati_basira_daily_unified',
       schemaVersion: 2,
-      version: ver || 'v557',
+      version: ver || 'v560',
       exportedAt: new Date().toISOString(),
       keysCount: keys.length,
       excludedSecrets: EXCLUDED_SECRETS,
@@ -1769,6 +1769,9 @@
           handleOffline();
         }
       };
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', function(){ try { bc.close(); } catch(_){} });
+      }
     }
   } catch(_){}
 

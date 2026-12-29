@@ -355,6 +355,30 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 .bg-rose-500 { background-color: #ef4444 !important; }
 .bg-rose-400 { background-color: #f87171 !important; }
 </style>
+<style id="bs-nextgen-v298">
+/* === بصيرة v298: وصولية WCAG + تركيز واضح + توافق معلم main === */
+.skip-link{
+  position:fixed;top:-60px;inset-inline-start:14px;z-index:10000;
+  padding:8px 14px;border-radius:12px;
+  background:#0f766e;color:#f8fafc;font-size:12.5px;font-weight:800;
+  text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);
+  transition:top .18s ease;
+}
+.skip-link:focus{top:12px;outline:2px solid #5eead4;outline-offset:2px}
+#bsMain{display:block}
+#bsMain:focus{outline:none}
+:is(button,a,input,select,summary,[tabindex]):focus-visible{
+  outline:2px solid #2dd4bf !important;
+  outline-offset:2px !important;
+}
+:root[data-theme="light"] :is(button,a,input,select,summary,[tabindex]):focus-visible,
+body.light :is(button,a,input,select,summary,[tabindex]):focus-visible{
+  outline-color:#0f766e !important;
+}
+@media (prefers-reduced-motion:reduce){
+  .skip-link{transition:none !important}
+}
+</style>
 </head>
 <body class="min-h-screen antialiased">
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:py-6 space-y-4">
@@ -392,6 +416,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
       </div>
     </div>
     
+    <a class="skip-link" href="#bsMain">تخطي إلى المحتوى الرئيسي</a>
     <header id="mainHeader" class="card bs-hdr-v45 p-3.5 sm:p-5 space-y-3.5">
       
       <div class="flex flex-wrap items-center justify-between gap-2.5">
@@ -515,6 +540,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
       </div>
     </header>
     
+<main id="bsMain" tabindex="-1" class="space-y-4">
     <div id="bsMfSyncPill" class="hidden"><div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 text-[11px] font-semibold" style="color:var(--text)"><span>🔗 متزامن لحظيًا مع «محفظتي» · آخر تحديث: <b id="bsMfSyncTime" dir="rtl">—</b></span><a id="bsBackToMf" href="../" class="px-2.5 py-0.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 transition" style="color:var(--text)">فتح محفظتي ↩</a></div></div>
     <nav class="hidden md:flex card p-1.5 items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="أقسام المنصة">
       <button type="button" data-tab="overview" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5">
@@ -1267,6 +1293,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
         </div>
       </div>
     </section>
+  </main>
   </div>
   
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 mobile-nav px-1 pt-1.5 grid grid-cols-6 gap-0.5 text-center" aria-label="التنقل السريع للجوال">
@@ -1427,13 +1454,13 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v297 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v298 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
-      <span class="bs-ns-pill info" id="bsPillSw">SW: v297</span>
+      <span class="bs-ns-pill info" id="bsPillSw">SW: v298</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
     <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
@@ -1491,7 +1518,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v297'; window.APP_VER = APP_VER;
+  const APP_VER = 'v298'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1556,7 +1583,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v297 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v297 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v298 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v298 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 
@@ -1894,6 +1921,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
             updateConnUI();
           }
         });
+        window.addEventListener('pagehide', function(){ try { bc.close(); } catch(_) {} });
       }
     } catch(_) {}
 
@@ -2125,6 +2153,7 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
           setTimeout(syncFlowsFromMahfazati, 120);
         }
       });
+      window.addEventListener('pagehide', function(){ try { bc.close(); } catch(_) {} });
     }catch(_){}
   }
 })();
@@ -2426,7 +2455,13 @@ body.suite-pv .priv,body.suite-pv .sensitive-num,body.suite-pv .hx-priv,body.pv 
       targetSelector: 'main',
       position: 'append',
       buildExtraContext: function(){
-        return { view: 'egx_equity_alerts_flows' };
+        const onTab = document.querySelector('button.tab-btn.active[data-tab]');
+        const stEl = document.getElementById('liveStatusText');
+        return {
+          view: 'egx_equity_alerts_flows',
+          activeTab: onTab ? onTab.getAttribute('data-tab') : '',
+          liveStatus: stEl ? stEl.textContent.trim().slice(0, 120) : ''
+        };
       }
     });
   }
@@ -2455,5 +2490,34 @@ body.suite-pv .priv,body.suite-pv .sensitive-num,body.suite-pv .hx-priv,body.pv 
 })();
 </script>
 <link rel="stylesheet" href="polish.css">
+<script id="bs-nextgen-v298-js">
+(function(){
+  'use strict';
+  // Smart desktop keyboard shortcuts consistent across the entire suite
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ae = document.activeElement;
+    if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') {
+      const b = document.getElementById('btnFetchLive');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (k === 'p') {
+      const b = document.getElementById('btnPrivacy');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (k === 't') {
+      const b = document.getElementById('btnTheme');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (k === 'n') {
+      const b = document.getElementById('bsNotifBtn');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (/^[1-6]$/.test(e.key)) {
+      const tabs = document.querySelectorAll('button.tab-btn[data-tab]');
+      const idx = Number(e.key) - 1;
+      if (tabs[idx]) { e.preventDefault(); tabs[idx].click(); }
+    }
+  });
+})();
+</script>
 </body>
 </html>

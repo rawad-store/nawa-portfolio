@@ -82,6 +82,7 @@
         var k = ev && ev.data && ev.data.key;
         if (k && SYNC_KEYS[k]) emitDebounced(k);
       });
+      window.addEventListener('pagehide', function(){ try { bc.close(); } catch(_) {} });
     } catch (e) { try { console.warn("[sync]", (e && e.message) || e); } catch (_e) {} }
   }
 

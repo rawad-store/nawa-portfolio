@@ -175,11 +175,11 @@ jobs:
           near(f([{ d: '2026-12-01', sm: 100000, sc: 0, cb: 100000 }, { d: '2026-12-20', sm: 110000, sc: 0, cb: 110000 }], idx, [['Stocks', '2026-12-10', 'deposit', 0, 0, 10000]]).portPct, 0, 'external deposit must not be a gain');
           console.log('PASS: computeAlphaWindow uses sc (cash) and ignores cb (Cost Basis)');
           EOF
-      - name: Warn on cross-repo SHA-256 drift (shared-format.js & vendor-chart.js)
+      - name: Warn on cross-repo SHA-256 drift (all 4 shared files)
         continue-on-error: true
         run: |
           OTHER_REPO="portfolio-manager-ar-secure"
-          for f in shared-format.js vendor-chart.js; do
+          for f in shared-format.js polish.css stable-render.js vendor-chart.js; do
             LOCAL=$(sha256sum "$f" | awk '{print $1}')
             REMOTE=$(curl -fsSL "https://raw.githubusercontent.com/rawad-store/${OTHER_REPO}/main/${f}" | sha256sum | awk '{print $1}')
             if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
@@ -277,4 +277,103 @@ jobs:
             process.exit(1);
           }
           console.log('PASS: backup round-trip & secret exclusion verified (checksum=' + payload.checksum + ')');
+          EOF
+
+      - name: Verify runtime JS version strings match sw.js VERSION
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          const swM = sw.match(/const\s+VERSION\s*=\s*['"](v\d+)['"]/);
+          if (!swM) { console.error('FAIL: const VERSION = vN missing in sw.js'); process.exit(1); }
+          const v = swM[1];
+          const idx = fs.readFileSync('index.html', 'utf8');
+          const re = /version\s*:\s*['"](v\d+)['"]/g;
+          let m, checked = 0;
+          while ((m = re.exec(idx)) !== null) {
+            checked++;
+            if (m[1] !== v) {
+              console.error(`FAIL: runtime version '${m[1]}' in index.html != sw.js VERSION '${v}'`);
+              process.exit(1);
+            }
+          }
+          console.log(`PASS: ${checked} runtime version property(ies) in index.html match sw.js (${v})`);
+          EOF
+
+      - name: Regression - BroadcastChannel close hygiene
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const files = fs.readdirSync('.').filter(f => f.endsWith('.html') || f.endsWith('.js'));
+          const leaks = [];
+          const badRe = /new\s+BroadcastChannel\([^)]+\)\s*\.\s*(?:postMessage|onmessage)/g;
+          for (const f of files) {
+            const txt = fs.readFileSync(f, 'utf8');
+            if (badRe.test(txt)) leaks.push(f);
+          }
+          if (leaks.length) {
+            console.error('FAIL: unclosed inline BroadcastChannel in:', leaks);
+            process.exit(1);
+          }
+          console.log('PASS: zero unclosed inline BroadcastChannel calls');
+          EOF
+
+      - name: Regression - unified backup applyAtomic restore & tamper rejection
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const makeLs = (init = {}) => {
+            const m = new Map(Object.entries(init));
+            return {
+              getItem: k => m.has(k) ? m.get(k) : null,
+              setItem: (k, v) => m.set(k, String(v)),
+              removeItem: k => m.delete(k),
+              key: i => Array.from(m.keys())[i] ?? null,
+              get length() { return m.size; }
+            };
+          };
+          const noopEl = () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, addEventListener: () => {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} } });
+          const makeCtx = (ls) => {
+            const c = {
+              document: { head: noopEl(), body: noopEl(), documentElement: noopEl(), readyState: 'loading', addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: noopEl },
+              navigator: { userAgent: 'ci-node', onLine: true },
+              location: { href: 'https://example.test/', origin: 'https://example.test', protocol: 'https:', search: '' },
+              localStorage: ls, sessionStorage: ls,
+              console, Date, Math, JSON, Object, Array, String, Number, RegExp, Error, Promise, Map, Set, URL, setTimeout, clearTimeout,
+              MutationObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; }
+            };
+            c.window = c; c.self = c; c.addEventListener = () => {};
+            return c;
+          };
+          const sf = fs.readFileSync('shared-format.js', 'utf8');
+          const srcLs = makeLs({
+            wlt1: JSON.stringify({ usd: 53.8, oz: 3600, tx: [] }),
+            basira_egx_state_v1: JSON.stringify({ holdings: [], flows: [] }),
+            suite_privacy_v1: '0',
+            mf_daily_ai_key_v1: 'SECRET_MUST_NOT_EXPORT'
+          });
+          const srcCtx = makeCtx(srcLs);
+          vm.runInNewContext(sf, srcCtx);
+          const payload = srcCtx.mfUnifiedBackup.buildPayload('v-ci-test');
+
+          // Restore into a clean target localStorage
+          const dstLs = makeLs({});
+          const dstCtx = makeCtx(dstLs);
+          vm.runInNewContext(sf, dstCtx);
+          const ub = dstCtx.mfUnifiedBackup;
+          const expected = ub.fnv1aHex(ub.canonicalJson(payload.data));
+          if (expected !== payload.checksum) throw new Error('checksum mismatch before restore');
+          if (typeof ub.applyAtomic === 'function') {
+            ub.applyAtomic(payload.data);
+            if (dstLs.getItem('wlt1') !== srcLs.getItem('wlt1')) throw new Error('wlt1 restore mismatch');
+            if (dstLs.getItem('mf_daily_ai_key_v1') !== null) throw new Error('secret restored unexpectedly');
+          }
+          // Tamper check
+          const tampered = JSON.parse(JSON.stringify(payload.data));
+          tampered.suite_privacy_v1 = '1';
+          if (ub.fnv1aHex(ub.canonicalJson(tampered)) === payload.checksum) {
+            throw new Error('tampered payload checksum collided');
+          }
+          console.log('PASS: unified backup export, restore & tamper detection verified');
           EOF

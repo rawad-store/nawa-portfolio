@@ -253,7 +253,7 @@ bdi,.ltr,[dir="ltr"]{unicode-bidi:isolate}
 /* v45-bs-polish */
 .bs-util-pill{min-width:0!important;flex:1 1 0%!important;white-space:nowrap!important}
 .bs-util-row,div:has(> .bs-util-pill){flex-wrap:nowrap!important;gap:5px!important}
-@media (max-width:480px){.bs-util-pill{padding-left:4px!important;padding-right:4px!important;font-size:10px!important;gap:2px!important;min-height:36px!important}}
+@media (max-width:480px){.bs-util-pill{flex:1 1 auto!important;padding-left:5px!important;padding-right:5px!important;font-size:10.5px!important;gap:3px!important;min-height:36px!important;overflow:visible!important}#bsNotifBtn.bs-util-pill{flex:0 0 42px!important;padding-left:0!important;padding-right:0!important}#btnLockApp.bs-util-pill{flex:1 0 auto!important;min-width:58px!important}}
 @media (max-width:380px){.bs-util-pill{padding-left:3px!important;padding-right:3px!important;font-size:9.5px!important;letter-spacing:-0.1px}}
 </style>
 <style id="bs-ov-layer-polish">
@@ -355,8 +355,9 @@ body.light-mode .bs-ov-layer-bar .seg-btn.active{
 .bg-rose-500 { background-color: #ef4444 !important; }
 .bg-rose-400 { background-color: #f87171 !important; }
 </style>
-<style id="bs-nextgen-v298">
-/* === بصيرة v298: وصولية WCAG + تركيز واضح + توافق معلم main === */
+<style id="bs-nextgen-v299">
+/* === بصيرة v299: وصولية WCAG + تركيز واضح + إصلاح شريط الأزرار والمحمول === */
+@media (max-width:640px){body,main{padding-bottom:96px!important}}
 .skip-link{
   position:fixed;top:-60px;inset-inline-start:14px;z-index:10000;
   padding:8px 14px;border-radius:12px;
@@ -1454,13 +1455,13 @@ body.light :is(button,a,input,select,summary,[tabindex]):focus-visible{
     <div class="bs-ns-head">
       <div>
         <div class="text-sm font-black">🔔 مركز التنبيهات والمزامنة</div>
-        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v298 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
+        <div class="text-[11px] opacity-70" id="bsNsSubtitle">بصيرة v299 — مراقبة الاتصال والتحديثات والجلب التلقائي</div>
       </div>
       <button type="button" id="bsNsClose" aria-label="إغلاق">✕</button>
     </div>
     <div class="bs-ns-pills">
       <span class="bs-ns-pill ok" id="bsPillNet">متصل</span>
-      <span class="bs-ns-pill info" id="bsPillSw">SW: v298</span>
+      <span class="bs-ns-pill info" id="bsPillSw">SW: v299</span>
       <span class="bs-ns-pill" id="bsPillSync">آخر مزامنة: —</span>
     </div>
     <div class="bs-ns-tabs" role="tablist" aria-label="أقسام مركز التنبيهات">
@@ -1518,7 +1519,7 @@ body.light :is(button,a,input,select,summary,[tabindex]):focus-visible{
   const LOG_KEY = 'bs_notif_log_v1';
   const MAX_LOG = 60;
   const MAX_TOASTS = 4;
-  const APP_VER = 'v298'; window.APP_VER = APP_VER;
+  const APP_VER = 'v299'; window.APP_VER = APP_VER;
   const DEFAULT_PREFS = { net: true, upd: true, fetch: false, sync: false, save: false };
   const ICONS = { ok: '✅', info: 'ℹ️', sync: '🔄', warn: '⚠️', err: '⛔' };
 
@@ -1583,7 +1584,7 @@ body.light :is(button,a,input,select,summary,[tabindex]):focus-visible{
         const w = rw && rw[0] === '{' ? JSON.parse(rw) : null;
         const stkTg = w && w.alloc ? Number(w.alloc.Stocks) : 0;
         const reg = w && w.allocAuto && w.allocAuto.regime ? w.allocAuto.regime : '';
-        subEl.textContent = stkTg > 0 ? `بصيرة v298 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v298 — مراقبة الاتصال والتحديثات والجلب التلقائي';
+        subEl.textContent = stkTg > 0 ? `بصيرة v299 — هدف البورصة الاستراتيجي: ${stkTg}%` + (reg ? ` (${reg})` : '') : 'بصيرة v299 — مراقبة الاتصال والتحديثات والجلب التلقائي';
       } catch(_) {}
     }
 
@@ -2490,7 +2491,7 @@ body.suite-pv .priv,body.suite-pv .sensitive-num,body.suite-pv .hx-priv,body.pv 
 })();
 </script>
 <link rel="stylesheet" href="polish.css">
-<script id="bs-nextgen-v298-js">
+<script id="bs-nextgen-v299-js">
 (function(){
   'use strict';
   // Smart desktop keyboard shortcuts consistent across the entire suite

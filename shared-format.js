@@ -3195,7 +3195,7 @@
   if (typeof window !== 'undefined') window.mfZakatGuard = api;
 })();
 
-/* === Structural Validation & Integrity (v566 / v302) ===
+/* === Structural Validation & Integrity (v567 / v305) ===
    البصمة تثبت أن الملف لم يُعدَّل، والتحقق هنا يثبت أن داخله بيانات قابلة للتشغيل. */
 (function(){
   'use strict';

@@ -1,59 +1,53 @@
-/* طبقة التنسيق الموحّدة */
-html body{--bg:#07111a;--surface:#0d1b27;--surface-2:#122434;--surface-3:#1a3145;--border:rgba(143,178,204,.17);--border-strong:rgba(45,212,191,.42);--text:#eef5fa;--muted:#a8bacb;--accent:#2dd4bf;--gold:#fbbf24;--up:#34d399;--dn:#f87171;--pl-head:#132a3b;--pl-zebra:rgba(143,178,204,.055);--pl-shadow:0 10px 24px -18px rgba(0,0,0,.8);--bs-outline-rgb:94,160,180;--bs-frame-border:rgba(94,160,180,.26);--bs-soft-border:rgba(94,160,180,.18);--bs-table-border:rgba(94,160,180,.22);--bs-glow-frame:var(--pl-shadow);--bs-glow-soft:var(--pl-shadow)}
-html[data-theme=light] body,html body.light-mode,html body.light{--bg:#eef3f7;--surface:#fff;--surface-2:#f5f8fb;--surface-3:#e4ecf2;--border:rgba(22,52,78,.12);--border-strong:rgba(13,128,116,.4);--text:#102231;--muted:#475569;--accent:#0f766e;--gold:#92400e;--up:#047857;--dn:#b91c1c;--pl-head:#e6eef4;--pl-zebra:rgba(22,52,78,.035);--pl-shadow:0 8px 22px -16px rgba(16,34,49,.28)}
-html body{background-color:var(--bg);background-image:radial-gradient(900px 380px at 100% 0,rgba(45,212,191,.08),transparent 65%),radial-gradient(700px 340px at 0 12%,rgba(59,130,246,.06),transparent 65%);background-attachment:scroll;text-rendering:optimizeLegibility;line-height:1.6}
-/* المربعات */
-body :is(.card,.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.mf-chart-box,.mf-chart-card,.an-chart-box,.egx-dbox,.mf-sec-card,.mf-ov-card,.bs-pulse-card){border:1px solid var(--border)!important;border-radius:16px;box-shadow:var(--pl-shadow)!important}
-body .card-soft{border-color:var(--border)!important;border-radius:12px;box-shadow:none!important}
-body :is(.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.bs-pulse-card){padding-block:12px;line-height:1.55;overflow-wrap:anywhere}
-/* النصوص والأرقام */
-body :is(h1,h2,h3,h4){text-wrap:balance;line-height:1.45;letter-spacing:0}
-body :is(p,li,summary){text-wrap:pretty;line-height:1.7}
-body :is(b,strong,td,th,input,.pvn,.num){font-variant-numeric:tabular-nums lining-nums}
-body :is(button,.chip,.pill){line-height:1.4;letter-spacing:0}
-body :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){border-radius:10px;border-color:var(--border)}
-/* الجداول */
-body table{border-collapse:separate;border-spacing:0;width:100%}
-body table th{background:var(--pl-head)!important;color:var(--text);font-weight:700;font-size:.86em;white-space:nowrap}
-body table :is(th,td){padding:9px 10px;text-align:start;vertical-align:middle;border:0;border-bottom:1px solid var(--border)!important;line-height:1.5}
-body table td{unicode-bidi:isolate}
-body table tbody tr:nth-child(even)>td{background-image:linear-gradient(var(--pl-zebra),var(--pl-zebra))}
-body table tbody tr:last-child>td{border-bottom:0!important}
-@media (hover:hover){body table tbody tr:hover>td{background-image:linear-gradient(rgba(45,212,191,.1),rgba(45,212,191,.1))}}
+/* ==========================================================================
+   طبقة التنسيق الموحّدة — v575 / v310 (Midnight Vault & Private Bank Ivory)
+   مشتركة ومتطابقة SHA-256 بين محفظتي / بوابة الثروة وبصيرة
+   ========================================================================== */
 
-/* تباين الأرقام والملصقات وتفاعل اللمس الدقيق v555/v296 */
-html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold){color:#92400e!important}
-html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up){color:#047857!important}
-html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn){color:#b91c1c!important}
-html[data-theme=light] body :is(.text-slate-400,.text-gray-400,.mu,.muted){color:#475569!important}
-html body:not(.light-mode):not(.light) :is(.text-rose-400,.dn){color:#f87171}
-html body :is(.card,.kpi-card,.egx-kcard,.bs-pulse-card) :is(small,.lbl,.k-lbl){letter-spacing:0;line-height:1.42}
-html body :is(button,.btn,.ftab,.app-card,.pill-btn){transition:background-color .14s ease,border-color .14s ease,opacity .14s ease}
-html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
-@media (prefers-reduced-motion:reduce){html body *{transition-duration:.01ms!important}}
-
-/* === v555/v296 Unified High-Contrast Green & Amber Tokens === */
+/* 1. متغيرات التصميم الموحّدة (مصدر حقيقة واحد دون تعارض) */
 :root,
 :root[data-theme="dark"],
-:root:not([data-theme="light"]) {
-  --up: #34d399;
-  --au: #fbbf24;
+:root:not([data-theme="light"]),
+html body {
+  --bg: #060f18;
+  --surface: #0c1a27;
+  --surface-2: #112435;
+  --surface-3: #183044;
+  --border: rgba(143, 182, 212, 0.16);
+  --border-strong: rgba(45, 212, 191, 0.44);
+  --text: #eef6fc;
+  --muted: #a6bad0;
+  --accent: #2dd4bf;
+  --accent-glow: rgba(45, 212, 191, 0.22);
+  --ac-ink: #04201f;
   --gold: #fbbf24;
+  --au: #fbbf24;
+  --up: #34d399;
+  --dn: #f87171;
   --up-bg: rgba(52, 211, 153, 0.14);
   --au-bg: rgba(251, 191, 36, 0.15);
-}
-:root[data-theme="light"] {
-  --up: #047857;
-  --au: #b45309;
-  --gold: #b45309;
-  --up-bg: rgba(4, 120, 87, 0.12);
-  --au-bg: rgba(180, 83, 9, 0.12);
+  --dn-bg: rgba(248, 113, 113, 0.14);
+  --pl-head: #12293b;
+  --pl-zebra: rgba(143, 182, 212, 0.048);
+  --pl-rim: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --pl-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.85), var(--pl-rim);
+  --pl-shadow-hover: 0 18px 34px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(45, 212, 191, 0.24), var(--pl-rim);
+  --pl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bs-outline-rgb: 94, 160, 180;
+  --bs-frame-border: rgba(94, 160, 180, 0.26);
+  --bs-soft-border: rgba(94, 160, 180, 0.18);
+  --bs-table-border: rgba(94, 160, 180, 0.22);
+  --bs-glow-frame: var(--pl-shadow);
+  --bs-glow-soft: var(--pl-shadow);
 }
 
-/* === v555/v296 Light Mode Contrast & Dark-Mode Color Parity === */
-:root[data-theme="light"] {
-  --bg: #e9eff6;
+:root[data-theme="light"],
+html[data-theme="light"] body,
+html body.light-mode,
+html body.light {
+  --bg: #eaf0f6;
+  --surface: #ffffff;
+  --surface-2: #f2f6fa;
+  --surface-3: #e3ebf2;
   --sf: #ffffff;
   --sf-solid: #ffffff;
   --sf2: #f1f5f9;
@@ -64,28 +58,187 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   --ink2: #1e293b;
   --mu: #475569;
   --mut: #475569;
-  --ln: rgba(15, 23, 42, 0.14);
-  --ln-strong: rgba(15, 118, 110, 0.34);
+  --ln: rgba(15, 23, 42, 0.13);
+  --ln-strong: rgba(15, 118, 110, 0.36);
+  --border: rgba(15, 35, 58, 0.12);
+  --border-strong: rgba(13, 128, 116, 0.42);
+  --text: #0f1f30;
+  --muted: #475569;
+  --accent: #0f766e;
+  --accent-glow: rgba(15, 118, 110, 0.16);
   --ac: #0f766e;
   --ac2: #0369a1;
   --ac-soft: rgba(15, 118, 110, 0.12);
-  --up: #047857;
-  --up-bg: rgba(4, 120, 87, 0.13);
-  --au: #b45309;
   --gold: #b45309;
-  --au-bg: rgba(180, 83, 9, 0.13);
+  --au: #b45309;
+  --up: #047857;
   --dn: #b91c1c;
+  --up-bg: rgba(4, 120, 87, 0.12);
+  --au-bg: rgba(180, 83, 9, 0.12);
   --dn-bg: rgba(185, 28, 28, 0.11);
+  --pl-head: #e6eef5;
+  --pl-zebra: rgba(15, 35, 58, 0.03);
+  --pl-rim: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --pl-shadow: 0 10px 24px -16px rgba(15, 35, 58, 0.18), 0 1px 2px rgba(15, 35, 58, 0.05);
+  --pl-shadow-hover: 0 16px 30px -16px rgba(15, 35, 58, 0.22), 0 0 0 1px rgba(15, 118, 110, 0.26);
 }
-:root[data-theme="light"] :is(.up, .k-up, .hx-up, .txb-up, .mf-dq-ok) {
-  color: #047857 !important;
+
+/* 2. الخلفية الجوية متعددة الطبقات وتحسين القراءة */
+html {
+  scrollbar-gutter: stable;
 }
-:root[data-theme="light"] :is(.au, .k-au, .hx-au, .txb-au, .mf-dq-warn) {
-  color: #b45309 !important;
+html body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(960px 420px at 100% 0, rgba(45, 212, 191, 0.09), transparent 64%),
+    radial-gradient(760px 380px at 0 10%, rgba(56, 189, 248, 0.065), transparent 62%),
+    radial-gradient(620px 300px at 50% 100%, rgba(251, 191, 36, 0.035), transparent 70%);
+  background-attachment: scroll;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.62;
 }
-:root[data-theme="light"] :is(.dn, .k-dn, .hx-dn, .txb-dn) {
-  color: #b91c1c !important;
+html[data-theme="light"] body,
+html body.light-mode,
+html body.light {
+  background-image:
+    radial-gradient(920px 400px at 100% 0, rgba(15, 118, 110, 0.075), transparent 62%),
+    radial-gradient(720px 340px at 0 12%, rgba(3, 105, 161, 0.055), transparent 62%);
 }
+::selection {
+  background: rgba(45, 212, 191, 0.28);
+  color: inherit;
+}
+
+/* 3. شريط التمرير الأنيق لسطح المكتب */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.28);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(45, 212, 191, 0.45); background-clip: content-box; }
+}
+
+/* 4. البطاقات والحاويات مع لمسة زجاجية وارتفاع تفاعلي دقيق */
+body :is(.card,.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.mf-chart-box,.mf-chart-card,.an-chart-box,.egx-dbox,.mf-sec-card,.mf-ov-card,.bs-pulse-card) {
+  border: 1px solid var(--border) !important;
+  border-radius: 16px;
+  box-shadow: var(--pl-shadow) !important;
+  transition: transform 0.22s var(--pl-ease), border-color 0.22s var(--pl-ease), box-shadow 0.22s var(--pl-ease), background-color 0.18s ease;
+}
+body .card-soft {
+  border-color: var(--border) !important;
+  border-radius: 12px;
+  box-shadow: none !important;
+}
+body :is(.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v86-box,.mf-v3-kpi,.mf-v3-pbox,.bs-pulse-card) {
+  padding-block: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  body :is(.kpi-card,.egx-kcard,.mf-lab-kpi,.mf-v3-kpi,.mf-v3-pbox,.bs-pulse-card,.app-card,.hx-fcard):hover {
+    transform: translateY(-2px);
+    border-color: rgba(45, 212, 191, 0.34) !important;
+    box-shadow: var(--pl-shadow-hover) !important;
+  }
+}
+
+/* 5. النصوص والأرقام التناظرية وعزل الاتجاه */
+body :is(h1,h2,h3,h4) { text-wrap: balance; line-height: 1.44; letter-spacing: 0; }
+body :is(p,li,summary) { text-wrap: pretty; line-height: 1.7; }
+body :is(b,strong,td,th,input,.pvn,.num,.val,.egx-kval,.kpi-card b,.bs-pulse-card b,.k > b,.kpi b,.hx-fc-cell b) {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+body :is(button,.chip,.pill) { line-height: 1.4; letter-spacing: 0; }
+body :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
+  border-radius: 10px;
+  border-color: var(--border);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+/* 6. الجداول الراقية */
+body table { border-collapse: separate; border-spacing: 0; width: 100%; }
+body table th {
+  background: var(--pl-head) !important;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+body table :is(th,td) {
+  padding: 9px 10px;
+  text-align: start;
+  vertical-align: middle;
+  border: 0;
+  border-bottom: 1px solid var(--border) !important;
+  line-height: 1.5;
+  transition: background-color 0.16s ease;
+}
+body table td { unicode-bidi: isolate; }
+body table tbody tr:nth-child(even) > td {
+  background-image: linear-gradient(var(--pl-zebra), var(--pl-zebra));
+}
+body table tbody tr:last-child > td { border-bottom: 0 !important; }
+@media (hover: hover) {
+  body table tbody tr:hover > td {
+    background-image: linear-gradient(rgba(45, 212, 191, 0.105), rgba(45, 212, 191, 0.105));
+  }
+}
+
+/* 7. طبقة الحركة والتفاعل الدقيق (GPU فقط، بدون قفز تخطيطي) */
+@keyframes plLivePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+  70%  { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+@keyframes plSheetIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.live-dot, .mf-live-dot, .bs-live-dot {
+  animation: plLivePulse 2.2s ease-out infinite;
+}
+#dlNotifSheet[open], dialog[open], .mf-toast, .dl-toast, .bs-toast {
+  animation: plSheetIn 0.24s var(--pl-ease) both;
+}
+html body :is(button,.btn,.ftab,.app-card,.pill-btn,.di-chip) {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.14s ease, transform 0.16s var(--pl-ease), box-shadow 0.18s var(--pl-ease);
+}
+html body :is(button,.btn,.ftab,.app-card,.pill-btn):active {
+  transform: scale(0.972);
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body *, html body *::before, html body *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 8. تباين الوضع الفاتح والليلي */
+html[data-theme=light] body :is(.text-amber-400,.text-amber-500,.text-yellow-400,.text-yellow-500,.au,.gold) { color: #b45309 !important; }
+html[data-theme=light] body :is(.text-emerald-400,.text-emerald-500,.up) { color: #047857 !important; }
+html[data-theme=light] body :is(.text-rose-400,.text-rose-500,.text-red-400,.text-red-500,.dn) { color: #b91c1c !important; }
+html[data-theme=light] body :is(.text-slate-400,.text-gray-400,.mu,.muted) { color: #475569 !important; }
+html body:not(.light-mode):not(.light) :is(.text-rose-400,.dn) { color: #f87171; }
+html body :is(.card,.kpi-card,.egx-kcard,.bs-pulse-card) :is(small,.lbl,.k-lbl) { letter-spacing: 0; line-height: 1.42; }
+
+:root[data-theme="light"] :is(.up, .k-up, .hx-up, .txb-up, .mf-dq-ok) { color: #047857 !important; }
+:root[data-theme="light"] :is(.au, .k-au, .hx-au, .txb-au, .mf-dq-warn) { color: #b45309 !important; }
+:root[data-theme="light"] :is(.dn, .k-dn, .hx-dn, .txb-dn) { color: #b91c1c !important; }
 :root[data-theme="light"] :is(.hx-up, .txb-up) {
   background: rgba(4, 120, 87, 0.13) !important;
   border-color: rgba(4, 120, 87, 0.28) !important;
@@ -99,8 +252,8 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   border-color: rgba(185, 28, 28, 0.28) !important;
 }
 :root[data-theme="light"] :is(.c, section.c, .card, .hx-wrap, .hx-fcard, .kpi, .k, .pulse-kpi) {
-  border-color: rgba(15, 23, 42, 0.14) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.055) !important;
+  border-color: rgba(15, 23, 42, 0.13) !important;
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08) !important;
 }
 :root[data-theme="light"] :is(.hx-fc-cell, .drawer-kv) {
   background: #f1f5f9 !important;
@@ -121,9 +274,6 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   color: #1e293b !important;
   border-color: rgba(15, 23, 42, 0.16) !important;
 }
-:root[data-theme="light"] :is(.b, b, strong, .val, .num, .k > b, .kpi b, .hx-fc-cell b) {
-  font-variant-numeric: tabular-nums;
-}
 :root[data-theme="light"] .badge.ac,
 :root[data-theme="light"] .hx-badge {
   background: rgba(4, 120, 87, 0.12) !important;
@@ -135,16 +285,14 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
-/* === v555/v296 Light-Mode DQ Card, Circular Back-to-Top & Update Timestamps === */
+/* 9. بطاقة جودة البيانات، زر العودة الدائري، والطوابع الزمنية */
 :root[data-theme="light"] .mf-dq-bar {
   background: #ffffff !important;
   color: #0f172a !important;
   border-color: rgba(15, 23, 42, 0.16) !important;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
 }
-:root[data-theme="light"] .mf-dq-ttl {
-  color: #0f766e !important;
-}
+:root[data-theme="light"] .mf-dq-ttl { color: #0f766e !important; }
 :root[data-theme="light"] .mf-dq-btn {
   background: #f1f5f9 !important;
   color: #0f172a !important;
@@ -163,6 +311,8 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   aspect-ratio: 1 / 1 !important;
   flex: none !important;
   border-radius: 50% !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 #mfBackTopBtn .btt-in {
   width: 100% !important;
@@ -179,21 +329,25 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
   margin-inline-start: 6px;
   white-space: nowrap;
 }
-:root[data-theme="light"] .mfg-ts {
-  color: #475569 !important;
-}
+:root[data-theme="light"] .mfg-ts { color: #475569 !important; }
 
-/* === v555/v296 Touch-target & Donut-label Polish === */
-.dc-sub {
-  font-size: 9.5px !important;
-  white-space: nowrap !important;
+/* 10. أهداف اللمس (34px+) وتنظيف الإشعارات وشارة الرسم المصغّر */
+.dc-sub { font-size: 9.5px !important; white-space: nowrap !important; }
+:is(.btn-close, #btnRefresh, #dlNotifBtn, .ib, #mfV3Refresh, #btnHydrate, button.ghost) {
+  min-width: 34px !important;
+  min-height: 34px !important;
 }
-:is(.btn-close, #btnRefresh, #dlNotifBtn, .ib) {
+button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
+  min-height: 34px !important;
   min-width: 34px;
-  min-height: 34px;
 }
+#dlNotifSheet .dl-ns-actions button,
+#dlNotifSheet .dl-ns-flt,
+.dl-ns-flt,
+.dl-ni-del,
+.pills button { min-height: 34px !important; }
+.dl-ni-del { min-width: 34px !important; }
 
-/* === v555/v296 Merged: v555 Buttons + Newest-Toast-Wins + Flexible Sparkline Badge === */
 .mf-v3-sparkbox {
   width: auto !important;
   min-width: 98px !important;
@@ -212,50 +366,19 @@ html body :is(button,.btn,.ftab,.app-card):active{opacity:.88}
 }
 #mfToastStack > :not(:last-child),
 #dlToastStack > :not(:last-child),
-#bsToastStack > :not(:last-child) {
-  display: none !important;
-}
-#mfV3Refresh,
-#btnHydrate,
-button.ghost {
-  min-height: 34px !important;
-  min-width: 34px !important;
-}
-button:not([role="switch"]):not([class*="dot"]):not([class*="switch"]) {
-  min-height: 34px !important;
-  min-width: 34px;
-}
+#bsToastStack > :not(:last-child) { display: none !important; }
 
-/* === v555/v296 daily.html Button Height Floor (34px) === */
-#dlNotifSheet .dl-ns-actions button,
-#dlNotifSheet .dl-ns-flt,
-.dl-ns-flt,
-.dl-ni-del,
-.pills button {
-  min-height: 34px !important;
-}
-.dl-ni-del {
-  min-width: 34px !important;
-}
-
-/* === v555/v296 Comprehensive Visual, Contrast, RTL & Anti-Jitter Fixes === */
-/* 1. Stop desktop scrollbar-width jitter & stabilize live updates */
-html { scrollbar-gutter: stable; }
+/* 11. منع الاهتزاز وتثبيت الأرقام والتباين في بصيرة ومحفظتي */
 #app, #egx-kpi, #tab-holdings, #tab-flows, main { overflow-anchor: none; }
 #app.mf-same-view *, #app.mf-same-view *::before, #app.mf-same-view *::after {
   animation: none !important;
   transition: none !important;
 }
-.egx-kval, .kpi-card b, .bs-pulse-card b, .pvn, .num {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-/* 2. Prevent EGX30 value (50,371.10) from breaking before decimals */
 .egx-kval {
   white-space: nowrap !important;
   word-break: keep-all !important;
   font-size: clamp(16px, 2.1vw, 21px) !important;
 }
-/* 3. Fix .jump button overlap in التحليل المالي & الدخل */
 .jump button {
   flex: 0 0 auto !important;
   width: auto !important;
@@ -263,16 +386,11 @@ html { scrollbar-gutter: stable; }
   max-width: none !important;
   white-space: nowrap !important;
 }
-/* 4. Fix dark-mode active filter button contrast (الكل / شامل) */
-:root:not([data-theme="light"]) {
-  --ac-ink: #04201f !important;
-}
 html:not([data-theme="light"]) body:not(.light-mode):not(.light) :is(.egx-seg button[aria-pressed="true"], #holdFilterPills button.active, #bsHoldHub .bs-hub-seg button.active, #egxFilters button.on, #egxFilters button.active) {
   color: #04201f !important;
   -webkit-text-fill-color: #04201f !important;
   font-weight: 800 !important;
 }
-/* 5. Fix Basira #bsHoldHub dark filter box in light mode (supports body.light-mode too) */
 body.light-mode #bsHoldHub,
 body.light #bsHoldHub,
 html[data-theme="light"] #bsHoldHub {
@@ -307,9 +425,7 @@ html[data-theme="light"] #bsHoldHub .bs-hub-seg {
 }
 body.light-mode #bsHoldHub .bs-hub-seg button:not(.active),
 body.light #bsHoldHub .bs-hub-seg button:not(.active),
-html[data-theme="light"] #bsHoldHub .bs-hub-seg button:not(.active) {
-  color: #334155 !important;
-}
+html[data-theme="light"] #bsHoldHub .bs-hub-seg button:not(.active) { color: #334155 !important; }
 body.light-mode #bsHoldHub #holdSector,
 body.light-mode #bsHoldHub #holdSearch,
 body.light #bsHoldHub #holdSector,
@@ -320,7 +436,6 @@ html[data-theme="light"] #bsHoldHub #holdSearch {
   border-color: rgba(15, 118, 110, 0.24) !important;
   color: #0f172a !important;
 }
-/* 6. Fix Basira flow card turnover contrast (4.19 مليار) in light mode */
 body.light-mode .bs-fc-turn,
 body.light .bs-fc-turn,
 html[data-theme="light"] .bs-fc-turn,
@@ -328,5 +443,12 @@ html.light .bs-fc-turn {
   color: #0f766e !important;
   font-weight: 800 !important;
 }
-/* 8. Extra bottom clearance in التحليل المالي so floating + button does not cover text */
 #an-hero { padding-bottom: 14px; }
+
+/* 12. تحسين حاويات الرسوم البيانية */
+.mf-chart-box, .mf-chart-card, .an-chart-box {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%);
+}
+canvas {
+  max-width: 100%;
+}

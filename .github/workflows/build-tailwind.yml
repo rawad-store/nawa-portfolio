@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - '*.js'
 
 permissions:
   contents: write
@@ -24,7 +25,7 @@ jobs:
           node-version: '20'
       - name: Generate tailwind.min.css
         run: |
-          echo 'module.exports = { content: ["./index.html"] };' > tailwind.config.js
+          echo 'module.exports = { content: ["./index.html", "./*.js"] };' > tailwind.config.js
           echo '@tailwind base; @tailwind components; @tailwind utilities;' > input.css
           npx --yes tailwindcss@3 -i input.css -o tailwind.min.css --minify
           rm -f tailwind.config.js input.css
